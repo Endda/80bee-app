@@ -14,11 +14,13 @@ import com.eightbee.app.R
 import com.eightbee.app.connection.ConnectionManager
 import com.eightbee.app.connection.OtgConnectionManager
 import com.eightbee.app.connection.ShizukuConnectionManager
+import com.eightbee.app.features.WirelessController
 
 @Composable
 fun DeviceDetectionScreen(
     shizukuManager: ShizukuConnectionManager,
     otgManager: OtgConnectionManager,
+    wirelessController: WirelessController,
     onRequestShizukuPermission: () -> Unit,
     onConnect: (ConnectionManager) -> Unit
 ) {
@@ -103,6 +105,11 @@ fun DeviceDetectionScreen(
                     }
                 }
             }
+
+            WirelessConnectCard(
+                controller = wirelessController,
+                modifier = Modifier.padding(top = 16.dp)
+            )
         }
     }
 }

@@ -1,8 +1,10 @@
 package com.eightbee.app
 
+import com.eightbee.app.connection.AdbStreamPort
 import com.eightbee.app.connection.ConnectionManager
 import com.eightbee.app.connection.ConnectionState
 import com.eightbee.app.connection.FastbootReply
+import com.eightbee.app.connection.WirelessAdbClient
 import com.eightbee.app.features.CommandRunner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -10,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 import java.io.InputStream
+import java.util.ArrayDeque
 
 internal class FakeConnectionManager(
     var fastbootReply: FastbootReply = FastbootReply(status = "OKAY", message = "done"),
@@ -66,3 +69,40 @@ internal class FakeConnectionManager(
 /** A runner whose jobs execute eagerly on the caller's thread, so tests can assert right after a call. */
 internal fun eagerRunner(scope: CoroutineScope, conn: ConnectionManager) =
     CommandRunner(scope, connectionProvider = { conn }, dispatcher = Dispatchers.Unconfined)
+
+internal class FakeAdbStream(chunks: List<String>) : AdbStreamPort {
+    private val queue = ArrayDeque(chunks.map { it.toByteArray() })
+    override var isClosed = false
+    override fun read(): ByteArray? = queue.poll()
+    override fun write(buffer: ByteArray, length: Int) = Unit
+    override fun close() { isClosed = true }
+}
+
+internal class FakeWirelessClient : WirelessAdbClient {
+    var pairError: Exception? = null
+    var connectError: Exception? = null
+    var connected = false
+    val openedDestinations = mutableListOf<String>()
+    val pairs = mutableListOf<Triple<String, Int, String>>()
+    val connects = mutableListOf<Pair<String, Int>>()
+    var shellOutput = listOf("Pixel ", "9\n")
+
+    override fun pair(host: String, port: Int, pairingCode: String) {
+        pairs += Triple(host, port, pairingCode)
+        pairError?.let { throw it }
+    }
+
+    override fun connect(host: String, port: Int) {
+        connects += host to port
+        connectError?.let { throw it }
+        connected = true
+    }
+
+    override fun openStream(destination: String): AdbStreamPort {
+        openedDestinations += destination
+        return FakeAdbStream(shellOutput)
+    }
+
+    override val isConnected: Boolean get() = connected
+    override fun disconnect() { connected = false }
+}

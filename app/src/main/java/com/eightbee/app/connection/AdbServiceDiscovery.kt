@@ -1,0 +1,104 @@
+package com.eightbee.app.connection
+
+import android.content.Context
+import android.net.nsd.NsdManager
+import android.net.nsd.NsdServiceInfo
+import android.os.Build
+import androidx.annotation.RequiresApi
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.channels.ProducerScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.Executor
+
+/** One Wireless debugging service the target advertises over mDNS. */
+data class AdbService(val name: String, val hosts: List<String>, val port: Int)
+
+/**
+ * Finds the target's Wireless debugging services through NsdManager. libadb's own discovery only
+ * accepts the phone's own IP, so it can't see another phone.
+ */
+class AdbServiceDiscovery(context: Context) {
+    private val nsd = context.getSystemService(NsdManager::class.java)
+
+    /** Emits each service of [type] as it resolves, until the collector stops. */
+    fun services(type: String): Flow<AdbService> = callbackFlow {
+        val resolver: (NsdServiceInfo) -> Unit =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) serviceInfoResolver()
+            else legacyResolver()
+        val listener = object : NsdManager.DiscoveryListener {
+            override fun onServiceFound(info: NsdServiceInfo) = resolver(info)
+            override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+                close()
+            }
+            override fun onDiscoveryStarted(serviceType: String) = Unit
+            override fun onDiscoveryStopped(serviceType: String) = Unit
+            override fun onServiceLost(info: NsdServiceInfo) = Unit
+            override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) = Unit
+        }
+        nsd.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener)
+        awaitClose { runCatching { nsd.stopServiceDiscovery(listener) } }
+    }
+
+    /** The port the target at [host] accepts connections on, or null if it isn't seen in time. */
+    suspend fun findConnectPort(host: String, timeoutMs: Long): Int? = withTimeoutOrNull(timeoutMs) {
+        services(CONNECT_SERVICE).firstOrNull { host in it.hosts }?.port
+    }
+
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private fun ProducerScope<AdbService>.serviceInfoResolver(): (NsdServiceInfo) -> Unit {
+        val callbacks = mutableListOf<NsdManager.ServiceInfoCallback>()
+        invokeOnClose {
+            synchronized(callbacks) { callbacks.forEach { runCatching { nsd.unregisterServiceInfoCallback(it) } } }
+        }
+        val direct = Executor { it.run() }
+        return { found ->
+            val callback = object : NsdManager.ServiceInfoCallback {
+                override fun onServiceUpdated(info: NsdServiceInfo) {
+                    trySend(AdbService(info.serviceName, info.hostAddresses.mapNotNull { it.hostAddress }, info.port))
+                }
+                override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) = Unit
+                override fun onServiceLost() = Unit
+                override fun onServiceInfoCallbackUnregistered() = Unit
+            }
+            synchronized(callbacks) { callbacks += callback }
+            runCatching { nsd.registerServiceInfoCallback(found, direct, callback) }
+        }
+    }
+
+    /** Before API 34, NsdManager resolves one service at a time, so queue them. */
+    @Suppress("DEPRECATION")
+    private fun ProducerScope<AdbService>.legacyResolver(): (NsdServiceInfo) -> Unit {
+        val pending = ArrayDeque<NsdServiceInfo>()
+        var resolving = false
+        lateinit var resolveNext: () -> Unit
+        // A fresh listener per call: NsdManager refuses a listener that is still registered.
+        fun listener() = object : NsdManager.ResolveListener {
+            override fun onServiceResolved(info: NsdServiceInfo) {
+                info.host?.hostAddress?.let { trySend(AdbService(info.serviceName, listOf(it), info.port)) }
+                finished()
+            }
+            override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) = finished()
+            private fun finished() {
+                synchronized(pending) { resolving = false }
+                resolveNext()
+            }
+        }
+        resolveNext = {
+            val next = synchronized(pending) {
+                if (resolving) null else pending.removeFirstOrNull()?.also { resolving = true }
+            }
+            if (next != null) nsd.resolveService(next, listener())
+        }
+        return { found ->
+            synchronized(pending) { pending.addLast(found) }
+            resolveNext()
+        }
+    }
+
+    companion object {
+        const val CONNECT_SERVICE = "_adb-tls-connect._tcp"
+    }
+}

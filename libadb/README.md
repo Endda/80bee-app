@@ -16,6 +16,8 @@ file's SPDX line). The license texts are in `COPYING` and `LICENSES/`.
   TLS alert adbd sends, rather than from Conscrypt's error text.
 - **No certificate trust manager.** adbd's self-signed certificate is accepted in `AdbTls`, as upstream did,
   but without an accept-all `X509TrustManager`.
+- **The key survives a disconnect.** `AdbConnection.close()` no longer destroys the private key, because
+  80bee reuses one key for every reconnect and for OTG. `AbsAdbConnectionManager.close()` still does.
 - **Removed:** `android/AdbMdns.java` and `android/AndroidUtils.java` (80bee does its own discovery), the
   mDNS auto-connect methods in `AbsAdbConnectionManager.java`, `PRNGFixes.java` (unused, for Android 4.x),
   and the pairing server role, which was never used.

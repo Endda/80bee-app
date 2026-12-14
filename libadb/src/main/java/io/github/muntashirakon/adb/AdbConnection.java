@@ -25,8 +25,6 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
-import javax.security.auth.DestroyFailedException;
-
 /**
  * This class represents an ADB connection.
  */
@@ -582,12 +580,7 @@ public class AdbConnection implements Closeable {
             mConnectionThread.join();
         } catch (InterruptedException ignored) {
         }
-
-        // Destroy keypair
-        try {
-            mKeyPair.destroy();
-        } catch (DestroyFailedException ignore) {
-        }
+        // 80bee: the key outlives this connection (reconnects and OTG reuse it), so it isn't destroyed here.
     }
 
     void sendPacket(byte[] packet) throws IOException {

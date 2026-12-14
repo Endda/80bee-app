@@ -8,10 +8,16 @@ import io.github.muntashirakon.adb.AdbPairingRequiredException
 import io.github.muntashirakon.adb.AdbStream
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -22,6 +28,7 @@ import java.security.KeyPair
 import java.security.PrivateKey
 import java.security.cert.Certificate
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /** Why a wireless pair or connect attempt failed; the UI maps each reason to a message. */
 class WirelessAdbException(val reason: Reason, cause: Throwable? = null) :
@@ -46,6 +53,7 @@ class WirelessConnectionManager internal constructor(
     private val keyPairProvider: () -> KeyPair?,
     private val clientFactory: (KeyPair) -> WirelessAdbClient,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val watchIntervalMs: Long = 2_000,
     private val logSink: (isError: Boolean, tag: String, message: String) -> Unit = { isError, tag, message ->
         if (isError) Log.e(tag, message) else Log.d(tag, message)
     }
@@ -71,6 +79,8 @@ class WirelessConnectionManager internal constructor(
 
     private val lifecycleMutex = Mutex()
     @Volatile private var client: WirelessAdbClient? = null
+    private val watchScope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private var watchJob: Job? = null
 
     private val adbOps = AdbStreamOps(
         transportLabel = "wireless ADB",
@@ -106,6 +116,7 @@ class WirelessConnectionManager internal constructor(
     /** Connects to the target's Wireless debugging IP:port; the target must already trust our key. */
     suspend fun connect(host: String, port: Int): Unit = withContext(ioDispatcher) {
         lifecycleMutex.withLock {
+            watchJob?.cancel()
             client?.let { runCatching { it.disconnect() } }
             _isAvailableFlow.value = false
             _connectionState.value = ConnectionState.Connecting
@@ -114,6 +125,7 @@ class WirelessConnectionManager internal constructor(
                 _isAvailableFlow.value = true
                 _connectionState.value = ConnectionState.AdbConnected
                 logSink(false, TAG, "Connected to $host:$port")
+                startWatching()
             } catch (e: Exception) {
                 _connectionState.value = ConnectionState.Disconnected
                 if (e is CancellationException) {
@@ -134,9 +146,19 @@ class WirelessConnectionManager internal constructor(
 
     suspend fun disconnect(): Unit = withContext(ioDispatcher) {
         lifecycleMutex.withLock {
+            watchJob?.cancel()
             markDisconnected()
             client?.let { runCatching { it.disconnect() } }
         }
+    }
+
+    /** Teardown for ViewModel.onCleared, which can't suspend. The socket closes on a background thread. */
+    fun close() {
+        watchScope.cancel()
+        markDisconnected()
+        val current = client ?: return
+        client = null
+        thread(name = "wireless-adb-close") { runCatching { current.disconnect() } }
     }
 
     private fun markDisconnected() {
@@ -144,14 +166,29 @@ class WirelessConnectionManager internal constructor(
         _connectionState.value = ConnectionState.Disconnected
     }
 
-    /** Returns the live client, or flags the drop (e.g. the target left Wi-Fi) and throws. */
-    private fun requireConnectedClient(): WirelessAdbClient {
-        val current = client
-        if (current != null && current.isConnected) return current
+    private fun markDroppedIfConnected() {
         if (_connectionState.value == ConnectionState.AdbConnected) {
             logSink(true, TAG, "Wireless ADB connection dropped")
             markDisconnected()
         }
+    }
+
+    /**
+     * libadb gives no close callback, so poll: adbd closing the socket (Wireless debugging turned off,
+     * or the target's Wi-Fi changed) shows up as [WirelessAdbClient.isConnected] going false.
+     */
+    private fun startWatching() {
+        watchJob = watchScope.launch {
+            while (client?.isConnected == true) delay(watchIntervalMs)
+            lifecycleMutex.withLock { if (client?.isConnected != true) markDroppedIfConnected() }
+        }
+    }
+
+    /** Returns the live client, or flags the drop (e.g. the target left Wi-Fi) and throws. */
+    private fun requireConnectedClient(): WirelessAdbClient {
+        val current = client
+        if (current != null && current.isConnected) return current
+        markDroppedIfConnected()
         throw WirelessAdbException(WirelessAdbException.Reason.NOT_CONNECTED)
     }
 

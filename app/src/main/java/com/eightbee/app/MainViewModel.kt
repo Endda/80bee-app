@@ -5,9 +5,12 @@ import android.content.Context
 import android.hardware.usb.UsbManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.eightbee.app.connection.AdbServiceDiscovery
 import com.eightbee.app.connection.ConnectionManager
+import com.eightbee.app.connection.ConnectionState
 import com.eightbee.app.connection.OtgConnectionManager
 import com.eightbee.app.connection.ShizukuConnectionManager
+import com.eightbee.app.connection.WirelessConnectionManager
 import com.eightbee.app.features.BackgroundOperationCoordinator
 import com.eightbee.app.features.BatteryOptimizerController
 import com.eightbee.app.features.BootloaderWizardController
@@ -15,7 +18,9 @@ import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.DebloaterController
 import com.eightbee.app.features.DeviceTweaksController
 import com.eightbee.app.features.MagiskPatcherController
+import com.eightbee.app.features.PrefsWirelessTargetStore
 import com.eightbee.app.features.SideloadController
+import com.eightbee.app.features.WirelessController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +35,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         application.applicationContext,
         application.getSystemService(Context.USB_SERVICE) as UsbManager
     )
+    val wirelessManager = WirelessConnectionManager(application.applicationContext)
 
     private val _activeConnection = MutableStateFlow<ConnectionManager?>(null)
     val activeConnection: StateFlow<ConnectionManager?> = _activeConnection.asStateFlow()
@@ -83,12 +89,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         connectionProvider = { _activeConnection.value }
     )
 
+    private val adbServiceDiscovery = AdbServiceDiscovery(application.applicationContext)
+
+    val wirelessController = WirelessController(
+        scope = viewModelScope,
+        manager = wirelessManager,
+        store = PrefsWirelessTargetStore(application.applicationContext),
+        findConnectPort = adbServiceDiscovery::findConnectPort,
+        onConnected = { setActiveConnection(wirelessManager) }
+    )
+
     init {
         shizukuManager.startListening()
         viewModelScope.launch {
             activeConnection.collectLatest { conn ->
                 conn?.connectionState?.collect { state ->
                     magiskPatcherController.onConnectionStateChanged(state)
+                    // A dropped wireless link can't come back by itself (unlike OTG), so leave the dashboard.
+                    if (conn === wirelessManager && state == ConnectionState.Disconnected) {
+                        setActiveConnection(null)
+                    }
                 }
             }
         }
@@ -97,8 +117,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     override fun onCleared() {
         shizukuManager.close()
         otgManager.close()
+        wirelessManager.close()
         val activeCoordinatorConn = backgroundOperations.connectionManager
-        if (activeCoordinatorConn === otgManager || activeCoordinatorConn === _activeConnection.value) {
+        if (activeCoordinatorConn === otgManager || activeCoordinatorConn === wirelessManager ||
+            activeCoordinatorConn === _activeConnection.value
+        ) {
             backgroundOperations.connectionManager = null
         }
     }
@@ -126,6 +149,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun setActiveConnection(connection: ConnectionManager?) {
+        if (_activeConnection.value === wirelessManager && connection !== wirelessManager) {
+            viewModelScope.launch { wirelessManager.disconnect() }
+        }
         _activeConnection.value = connection
         backgroundOperations.connectionManager = connection
         if (connection != null) {

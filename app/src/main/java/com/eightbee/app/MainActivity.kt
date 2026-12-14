@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
                             DeviceDetectionScreen(
                                 shizukuManager = viewModel.shizukuManager,
                                 otgManager = viewModel.otgManager,
+                                wirelessController = viewModel.wirelessController,
                                 onRequestShizukuPermission = {
                                     viewModel.shizukuManager.requestPermission(SHIZUKU_REQUEST_CODE)
                                 },
