@@ -10,13 +10,14 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // JitPack only for libadb-android and its spake2-java dependency (wireless ADB pairing).
+        // JitPack only for spake2-android (wireless ADB pairing), used by the vendored :libadb module.
         exclusiveContent {
             forRepository { maven("https://jitpack.io") }
-            filter { includeGroupByRegex("com\\.github\\.MuntashirAkon(\\..*)?") }
+            filter { includeGroup("com.github.MuntashirAkon.spake2-java") }
         }
     }
 }
 rootProject.name = "80bee"
 include(":app")
 include(":adblib")
+include(":libadb")

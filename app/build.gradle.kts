@@ -94,10 +94,9 @@ dependencies {
     // ADB over OTG (Local Module)
     implementation(project(":adblib"))
 
-    // Wireless debugging (Android 11+ TLS pairing). Bundled Conscrypt avoids hidden platform APIs.
-    implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
-    implementation("org.conscrypt:conscrypt-android:2.10.0")
-    // Also used directly to build the self-signed TLS certificate (libadb-android pins it runtime-only).
+    // Wireless debugging (Android 11+ TLS pairing): vendored libadb-android on Bouncy Castle TLS.
+    implementation(project(":libadb"))
+    // Also used directly to build the self-signed TLS certificate.
     implementation("org.bouncycastle:bcprov-jdk15to18:1.87")
 
     testImplementation("junit:junit:4.13.2")

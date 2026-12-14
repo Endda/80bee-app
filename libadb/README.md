@@ -1,0 +1,21 @@
+# libadb (vendored)
+
+A modified copy of [libadb-android](https://github.com/MuntashirAkon/libadb-android) by Muntashir Al-Islam,
+tag `3.1.1` (commit `c849886ebc6d48e7b46d967e78a6bb65c90c3b74`). 80bee uses it for Wireless debugging:
+pairing and the TLS connection to adbd. OTG uses the separate `adblib` module.
+
+Upstream is licensed GPL-3.0-or-later OR Apache-2.0, and four files also carry BSD-3-Clause (see each
+file's SPDX line). The license texts are in `COPYING` and `LICENSES/`.
+
+## Changes from upstream (2026-12-14)
+
+- **TLS on Bouncy Castle instead of Conscrypt.** New `AdbTls.java` replaces `SslUtils.java`. It runs the
+  TLS 1.3 handshake and the keying-material exporter with Bouncy Castle's pure-Java TLS. Upstream needed the
+  bundled Conscrypt (about 11 MB of native code across 4 ABIs) or the hidden platform Conscrypt (Android 10+).
+  `PairingConnectionCtx.java` and `AdbConnection.java` call it. "Pairing required" is now detected from the
+  TLS alert adbd sends, rather than from Conscrypt's error text.
+- **No certificate trust manager.** adbd's self-signed certificate is accepted in `AdbTls`, as upstream did,
+  but without an accept-all `X509TrustManager`.
+- **Removed:** `android/AdbMdns.java` and `android/AndroidUtils.java` (80bee does its own discovery), the
+  mDNS auto-connect methods in `AbsAdbConnectionManager.java`, `PRNGFixes.java` (unused, for Android 4.x),
+  and the pairing server role, which was never used.
