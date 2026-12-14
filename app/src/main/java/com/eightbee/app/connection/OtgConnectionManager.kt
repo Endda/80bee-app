@@ -10,7 +10,6 @@ import com.cgutman.adblib.AdbConnection
 import com.cgutman.adblib.AdbCrypto
 import com.cgutman.adblib.AdbStream
 import com.cgutman.adblib.UsbChannel
-import com.eightbee.app.features.MAX_BOOT_IMAGE_BYTES
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.nio.charset.StandardCharsets
 
 class OtgConnectionManager internal constructor(
     private val filesDirProvider: () -> File,
@@ -86,34 +84,7 @@ class OtgConnectionManager internal constructor(
     private val ioScope = CoroutineScope(SupervisorJob() + ioDispatcher)
     // Load/generate the 2048-bit RSA ADB keypair off the main thread; connectDevice() awaits this.
     private val cryptoDeferred: Deferred<AdbCrypto?> = ioScope.async {
-        cryptoProvider?.invoke() ?: loadOrGenerateCrypto()
-    }
-
-    private fun loadOrGenerateCrypto(): AdbCrypto? {
-        val base64 = AdbBase64Impl()
-        val filesDir = filesDirProvider()
-        val privateKey = File(filesDir, "private_key")
-        val publicKey = File(filesDir, "public_key")
-
-        var crypto: AdbCrypto? = if (privateKey.exists() && publicKey.exists()) {
-            try {
-                AdbCrypto.loadAdbKeyPair(base64, privateKey, publicKey)
-            } catch (e: Exception) {
-                null
-            }
-        } else {
-            null
-        }
-
-        if (crypto == null) {
-            try {
-                crypto = AdbCrypto.generateAdbKeyPair(base64)
-                crypto?.saveAdbKeyPair(privateKey, publicKey)
-            } catch (e: Exception) {
-                logSink(true, TAG, "Failed to setup crypto: ${e.message}")
-            }
-        }
-        return crypto
+        cryptoProvider?.invoke() ?: loadOrGenerateAdbCrypto(filesDirProvider()) { logSink(true, TAG, it) }
     }
 
     fun setDevice(device: UsbDevice?): Boolean {
@@ -301,137 +272,45 @@ class OtgConnectionManager internal constructor(
     private fun requireFastbootClient(disconnectedMessage: String): FastbootUsbClient =
         fastbootClient ?: throw IOException(disconnectedMessage)
 
-    private suspend inline fun <T> withWrappedIoError(
-        errorPrefix: String,
-        crossinline block: suspend CoroutineScope.() -> T
-    ): T = withContext(ioDispatcher) {
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: IOException) {
-            throw e
-        } catch (e: Exception) {
-            throw IOException("$errorPrefix: ${e.message}", e)
-        }
-    }
-
-    private inline fun <T> withAdbStream(
-        destination: String,
-        block: (AdbStream) -> T
-    ): T {
-        val connection = requireAdbConnection()
-        var stream: AdbStream? = null
-        return try {
-            stream = connection.open(destination)
-            block(stream)
-        } finally {
-            runCatching { stream?.close() }
-        }
-    }
-
-    private fun readStreamText(stream: AdbStream): String {
-        val output = StringBuilder()
-        readStreamFully(stream) { bytes ->
-            output.append(String(bytes, StandardCharsets.UTF_8))
-        }
-        return output.toString().trim()
-    }
-
-    private inline fun copyStreamToAdb(
-        input: InputStream,
-        stream: AdbStream,
-        onClosed: (Long) -> Unit = {},
-        onProgress: (Long) -> Unit = {}
-    ): Long {
-        var sent = 0L
-        val buffer = ByteArray(4096)
-        while (true) {
-            val bytesRead = input.read(buffer)
-            if (bytesRead == -1) break
-            if (stream.isClosed) {
-                onClosed(sent)
-                break
-            }
-            val chunk = if (bytesRead == buffer.size) buffer else buffer.copyOfRange(0, bytesRead)
-            stream.write(chunk)
-            sent += bytesRead
-            onProgress(sent)
-        }
-        return sent
-    }
-
-    private fun readStreamFully(stream: AdbStream, onChunk: (ByteArray) -> Unit) {
-        while (true) {
-            try {
-                val bytes = stream.read() ?: break
-                onChunk(bytes)
-            } catch (_: InterruptedException) {
-                break
-            } catch (e: IOException) {
-                if (e.message == "Stream closed") {
-                    break
-                } else {
-                    throw e
-                }
-            }
-        }
-    }
+    private val adbOps = AdbStreamOps(
+        transportLabel = "OTG",
+        tag = TAG,
+        ioDispatcher = ioDispatcher,
+        logSink = logSink,
+        requireConnected = { requireAdbConnection() },
+        openStream = { destination -> AdblibStreamPort(requireAdbConnection().open(destination)) }
+    )
 
     override suspend fun runShellCommand(command: String): String =
-        withWrappedIoError("Error executing via OTG") {
-            withAdbStream("shell:$command", ::readStreamText)
-        }
+        adbOps.runShellCommand(command)
 
     override suspend fun runShellCommandWithInput(command: String, input: InputStream): String =
-        withWrappedIoError("Error executing via OTG") {
-            withAdbStream("shell:$command") { stream ->
-                val writerJob = launch {
-                    try {
-                        copyStreamToAdb(input, stream)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        logSink(true, TAG, "Error writing stream input: ${e.message}")
-                    }
-                }
-                try {
-                    val output = readStreamText(stream)
-                    writerJob.join()
-                    output
-                } finally {
-                    writerJob.cancel()
-                }
-            }
-        }
+        adbOps.runShellCommandWithInput(command, input)
 
-    override suspend fun runShellCommandLive(command: String, onLineRead: (String) -> Unit): Unit =
-        withWrappedIoError("Error executing via OTG") {
-            withAdbStream("shell:$command") { stream ->
-                val buffer = StringBuilder()
-                readStreamFully(stream) { bytes ->
-                    buffer.append(String(bytes, StandardCharsets.UTF_8))
+    override suspend fun runShellCommandLive(command: String, onLineRead: (String) -> Unit) =
+        adbOps.runShellCommandLive(command, onLineRead)
 
-                    var newlineIndex = buffer.indexOf("\n")
-                    while (newlineIndex != -1) {
-                        onLineRead(buffer.substring(0, newlineIndex))
-                        buffer.delete(0, newlineIndex + 1)
-                        newlineIndex = buffer.indexOf("\n")
-                    }
-                }
-                if (buffer.isNotEmpty()) {
-                    onLineRead(buffer.toString())
-                }
-            }
-        }
+    override suspend fun pushFile(
+        input: InputStream,
+        size: Long,
+        remotePath: String,
+        onProgress: ((Long, Long) -> Unit)?
+    ) = adbOps.pushFile(input, size, remotePath, onProgress)
+
+    override suspend fun pullFile(
+        remotePath: String,
+        destination: File,
+        maxBytes: Long,
+        onProgress: ((Long) -> Unit)?
+    ) = adbOps.pullFile(remotePath, destination, maxBytes, onProgress)
 
     override suspend fun sendFastbootCommand(command: String): FastbootReply =
-        withWrappedIoError("Error executing Fastboot via OTG") {
+        withWrappedIoError(ioDispatcher, "Error executing Fastboot via OTG") {
             requireFastbootClient("No Fastboot OTG device connected or authorized.").sendCommand(command)
         }
 
     override suspend fun flashFastbootImage(partition: String, stream: InputStream, size: Long): String =
-        withWrappedIoError("Error flashing via OTG") {
+        withWrappedIoError(ioDispatcher, "Error flashing via OTG") {
             val client = requireFastbootClient("No Fastboot OTG device connected.")
             val result = client.flashImage(partition, stream, size)
             if (!result.startsWith("Successfully flashed")) {
@@ -443,83 +322,23 @@ class OtgConnectionManager internal constructor(
     override fun isAvailable(): Boolean {
         return adbConnection != null || fastbootClient != null
     }
+}
 
-    private suspend fun statRemoteSize(remotePath: String): Long? {
-        val quoted = quoteRemoteShellPath(remotePath)
-        val out = runShellCommand("stat -c %s $quoted").trim()
-        return out.toLongOrNull()
+/** Adapts an adblib stream; adblib signals end of stream by throwing "Stream closed" or interrupting. */
+private class AdblibStreamPort(private val stream: AdbStream) : AdbStreamPort {
+    override fun read(): ByteArray? = try {
+        stream.read()
+    } catch (_: InterruptedException) {
+        null
+    } catch (e: IOException) {
+        if (e.message == "Stream closed") null else throw e
     }
 
-    override suspend fun pushFile(
-        input: InputStream,
-        size: Long,
-        remotePath: String,
-        onProgress: ((Long, Long) -> Unit)?
-    ): Unit = withContext(ioDispatcher) {
-        requireAdbConnection()
-        val quotedPath = quoteRemoteShellPath(remotePath)
-        logSink(false, TAG, "pushFile: Opening stream to dd of=$quotedPath status=none...")
-        // Closing the stream inside withAdbStream delivers EOF (CLSE) to dd's stdin so it exits cleanly.
-        withAdbStream("exec:dd of=$quotedPath status=none") { stream ->
-            val sent = copyStreamToAdb(
-                input = input,
-                stream = stream,
-                onClosed = { sentSoFar ->
-                    throw IOException("Remote closed stream prematurely after $sentSoFar / $size bytes")
-                },
-                onProgress = { sentSoFar -> onProgress?.invoke(sentSoFar, size) }
-            )
-            if (sent != size) {
-                throw IOException("Push incomplete for $remotePath: sent $sent of $size bytes")
-            }
-        }
-
-        var remoteSize: Long? = null
-        for (attempt in 0 until 15) {
-            remoteSize = statRemoteSize(remotePath)
-            if (remoteSize == size) break
-            delay(100)
-        }
-        if (remoteSize != size) {
-            throw IOException("Push size verification failed for $remotePath: expected $size bytes, got ${remoteSize ?: "unknown"}")
-        }
-        logSink(false, TAG, "pushFile: Verified $size bytes written to $remotePath")
+    override fun write(buffer: ByteArray, length: Int) {
+        stream.write(if (length == buffer.size) buffer else buffer.copyOfRange(0, length))
     }
 
-    override suspend fun pullFile(
-        remotePath: String,
-        destination: File,
-        maxBytes: Long,
-        onProgress: ((Long) -> Unit)?
-    ): Unit = withContext(ioDispatcher) {
-        requireAdbConnection()
-        val quotedPath = quoteRemoteShellPath(remotePath)
-        val expectedSize = statRemoteSize(remotePath)
-            ?: throw IOException("Unable to stat remote file before pull: $remotePath")
-        if (expectedSize <= 0L || expectedSize > maxBytes) {
-            throw IOException("Unexpected remote file size for $remotePath: $expectedSize bytes")
-        }
+    override val isClosed: Boolean get() = stream.isClosed
 
-        try {
-            withAdbStream("exec:cat $quotedPath") { stream ->
-                var received = 0L
-                destination.outputStream().buffered().use { out ->
-                    readStreamFully(stream) { bytes ->
-                        received += bytes.size
-                        if (received > maxBytes) {
-                            throw IOException("Pulled file exceeded maximum allowed size ($maxBytes bytes)")
-                        }
-                        out.write(bytes)
-                        onProgress?.invoke(received)
-                    }
-                }
-                if (received != expectedSize) {
-                    throw IOException("Pull size verification failed for $remotePath: expected $expectedSize bytes, got $received")
-                }
-            }
-        } catch (e: Exception) {
-            destination.delete()
-            throw e
-        }
-    }
+    override fun close() = stream.close()
 }

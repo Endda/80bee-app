@@ -30,6 +30,11 @@ public class AdbCrypto {
 	/** An RSA keypair encapsulated by the AdbCrypto object */
 	private KeyPair keyPair;
 	
+	/** Returns the RSA keypair, so the same key can authenticate other ADB transports. */
+	public KeyPair getKeyPair() {
+		return keyPair;
+	}
+
 	/** The base 64 conversion interface to use */
 	private AdbBase64 base64;
 	
