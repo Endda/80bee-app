@@ -25,11 +25,11 @@ class AdbServiceDiscovery(context: Context) {
 
     /** Emits each service of [type] as it resolves, until the collector stops. */
     fun services(type: String): Flow<AdbService> = callbackFlow {
-        val resolver: (NsdServiceInfo) -> Unit =
+        val resolver =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) serviceInfoResolver()
             else legacyResolver()
         val listener = object : NsdManager.DiscoveryListener {
-            override fun onServiceFound(info: NsdServiceInfo) = resolver(info)
+            override fun onServiceFound(info: NsdServiceInfo) = resolver.resolve(info)
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
                 close()
             }
@@ -39,8 +39,14 @@ class AdbServiceDiscovery(context: Context) {
             override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) = Unit
         }
         nsd.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener)
-        awaitClose { runCatching { nsd.stopServiceDiscovery(listener) } }
+        // The only close handler: a channel accepts just one, so the resolver's cleanup runs here too.
+        awaitClose {
+            runCatching { nsd.stopServiceDiscovery(listener) }
+            resolver.close()
+        }
     }
+
+    private class Resolver(val resolve: (NsdServiceInfo) -> Unit, val close: () -> Unit = {})
 
     /** The port the target at [host] accepts connections on, or null if it isn't seen in time. */
     suspend fun findConnectPort(host: String, timeoutMs: Long): Int? = withTimeoutOrNull(timeoutMs) {
@@ -48,13 +54,13 @@ class AdbServiceDiscovery(context: Context) {
     }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    private fun ProducerScope<AdbService>.serviceInfoResolver(): (NsdServiceInfo) -> Unit {
+    private fun ProducerScope<AdbService>.serviceInfoResolver(): Resolver {
         val callbacks = mutableListOf<NsdManager.ServiceInfoCallback>()
-        invokeOnClose {
+        val direct = Executor { it.run() }
+        val close = {
             synchronized(callbacks) { callbacks.forEach { runCatching { nsd.unregisterServiceInfoCallback(it) } } }
         }
-        val direct = Executor { it.run() }
-        return { found ->
+        return Resolver(close = close, resolve = { found ->
             val callback = object : NsdManager.ServiceInfoCallback {
                 override fun onServiceUpdated(info: NsdServiceInfo) {
                     trySend(AdbService(info.serviceName, info.hostAddresses.mapNotNull { it.hostAddress }, info.port))
@@ -65,12 +71,12 @@ class AdbServiceDiscovery(context: Context) {
             }
             synchronized(callbacks) { callbacks += callback }
             runCatching { nsd.registerServiceInfoCallback(found, direct, callback) }
-        }
+        })
     }
 
     /** Before API 34, NsdManager resolves one service at a time, so queue them. */
     @Suppress("DEPRECATION")
-    private fun ProducerScope<AdbService>.legacyResolver(): (NsdServiceInfo) -> Unit {
+    private fun ProducerScope<AdbService>.legacyResolver(): Resolver {
         val pending = ArrayDeque<NsdServiceInfo>()
         var resolving = false
         lateinit var resolveNext: () -> Unit
@@ -92,10 +98,10 @@ class AdbServiceDiscovery(context: Context) {
             }
             if (next != null) nsd.resolveService(next, listener())
         }
-        return { found ->
+        return Resolver(resolve = { found ->
             synchronized(pending) { pending.addLast(found) }
             resolveNext()
-        }
+        })
     }
 
     companion object {
