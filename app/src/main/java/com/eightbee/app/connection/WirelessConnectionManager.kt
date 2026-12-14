@@ -4,9 +4,11 @@ import android.content.Context
 import android.os.Build
 import android.util.Log
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
+import io.github.muntashirakon.adb.AdbConnection
 import io.github.muntashirakon.adb.AdbPairingRequiredException
 import io.github.muntashirakon.adb.AdbStream
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -41,6 +44,8 @@ internal interface WirelessAdbClient {
     fun pair(host: String, port: Int, pairingCode: String)
     fun connect(host: String, port: Int)
     fun openStream(destination: String): AdbStreamPort
+    /** One round trip to the target; blocks until it answers, throws if it can't. */
+    fun ping()
     val isConnected: Boolean
     fun disconnect()
 }
@@ -53,7 +58,8 @@ class WirelessConnectionManager internal constructor(
     private val keyPairProvider: () -> KeyPair?,
     private val clientFactory: (KeyPair) -> WirelessAdbClient,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val watchIntervalMs: Long = 2_000,
+    private val watchIntervalMs: Long = 3_000,
+    private val pingTimeoutMs: Long = 6_000,
     private val logSink: (isError: Boolean, tag: String, message: String) -> Unit = { isError, tag, message ->
         if (isError) Log.e(tag, message) else Log.d(tag, message)
     }
@@ -170,17 +176,38 @@ class WirelessConnectionManager internal constructor(
         if (_connectionState.value == ConnectionState.AdbConnected) {
             logSink(true, TAG, "Wireless ADB connection dropped")
             markDisconnected()
+            // Closing our end also ends commands still waiting on a target that vanished.
+            client?.let { runCatching { it.disconnect() } }
         }
     }
 
     /**
-     * libadb gives no close callback, so poll: adbd closing the socket (Wireless debugging turned off,
-     * or the target's Wi-Fi changed) shows up as [WirelessAdbClient.isConnected] going false.
+     * libadb gives no close callback, so poll. adbd closing the socket (Wireless debugging turned off)
+     * shows up as [WirelessAdbClient.isConnected] going false. A target that vanished without closing it
+     * (rebooted, left Wi-Fi) leaves the socket looking open, so each round also pings it.
      */
     private fun startWatching() {
         watchJob = watchScope.launch {
-            while (client?.isConnected == true) delay(watchIntervalMs)
-            lifecycleMutex.withLock { if (client?.isConnected != true) markDroppedIfConnected() }
+            while (true) {
+                delay(watchIntervalMs)
+                val current = client ?: return@launch
+                if (!current.isConnected || !answersPing(current)) break
+            }
+            lifecycleMutex.withLock { markDroppedIfConnected() }
+        }
+    }
+
+    /** On its own thread: a ping to a vanished target can block on libadb locks that ignore interrupts. */
+    private suspend fun answersPing(current: WirelessAdbClient): Boolean {
+        val answered = CompletableDeferred<Boolean>()
+        val worker = thread(isDaemon = true, name = "wireless-adb-ping") {
+            answered.complete(runCatching { current.ping() }.isSuccess)
+        }
+        try {
+            return withTimeoutOrNull(pingTimeoutMs) { answered.await() } ?: false
+        } finally {
+            // Timed out or the watcher was cancelled: don't leave the thread waiting on the target.
+            if (!answered.isCompleted) worker.interrupt()
         }
     }
 
@@ -242,20 +269,38 @@ private class LibadbWirelessClient(keyPair: KeyPair) : WirelessAdbClient {
         manager.pair(host, port, pairingCode)
     }
 
+    /**
+     * Held so [ping], [isConnected] and [disconnect] skip the manager's lock: openStream waits for the
+     * target's reply while holding it, so a command sent to a target that vanished holds it forever.
+     */
+    @Volatile private var connection: AdbConnection? = null
+
     override fun connect(host: String, port: Int) {
         manager.connect(host, port)
         if (!manager.isConnected) {
             throw WirelessAdbException(WirelessAdbException.Reason.CONNECT_FAILED)
         }
+        connection = manager.adbConnection
     }
 
     override fun openStream(destination: String): AdbStreamPort =
         LibadbStreamPort(manager.openStream(destination))
 
-    override val isConnected: Boolean get() = manager.isConnected
+    override fun ping() {
+        (connection ?: throw IOException("Not connected")).open("shell:true").close()
+    }
 
+    // Same test as manager.isConnected, without its lock.
+    override val isConnected: Boolean
+        get() = connection?.let { it.isConnected && it.isConnectionEstablished } == true
+
+    // Closing the socket first wakes any command stuck holding the manager's lock, so disconnect can't hang.
     // Never manager.close(): it destroys the private key, which OTG shares.
-    override fun disconnect() = manager.disconnect()
+    override fun disconnect() {
+        connection?.let { runCatching { it.close() } }
+        connection = null
+        manager.disconnect()
+    }
 }
 
 private class LibadbStreamPort(private val stream: AdbStream) : AdbStreamPort {

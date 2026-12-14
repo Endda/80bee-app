@@ -103,6 +103,13 @@ internal class FakeWirelessClient : WirelessAdbClient {
         return FakeAdbStream(shellOutput)
     }
 
+    /** False models a target that vanished without closing the socket: pings never come back. */
+    @Volatile var answersPing = true
+
+    override fun ping() {
+        if (!answersPing) Thread.sleep(60_000)
+    }
+
     override val isConnected: Boolean get() = connected
     override fun disconnect() { connected = false }
 }

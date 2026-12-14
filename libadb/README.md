@@ -18,6 +18,8 @@ file's SPDX line). The license texts are in `COPYING` and `LICENSES/`.
   but without an accept-all `X509TrustManager`.
 - **The key survives a disconnect.** `AdbConnection.close()` no longer destroys the private key, because
   80bee reuses one key for every reconnect and for OTG. `AbsAdbConnectionManager.close()` still does.
+- **Atomic stream ids.** `AdbConnection.mLastLocalId` is an `AtomicInteger`. 80bee's liveness ping calls
+  `AdbConnection.open()` without the manager's lock, which used to serialize id allocation.
 - **Removed:** `android/AdbMdns.java` and `android/AndroidUtils.java` (80bee does its own discovery), the
   mDNS auto-connect methods in `AbsAdbConnectionManager.java`, `PRNGFixes.java` (unused, for Android 4.x),
   and the pairing server role, which was never used.

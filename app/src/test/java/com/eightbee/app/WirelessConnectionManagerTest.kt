@@ -35,12 +35,14 @@ class WirelessConnectionManagerTest {
     private fun manager(
         client: FakeWirelessClient,
         key: KeyPair? = keyPair,
-        watchIntervalMs: Long = 60_000
+        watchIntervalMs: Long = 60_000,
+        pingTimeoutMs: Long = 60_000
     ) = WirelessConnectionManager(
         keyPairProvider = { key },
         clientFactory = { client },
         ioDispatcher = Dispatchers.Unconfined,
         watchIntervalMs = watchIntervalMs,
+        pingTimeoutMs = pingTimeoutMs,
         logSink = { _, _, _ -> }
     )
 
@@ -118,6 +120,19 @@ class WirelessConnectionManagerTest {
 
         withTimeout(2_000) { manager.connectionState.first { it == ConnectionState.Disconnected } }
         assertFalse(manager.isAvailableFlow.value)
+    }
+
+    @Test
+    fun silentTarget_isDroppedWhenPingTimesOut() = runBlocking {
+        val client = FakeWirelessClient()
+        val manager = manager(client, watchIntervalMs = 10, pingTimeoutMs = 50)
+        manager.connect("10.0.0.2", 5555)
+
+        client.answersPing = false // e.g. the target rebooted; our socket still looks open
+
+        withTimeout(2_000) { manager.connectionState.first { it == ConnectionState.Disconnected } }
+        assertFalse(manager.isAvailableFlow.value)
+        assertFalse("the socket is closed so stuck commands end", client.connected)
     }
 
     @Test

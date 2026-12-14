@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
+import android.util.Log
 import androidx.annotation.RequiresApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.ProducerScope
@@ -31,6 +32,7 @@ class AdbServiceDiscovery(context: Context) {
         val listener = object : NsdManager.DiscoveryListener {
             override fun onServiceFound(info: NsdServiceInfo) = resolver.resolve(info)
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
+                Log.w(TAG, "Discovery of $serviceType failed to start: $errorCode")
                 close()
             }
             override fun onDiscoveryStarted(serviceType: String) = Unit
@@ -51,7 +53,7 @@ class AdbServiceDiscovery(context: Context) {
     /** The port the target at [host] accepts connections on, or null if it isn't seen in time. */
     suspend fun findConnectPort(host: String, timeoutMs: Long): Int? = withTimeoutOrNull(timeoutMs) {
         services(CONNECT_SERVICE).firstOrNull { host in it.hosts }?.port
-    }
+    }.also { if (it == null) Log.d(TAG, "No connect service for $host within ${timeoutMs}ms") }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private fun ProducerScope<AdbService>.serviceInfoResolver(): Resolver {
@@ -105,6 +107,7 @@ class AdbServiceDiscovery(context: Context) {
     }
 
     companion object {
+        private const val TAG = "AdbServiceDiscovery"
         const val CONNECT_SERVICE = "_adb-tls-connect._tcp"
     }
 }
