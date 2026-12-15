@@ -130,18 +130,10 @@ class WirelessConnectionManager internal constructor(
         lifecycleMutex.withLock {
             watchJob?.cancel()
             client?.let { runCatching { it.disconnect() } }
-            // Under stateLock: a drop already past its check finishes before the new attempt starts.
-            synchronized(stateLock) {
-                _isAvailableFlow.value = false
-                _connectionState.value = ConnectionState.Connecting
-            }
+            markConnecting()
             try {
                 clientOrCreate().connect(host, port)
-                val generation = synchronized(stateLock) {
-                    _isAvailableFlow.value = true
-                    _connectionState.value = ConnectionState.AdbConnected
-                    ++connectGeneration
-                }
+                val generation = markConnected()
                 logSink(false, TAG, "Connected to $host:$port")
                 startWatching(generation)
             } catch (e: Exception) {
@@ -179,7 +171,21 @@ class WirelessConnectionManager internal constructor(
         thread(name = "wireless-adb-close") { runCatching { current.disconnect() } }
     }
 
-    /** Every connection-state write goes through [stateLock]; the lock is reentrant, so callers may already hold it. */
+    // Every connection-state write goes through [stateLock]; the lock is reentrant, so callers may already hold it.
+
+    /** Under the lock, a drop already past its check finishes before the new attempt starts. */
+    private fun markConnecting() = synchronized(stateLock) {
+        _isAvailableFlow.value = false
+        _connectionState.value = ConnectionState.Connecting
+    }
+
+    /** Returns the new [connectGeneration]. */
+    private fun markConnected(): Int = synchronized(stateLock) {
+        _isAvailableFlow.value = true
+        _connectionState.value = ConnectionState.AdbConnected
+        ++connectGeneration
+    }
+
     private fun markDisconnected() = synchronized(stateLock) {
         _isAvailableFlow.value = false
         _connectionState.value = ConnectionState.Disconnected
