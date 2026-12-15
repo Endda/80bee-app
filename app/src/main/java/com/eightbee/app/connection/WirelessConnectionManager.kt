@@ -145,7 +145,7 @@ class WirelessConnectionManager internal constructor(
                 logSink(false, TAG, "Connected to $host:$port")
                 startWatching(generation)
             } catch (e: Exception) {
-                _connectionState.value = ConnectionState.Disconnected
+                markDisconnected()
                 if (e is CancellationException) {
                     client?.let { runCatching { it.disconnect() } }
                     throw e
@@ -179,7 +179,8 @@ class WirelessConnectionManager internal constructor(
         thread(name = "wireless-adb-close") { runCatching { current.disconnect() } }
     }
 
-    private fun markDisconnected() {
+    /** Every connection-state write goes through [stateLock]; the lock is reentrant, so callers may already hold it. */
+    private fun markDisconnected() = synchronized(stateLock) {
         _isAvailableFlow.value = false
         _connectionState.value = ConnectionState.Disconnected
     }
