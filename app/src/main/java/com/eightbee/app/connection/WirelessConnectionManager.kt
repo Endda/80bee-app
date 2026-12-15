@@ -85,6 +85,12 @@ class WirelessConnectionManager internal constructor(
 
     private val lifecycleMutex = Mutex()
     @Volatile private var client: WirelessAdbClient? = null
+    /**
+     * Bumped on each successful connect, so a drop noticed on an older connection can't tear down a newer one.
+     * Read and written under [stateLock] together with the AdbConnected state.
+     */
+    @Volatile private var connectGeneration = 0
+    private val stateLock = Any()
     private val watchScope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private var watchJob: Job? = null
 
@@ -124,14 +130,20 @@ class WirelessConnectionManager internal constructor(
         lifecycleMutex.withLock {
             watchJob?.cancel()
             client?.let { runCatching { it.disconnect() } }
-            _isAvailableFlow.value = false
-            _connectionState.value = ConnectionState.Connecting
+            // Under stateLock: a drop already past its check finishes before the new attempt starts.
+            synchronized(stateLock) {
+                _isAvailableFlow.value = false
+                _connectionState.value = ConnectionState.Connecting
+            }
             try {
                 clientOrCreate().connect(host, port)
-                _isAvailableFlow.value = true
-                _connectionState.value = ConnectionState.AdbConnected
+                val generation = synchronized(stateLock) {
+                    _isAvailableFlow.value = true
+                    _connectionState.value = ConnectionState.AdbConnected
+                    ++connectGeneration
+                }
                 logSink(false, TAG, "Connected to $host:$port")
-                startWatching()
+                startWatching(generation)
             } catch (e: Exception) {
                 _connectionState.value = ConnectionState.Disconnected
                 if (e is CancellationException) {
@@ -172,8 +184,9 @@ class WirelessConnectionManager internal constructor(
         _connectionState.value = ConnectionState.Disconnected
     }
 
-    private fun markDroppedIfConnected() {
-        if (_connectionState.value == ConnectionState.AdbConnected) {
+    /** [generation] is [connectGeneration] as the caller saw it before it found the connection dead. */
+    private fun markDroppedIfConnected(generation: Int) = synchronized(stateLock) {
+        if (generation == connectGeneration && _connectionState.value == ConnectionState.AdbConnected) {
             logSink(true, TAG, "Wireless ADB connection dropped")
             markDisconnected()
             // Closing our end also ends commands still waiting on a target that vanished.
@@ -186,14 +199,14 @@ class WirelessConnectionManager internal constructor(
      * shows up as [WirelessAdbClient.isConnected] going false. A target that vanished without closing it
      * (rebooted, left Wi-Fi) leaves the socket looking open, so each round also pings it.
      */
-    private fun startWatching() {
+    private fun startWatching(generation: Int) {
         watchJob = watchScope.launch {
             while (true) {
                 delay(watchIntervalMs)
                 val current = client ?: return@launch
                 if (!current.isConnected || !answersPing(current)) break
             }
-            lifecycleMutex.withLock { markDroppedIfConnected() }
+            lifecycleMutex.withLock { markDroppedIfConnected(generation) }
         }
     }
 
@@ -213,9 +226,10 @@ class WirelessConnectionManager internal constructor(
 
     /** Returns the live client, or flags the drop (e.g. the target left Wi-Fi) and throws. */
     private fun requireConnectedClient(): WirelessAdbClient {
+        val generation = connectGeneration
         val current = client
         if (current != null && current.isConnected) return current
-        markDroppedIfConnected()
+        markDroppedIfConnected(generation)
         throw WirelessAdbException(WirelessAdbException.Reason.NOT_CONNECTED)
     }
 
