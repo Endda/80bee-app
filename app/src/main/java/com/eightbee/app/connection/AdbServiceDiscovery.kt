@@ -14,8 +14,15 @@ import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.Executor
 
-/** One Wireless debugging service the target advertises over mDNS. */
+/** One Wireless debugging service the target advertises over mDNS. [hosts] lists IPv4 addresses first. */
 data class AdbService(val name: String, val hosts: List<String>, val port: Int)
+
+/** IPv4 first, so the host we connect to and remember matches what the target shows on screen. */
+internal fun ipv4First(hosts: List<String>): List<String> = hosts.sortedBy { ':' in it }
+
+/** API 34+ can report a service before its addresses resolve, so wait for one that has a host. */
+internal fun isPairingMatch(service: AdbService, name: String): Boolean =
+    service.name == name && service.hosts.isNotEmpty()
 
 /**
  * Finds the target's Wireless debugging services through NsdManager. libadb's own discovery only
@@ -55,6 +62,11 @@ class AdbServiceDiscovery(context: Context) {
         services(CONNECT_SERVICE).firstOrNull { host in it.hosts }?.port
     }.also { if (it == null) Log.d(TAG, "No connect service for $host within ${timeoutMs}ms") }
 
+    /** The pairing service a target starts after scanning our QR code, or null if none appears in time. */
+    suspend fun findPairingService(name: String, timeoutMs: Long): AdbService? = withTimeoutOrNull(timeoutMs) {
+        services(PAIRING_SERVICE).firstOrNull { isPairingMatch(it, name) }
+    }.also { if (it == null) Log.d(TAG, "No pairing service $name within ${timeoutMs}ms") }
+
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private fun ProducerScope<AdbService>.serviceInfoResolver(): Resolver {
         val callbacks = mutableListOf<NsdManager.ServiceInfoCallback>()
@@ -65,7 +77,8 @@ class AdbServiceDiscovery(context: Context) {
         return Resolver(close = close, resolve = { found ->
             val callback = object : NsdManager.ServiceInfoCallback {
                 override fun onServiceUpdated(info: NsdServiceInfo) {
-                    trySend(AdbService(info.serviceName, info.hostAddresses.mapNotNull { it.hostAddress }, info.port))
+                    val hosts = ipv4First(info.hostAddresses.mapNotNull { it.hostAddress })
+                    trySend(AdbService(info.serviceName, hosts, info.port))
                 }
                 override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) = Unit
                 override fun onServiceLost() = Unit
@@ -76,7 +89,10 @@ class AdbServiceDiscovery(context: Context) {
         })
     }
 
-    /** Before API 34, NsdManager resolves one service at a time, so queue them. */
+    /**
+     * Before API 34, NsdManager resolves one service at a time, so queue them. It also gives only one
+     * address, which can be IPv6, so a typed IPv4 host may not match it (the user then types the port).
+     */
     @Suppress("DEPRECATION")
     private fun ProducerScope<AdbService>.legacyResolver(): Resolver {
         val pending = ArrayDeque<NsdServiceInfo>()
@@ -109,5 +125,6 @@ class AdbServiceDiscovery(context: Context) {
     companion object {
         private const val TAG = "AdbServiceDiscovery"
         const val CONNECT_SERVICE = "_adb-tls-connect._tcp"
+        const val PAIRING_SERVICE = "_adb-tls-pairing._tcp"
     }
 }

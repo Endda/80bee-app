@@ -98,6 +98,8 @@ dependencies {
     implementation(project(":libadb"))
     // Also used directly to build the self-signed TLS certificate.
     implementation("org.bouncycastle:bcprov-jdk15to18:1.87")
+    // QR code for Wireless debugging pairing (encoder only, pure Java).
+    implementation("com.google.zxing:core:3.5.4")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.9.0")

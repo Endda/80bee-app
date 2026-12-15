@@ -6,6 +6,8 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,7 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -36,11 +40,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.google.zxing.qrcode.encoder.Encoder
+import kotlin.math.floor
 import com.eightbee.app.R
 import com.eightbee.app.connection.WirelessAdbException.Reason
 import com.eightbee.app.features.WirelessController
@@ -54,6 +66,7 @@ import com.eightbee.app.features.parsePort
 @Composable
 fun WirelessConnectCard(controller: WirelessController, modifier: Modifier = Modifier) {
     val state by controller.state.collectAsState()
+    var showQrDialog by rememberSaveable { mutableStateOf(false) }
     var showPairDialog by rememberSaveable { mutableStateOf(false) }
     var permissionDenied by remember { mutableStateOf(false) }
     val withLocalNetwork = rememberLocalNetworkGate(onDenied = { permissionDenied = true })
@@ -64,8 +77,22 @@ fun WirelessConnectCard(controller: WirelessController, modifier: Modifier = Mod
     val errorRes = if (permissionDenied) R.string.wireless_error_permission else state.error?.let(::wirelessErrorRes)
     val needsPort = state.step as? WirelessStep.NeedsConnectPort
 
+    val startQr = {
+        runWithPermission {
+            showQrDialog = true
+            controller.pairWithQr()
+        }
+    }
+
     LaunchedEffect(needsPort) {
-        if (needsPort != null) showPairDialog = false
+        if (needsPort != null) {
+            showPairDialog = false
+            showQrDialog = false
+        }
+    }
+    // A QR dialog left open from before the app connected (or was recreated) has nothing to show.
+    LaunchedEffect(showQrDialog, state.step, state.error) {
+        if (showQrDialog && state.step == WirelessStep.Idle && state.error == null) showQrDialog = false
     }
 
     Card(
@@ -83,7 +110,7 @@ fun WirelessConnectCard(controller: WirelessController, modifier: Modifier = Mod
                     style = MaterialTheme.typography.bodyMedium
                 )
             }
-            if (!showPairDialog && needsPort == null) {
+            if (!showPairDialog && !showQrDialog && needsPort == null) {
                 WirelessProgress(state)
                 errorRes?.let { WirelessError(it) }
             }
@@ -94,19 +121,29 @@ fun WirelessConnectCard(controller: WirelessController, modifier: Modifier = Mod
                         Text(stringResource(R.string.action_reconnect))
                     }
                 }
-                OutlinedButton(
-                    onClick = {
-                        permissionDenied = false
-                        showPairDialog = true
-                    },
-                    enabled = !state.isBusy
-                ) {
+                OutlinedButton(onClick = startQr, enabled = !state.isBusy) {
                     Text(stringResource(R.string.action_pair_device))
                 }
             }
         }
     }
 
+    if (showQrDialog) {
+        QrPairDialog(
+            state = state,
+            errorRes = errorRes,
+            onRetry = startQr,
+            onUseCode = {
+                controller.cancel()
+                showQrDialog = false
+                showPairDialog = true
+            },
+            onDismiss = {
+                controller.cancel()
+                showQrDialog = false
+            }
+        )
+    }
     if (showPairDialog) {
         PairDialog(
             state = state,
@@ -125,6 +162,71 @@ fun WirelessConnectCard(controller: WirelessController, modifier: Modifier = Mod
             onConnect = { port -> runWithPermission { controller.connect(step.host, port) } },
             onDismiss = controller::cancel
         )
+    }
+}
+
+@Composable
+private fun QrPairDialog(
+    state: WirelessUiState,
+    @StringRes errorRes: Int?,
+    onRetry: () -> Unit,
+    onUseCode: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val step = state.step
+    val canRetry = step == WirelessStep.ScanTimedOut || (step == WirelessStep.Idle && errorRes != null)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.wireless_qr_title)) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (step is WirelessStep.WaitingForScan) {
+                    Text(stringResource(R.string.wireless_qr_steps))
+                    QrCode(step.qr.qrText, modifier = Modifier.align(Alignment.CenterHorizontally))
+                }
+                WirelessProgress(state)
+                if (step == WirelessStep.ScanTimedOut) WirelessError(R.string.wireless_qr_timed_out)
+                errorRes?.let { WirelessError(it) }
+                if (step is WirelessStep.WaitingForScan || canRetry) {
+                    TextButton(onClick = onUseCode) { Text(stringResource(R.string.action_use_pairing_code)) }
+                }
+            }
+        },
+        confirmButton = {
+            if (canRetry) Button(onClick = onRetry) { Text(stringResource(R.string.action_try_again)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        }
+    )
+}
+
+/** Dark modules on white whatever the theme, with a quiet zone, so the target's camera can read it. */
+@Composable
+private fun QrCode(text: String, modifier: Modifier = Modifier) {
+    val matrix = remember(text) { Encoder.encode(text, ErrorCorrectionLevel.M).matrix }
+    val description = stringResource(R.string.wireless_qr_image)
+    Canvas(
+        modifier = modifier
+            .size(240.dp)
+            .background(Color.White)
+            .padding(24.dp)
+            .semantics { contentDescription = description }
+    ) {
+        // Whole-pixel modules, so neighbouring squares don't leave hairline gaps.
+        val cell = floor(size.minDimension / matrix.width)
+        val origin = (size.minDimension - cell * matrix.width) / 2
+        for (y in 0 until matrix.height) {
+            for (x in 0 until matrix.width) {
+                if (matrix.get(x, y).toInt() == 1) {
+                    drawRect(Color.Black, Offset(origin + x * cell, origin + y * cell), Size(cell, cell))
+                }
+            }
+        }
     }
 }
 
@@ -223,6 +325,7 @@ private fun ConnectPortDialog(
 @Composable
 private fun WirelessProgress(state: WirelessUiState) {
     val statusRes = when (state.step) {
+        is WirelessStep.WaitingForScan -> R.string.wireless_status_waiting_scan
         WirelessStep.Pairing -> R.string.wireless_status_pairing
         WirelessStep.FindingPort -> R.string.wireless_status_finding_port
         WirelessStep.Connecting -> R.string.wireless_status_connecting

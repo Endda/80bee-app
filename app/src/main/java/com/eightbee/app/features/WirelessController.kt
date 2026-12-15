@@ -1,7 +1,6 @@
 package com.eightbee.app.features
 
-import android.content.Context
-import androidx.core.content.edit
+import com.eightbee.app.connection.AdbService
 import com.eightbee.app.connection.WirelessAdbException
 import com.eightbee.app.connection.WirelessAdbException.Reason
 import com.eightbee.app.connection.WirelessConnectionManager
@@ -14,39 +13,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-/** The phone we last connected to over Wireless debugging, for one-tap reconnect. */
-data class WirelessTarget(val host: String, val port: Int, val name: String)
-
-interface WirelessTargetStore {
-    fun load(): WirelessTarget?
-    fun save(target: WirelessTarget)
-}
-
-class PrefsWirelessTargetStore(context: Context) : WirelessTargetStore {
-    private val prefs = context.getSharedPreferences("wireless_target", Context.MODE_PRIVATE)
-
-    override fun load(): WirelessTarget? {
-        val host = prefs.getString(KEY_HOST, null) ?: return null
-        return WirelessTarget(host, prefs.getInt(KEY_PORT, 0), prefs.getString(KEY_NAME, null) ?: host)
-    }
-
-    override fun save(target: WirelessTarget) {
-        prefs.edit {
-            putString(KEY_HOST, target.host)
-            putInt(KEY_PORT, target.port)
-            putString(KEY_NAME, target.name)
-        }
-    }
-
-    private companion object {
-        const val KEY_HOST = "host"
-        const val KEY_PORT = "port"
-        const val KEY_NAME = "name"
-    }
-}
-
 sealed interface WirelessStep {
     data object Idle : WirelessStep
+    /** Showing [qr] until the target scans it and starts its pairing service. */
+    data class WaitingForScan(val qr: QrPairing) : WirelessStep
+    /** Nobody scanned the QR code in time. */
+    data object ScanTimedOut : WirelessStep
     data object Pairing : WirelessStep
     data object FindingPort : WirelessStep
     data object Connecting : WirelessStep
@@ -60,21 +32,9 @@ data class WirelessUiState(
     val lastTarget: WirelessTarget? = null
 ) {
     val isBusy: Boolean
-        get() = step == WirelessStep.Pairing || step == WirelessStep.FindingPort || step == WirelessStep.Connecting
+        get() = step is WirelessStep.WaitingForScan || step == WirelessStep.Pairing ||
+            step == WirelessStep.FindingPort || step == WirelessStep.Connecting
 }
-
-/** Parses "192.168.1.5:37123" as shown on the target's Wireless debugging screens. */
-fun parseHostPort(text: String): Pair<String, Int>? {
-    val trimmed = text.trim()
-    val host = trimmed.substringBeforeLast(':', "")
-    val port = parsePort(trimmed.substringAfterLast(':')) ?: return null
-    if (host.isEmpty() || host.any { it.isWhitespace() || it == ':' || it == '/' }) return null
-    return host to port
-}
-
-fun parsePort(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it in 1..65535 }
-
-fun isPairingCode(text: String): Boolean = text.length == 6 && text.all { it in '0'..'9' }
 
 /**
  * Pairs with and connects to another phone over Wireless debugging, then hands the connection to
@@ -85,6 +45,7 @@ class WirelessController(
     private val manager: WirelessConnectionManager,
     private val store: WirelessTargetStore,
     private val findConnectPort: suspend (host: String, timeoutMs: Long) -> Int?,
+    private val findPairingService: suspend (name: String, timeoutMs: Long) -> AdbService?,
     private val onConnected: () -> Unit
 ) {
     private val _state = MutableStateFlow(WirelessUiState(lastTarget = store.load()))
@@ -92,14 +53,16 @@ class WirelessController(
 
     private var job: Job? = null
 
-    /** Pairs using the code from the target's "Pair device with pairing code" dialog, then connects. */
-    fun pair(host: String, pairingPort: Int, code: String) = launchStep {
-        setStep(WirelessStep.Pairing)
-        manager.pair(host, pairingPort, code)
-        setStep(WirelessStep.FindingPort)
-        val port = findConnectPort(host, PAIR_DISCOVERY_MS)
-        if (port == null) setStep(WirelessStep.NeedsConnectPort(host)) else connectTo(host, port)
+    /** Shows a fresh QR code, waits for the target to scan it, then pairs and connects. */
+    fun pairWithQr(qr: QrPairing = QrPairing.random()) = launchStep {
+        setStep(WirelessStep.WaitingForScan(qr))
+        val service = findPairingService(qr.serviceName, QR_SCAN_TIMEOUT_MS)
+        if (service == null) setStep(WirelessStep.ScanTimedOut)
+        else pairAndConnect(service.hosts.first(), service.port, qr.password)
     }
+
+    /** Pairs using the code from the target's "Pair device with pairing code" dialog, then connects. */
+    fun pair(host: String, pairingPort: Int, code: String) = launchStep { pairAndConnect(host, pairingPort, code) }
 
     /** Connects with the port the user typed after discovery came up empty. */
     fun connect(host: String, port: Int) = launchStep { connectTo(host, port) }
@@ -120,6 +83,14 @@ class WirelessController(
         job?.cancel()
         _state.update { it.copy(step = WirelessStep.Idle, error = null) }
         if (wasConnecting) scope.launch { manager.disconnect() }
+    }
+
+    private suspend fun pairAndConnect(host: String, pairingPort: Int, secret: String) {
+        setStep(WirelessStep.Pairing)
+        manager.pair(host, pairingPort, secret)
+        setStep(WirelessStep.FindingPort)
+        val port = findConnectPort(host, PAIR_DISCOVERY_MS)
+        if (port == null) setStep(WirelessStep.NeedsConnectPort(host)) else connectTo(host, port)
     }
 
     private suspend fun connectTo(host: String, port: Int) {
@@ -162,5 +133,6 @@ class WirelessController(
     private companion object {
         const val PAIR_DISCOVERY_MS = 8_000L
         const val RECONNECT_DISCOVERY_MS = 3_000L
+        const val QR_SCAN_TIMEOUT_MS = 60_000L
     }
 }

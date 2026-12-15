@@ -1,8 +1,12 @@
 package com.eightbee.app
 
 import io.github.muntashirakon.adb.AdbPairingRequiredException
+import com.eightbee.app.connection.AdbService
 import com.eightbee.app.connection.WirelessAdbException.Reason
 import com.eightbee.app.connection.WirelessConnectionManager
+import com.eightbee.app.connection.ipv4First
+import com.eightbee.app.connection.isPairingMatch
+import com.eightbee.app.features.QrPairing
 import com.eightbee.app.features.WirelessController
 import com.eightbee.app.features.WirelessStep
 import com.eightbee.app.features.WirelessTarget
@@ -14,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -33,7 +38,9 @@ class WirelessControllerTest {
     private var connectedCalls = 0
     private val lookups = mutableListOf<String>()
 
-    private fun controller(discoveredPort: Int?): WirelessController {
+    private val pairingLookups = mutableListOf<String>()
+
+    private fun controller(discoveredPort: Int?, pairingService: AdbService? = null): WirelessController {
         val manager = WirelessConnectionManager(
             keyPairProvider = { keyPair },
             clientFactory = { client },
@@ -46,7 +53,67 @@ class WirelessControllerTest {
             manager = manager,
             store = store,
             findConnectPort = { host, _ -> lookups += host; discoveredPort },
+            findPairingService = { name, _ ->
+                pairingLookups += name
+                pairingService?.takeIf { isPairingMatch(it, name) }
+            },
             onConnected = { connectedCalls++ }
+        )
+    }
+
+    @Test
+    fun qrPair_findsAdvertisedServicePairsWithPasswordAndConnects() {
+        val qr = QrPairing("80bee-abcDEF1234", "Pw9xYz0Qrs")
+        val service = AdbService("80bee-abcDEF1234", listOf("192.168.1.30", "fe80::1"), 39001)
+        val controller = controller(discoveredPort = 37123, pairingService = service)
+
+        controller.pairWithQr(qr)
+
+        assertEquals(listOf("80bee-abcDEF1234"), pairingLookups)
+        assertEquals(listOf(Triple("192.168.1.30", 39001, "Pw9xYz0Qrs")), client.pairs)
+        assertEquals(listOf("192.168.1.30"), lookups)
+        assertEquals(listOf("192.168.1.30" to 37123), client.connects)
+        assertEquals(1, connectedCalls)
+        assertEquals(WirelessStep.Idle, controller.state.value.step)
+    }
+
+    @Test
+    fun qrPair_nobodyScans_timesOutWithoutPairing() {
+        val controller = controller(discoveredPort = 37123, pairingService = null)
+
+        controller.pairWithQr(QrPairing("80bee-abcDEF1234", "Pw9xYz0Qrs"))
+
+        assertEquals(WirelessStep.ScanTimedOut, controller.state.value.step)
+        assertFalse(controller.state.value.isBusy)
+        assertTrue(client.pairs.isEmpty())
+        assertEquals(0, connectedCalls)
+    }
+
+    @Test
+    fun qrPairing_textAndSecrets() {
+        assertEquals(
+            "WIFI:T:ADB;S:80bee-abcDEF1234;P:Pw9xYz0Qrs;;",
+            QrPairing("80bee-abcDEF1234", "Pw9xYz0Qrs").qrText
+        )
+        val first = QrPairing.random()
+        assertTrue(first.serviceName.matches(Regex("80bee-[A-Za-z0-9]{10}")))
+        assertTrue(first.password.matches(Regex("[A-Za-z0-9]{10}")))
+        assertNotEquals(first, QrPairing.random())
+    }
+
+    @Test
+    fun pairingServiceMatch_needsSameNameAndAnAddress() {
+        val name = "80bee-abcDEF1234"
+        assertTrue(isPairingMatch(AdbService(name, listOf("192.168.1.30"), 39001), name))
+        assertFalse(isPairingMatch(AdbService("adb-R5CT1234-xyz", listOf("192.168.1.30"), 39001), name))
+        assertFalse(isPairingMatch(AdbService(name, emptyList(), 39001), name))
+    }
+
+    @Test
+    fun discoveredHosts_listIpv4First() {
+        assertEquals(
+            listOf("192.168.1.30", "10.0.0.2", "fe80::1%wlan0", "2001:db8::5"),
+            ipv4First(listOf("fe80::1%wlan0", "192.168.1.30", "2001:db8::5", "10.0.0.2"))
         )
     }
 

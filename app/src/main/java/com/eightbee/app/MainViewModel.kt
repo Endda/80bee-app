@@ -96,6 +96,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         manager = wirelessManager,
         store = PrefsWirelessTargetStore(application.applicationContext),
         findConnectPort = adbServiceDiscovery::findConnectPort,
+        findPairingService = adbServiceDiscovery::findPairingService,
         onConnected = { setActiveConnection(wirelessManager) }
     )
 

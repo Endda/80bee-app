@@ -85,6 +85,13 @@
     <string name="wireless_status_pairing">Pairing…</string>
     <string name="wireless_status_finding_port">Looking for the phone on your Wi-Fi…</string>
     <string name="wireless_status_connecting">Connecting…</string>
+    <string name="wireless_qr_title">Pair with a QR code</string>
+    <string name="wireless_qr_steps">On the other phone, go to Settings -> Developer options -> Wireless debugging and tap Pair device with QR code. Then scan this code. Both phones need to be on the same Wi-Fi.</string>
+    <string name="wireless_qr_image">QR code for Wireless debugging pairing</string>
+    <string name="wireless_status_waiting_scan">Waiting for the other phone to scan the code…</string>
+    <string name="wireless_qr_timed_out">No phone paired with this code in time. Check that both phones are on the same Wi-Fi, then try again with a new code.</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_use_pairing_code">Use a pairing code instead</string>
     <string name="wireless_pair_title">Pair with a code</string>
     <string name="wireless_pair_steps">On the other phone, go to Settings -> Developer options -> Wireless debugging and tap Pair device with pairing code. Then enter the IP address &amp; port and the code it shows. Keep that dialog open until pairing finishes.</string>
     <string name="wireless_field_address">IP address &amp; port</string>
