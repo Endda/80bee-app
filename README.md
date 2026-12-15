@@ -7,9 +7,10 @@
 
 **80bee** is a native, standalone Android utility designed for complete, root-free device management. It brings the power of developer tools like ADB (Android Debug Bridge) and Fastboot directly into a clean, modern, Material Design 3 interface.
 
-The application operates in two modes:
+The application operates in three modes:
 1. **Local Mode (Standalone):** Runs on your own device, utilizing the [Shizuku API](https://shizuku.rikka.app/) to execute system-level commands and modify device configurations without requiring root access.
 2. **OTG Host Mode (Device-to-Device):** When connected to another Android device via a USB OTG cable, it turns your device into an ADB/Fastboot host to debug, configure, or flash the connected client device.
+3. **Wireless Mode (Device-to-Device):** Pairs with another phone over Wireless debugging (Android 11 or later) on the same Wi-Fi, by QR code or pairing code. No cable and no PC. Fastboot tools still need OTG.
 
 **Note**: I have been hand-coding websites for over 25 years, but building a native Android app is outside of my skillset. 
 So while I'm learning the ropes, this APK file is being developed with command line LLM IDEs (AGY & Claude). 
@@ -41,6 +42,12 @@ I research, test, and implement the features on the 80bee.com website. . .then t
 
 ---
 
+## 🔒 Network Permission
+
+80bee asks for network access for one thing, which is talking to another phone on your Wi-Fi in Wireless mode. It doesn't contact any server and it doesn't collect any data. Links (like firmware downloads) open in your browser.
+
+---
+
 ## ⚙️ Prerequisites
 
 ### For Local Mode (Standalone)
@@ -54,6 +61,14 @@ To control another device:
 1. Enable **USB Debugging** on the target/client device (Settings > Developer Options > USB Debugging).
 2. Connect both devices using a **USB OTG** cable/adapter.
 3. Open **80bee** on the host device and grant USB permissions when prompted.
+
+---
+
+### For Wireless Mode
+To control another phone over Wi-Fi:
+1. Put both phones on the same Wi-Fi.
+2. On the other phone (Android 11 or later), turn on **Developer options -> Wireless debugging**.
+3. In 80bee, choose **Wireless**. Then scan the QR code from the other phone (**Wireless debugging -> Pair device with QR code**), or pair with a 6-digit code.
 
 ---
 
@@ -89,4 +104,7 @@ This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)**
 
 ### Third-Party Notices
 *   **[adblib](adblib/LICENSE):** Based on [cgutman/AdbLib](https://github.com/cgutman/AdbLib) (Copyright (c) 2013, Cameron Gutman, BSD 3-Clause License) with USB OTG channel extensions by xudong.
+*   **[libadb](libadb/README.md):** A modified copy of [libadb-android](https://github.com/MuntashirAkon/libadb-android) by Muntashir Al-Islam (GPL-3.0-or-later OR Apache-2.0, with some BSD 3-Clause files), used for Wireless debugging.
+*   **[spake2-java](https://github.com/MuntashirAkon/spake2-java):** By Muntashir Al-Islam, using BoringSSL's SPAKE2 code (LGPL-3.0), used for pairing.
+*   **[Bouncy Castle](https://www.bouncycastle.org/)** (Bouncy Castle Licence), **[ZXing](https://github.com/zxing/zxing)** (Apache-2.0), and **[Shizuku API](https://github.com/RikkaApps/Shizuku-API)** (MIT).
 *   **[Universal Android Debloater Next Generation (UAD-NG)](https://github.com/Universal-Debloater-Alliance/universal-android-debloater-next-generation)** & **[BloatwareHatao](https://github.com/ImKKingshuk/BloatwareHatao):** Package metadata and descriptions in `app/src/main/assets/80bee_ultimate_db.json` are derived from UAD-NG and BloatwareHatao (GPL-3.0).

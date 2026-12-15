@@ -51,9 +51,9 @@
     <string name="about_email_subject">80bee Feedback</string>
     <string name="about_email_no_app">No email app found. Reach us at %1$s</string>
     <string name="about_faq_q1">Do I need root to use 80bee?</string>
-    <string name="about_faq_a1">No. 80bee runs privileged commands through Shizuku on your own phone, or through ADB and Fastboot when another device is plugged in over USB OTG. Root is never required.</string>
-    <string name="about_faq_q2">What\'s the difference between Local and OTG mode?</string>
-    <string name="about_faq_a2">Local mode uses Shizuku to tweak the phone 80bee is installed on. OTG mode turns your phone into an ADB/Fastboot host so you can manage a second device connected with a USB OTG cable or adapter.</string>
+    <string name="about_faq_a1">No. 80bee runs privileged commands through Shizuku on your own phone, or over ADB on another phone (USB OTG or Wireless debugging). Root is never required.</string>
+    <string name="about_faq_q2">What\'s the difference between Local, OTG, and Wireless mode?</string>
+    <string name="about_faq_a2">Local mode uses Shizuku to tweak the phone 80bee is installed on. OTG mode turns your phone into an ADB/Fastboot host so you can manage a second device connected with a USB OTG cable or adapter. Wireless mode manages a second phone (Android 11 or later) over Wireless debugging on the same Wi-Fi.</string>
     <string name="about_faq_q3">How do I set up Shizuku?</string>
     <string name="about_faq_a3">Install Shizuku from Google Play, F-Droid, or GitHub. Enable Wireless Debugging in Developer Options, start Shizuku from its app, then open 80bee and allow access when prompted. Shizuku needs to be started again after each reboot.</string>
     <string name="about_faq_q4">My OTG device isn\'t connecting. What should I check?</string>
@@ -64,6 +64,8 @@
     <string name="about_faq_a6">Tools such as the Magisk Patcher and Bootloader Utilities talk to the bootloader over Fastboot, which is only available in OTG mode with the target device connected by USB.</string>
     <string name="about_faq_q7">Does 80bee collect my data?</string>
     <string name="about_faq_a7">No. 80bee has network access only so it can talk to another phone on your Wi-Fi over Wireless debugging. It doesn\'t contact any server, and nothing you do in the app leaves your devices. Links such as firmware downloads open in your browser.</string>
+    <string name="about_faq_q8">What open-source code does 80bee use?</string>
+    <string name="about_faq_a8">80bee is GPL-3.0, and the source is at github.com/Endda/80bee-app. It includes:\n\n• libadb-android by Muntashir Al-Islam, modified (GPL-3.0-or-later, parts BSD-3-Clause)\n• spake2-java by Muntashir Al-Islam, with BoringSSL code (LGPL-3.0)\n• AdbLib by Cameron Gutman, modified (BSD-3-Clause)\n• Bouncy Castle (Bouncy Castle Licence)\n• ZXing (Apache-2.0)\n• Shizuku API (MIT)\n• Package data from UAD-NG and BloatwareHatao (GPL-3.0)</string>
 
     <!-- Device Detection -->
     <string name="device_connections_title">Device Connections</string>

@@ -45,7 +45,8 @@ private val faqs = listOf(
     Faq(R.string.about_faq_q4, R.string.about_faq_a4),
     Faq(R.string.about_faq_q5, R.string.about_faq_a5),
     Faq(R.string.about_faq_q6, R.string.about_faq_a6),
-    Faq(R.string.about_faq_q7, R.string.about_faq_a7)
+    Faq(R.string.about_faq_q7, R.string.about_faq_a7),
+    Faq(R.string.about_faq_q8, R.string.about_faq_a8)
 )
 
 @Composable

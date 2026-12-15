@@ -2,6 +2,15 @@
 
 All notable changes to **80bee** are documented in this file.
 
+## [Unreleased]
+
+### Features
+- Added **Wireless** mode, which controls another phone (Android 11 or later) over Wireless debugging on the same Wi-Fi. Pair by scanning a QR code or typing a 6-digit code. The last phone can be reconnected from the connection screen.
+
+### Privacy
+- 80bee now has network permissions, used only to reach the other phone on your local network. It doesn't contact any server and doesn't collect data.
+- The About tab lists the open-source code 80bee includes.
+
 ## [1.5.1] - 2026-11-23 (`versionCode 6`)
 
 ### Features
