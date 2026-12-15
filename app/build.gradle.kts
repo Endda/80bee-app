@@ -97,7 +97,7 @@ dependencies {
     // Wireless debugging (Android 11+ TLS pairing): vendored libadb-android on Bouncy Castle TLS.
     implementation(project(":libadb"))
     // Also used directly to build the self-signed TLS certificate.
-    implementation("org.bouncycastle:bcprov-jdk15to18:1.87")
+    implementation("org.bouncycastle:bcprov-jdk15to18:${rootProject.extra["bouncyCastleVersion"]}")
     // QR code for Wireless debugging pairing (encoder only, pure Java).
     implementation("com.google.zxing:core:3.5.4")
 
