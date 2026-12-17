@@ -6,6 +6,11 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// versionCode = commit count, so every release commit uploads with a higher code.
+val gitCommitCount = providers.exec {
+    commandLine("git", "rev-list", "--count", "HEAD")
+}.standardOutput.asText.get().trim().toInt()
+
 android {
     namespace = "com.eightbee.app"
     compileSdk = 37
@@ -32,7 +37,7 @@ android {
         applicationId = "com.eightybee.app"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6
+        versionCode = gitCommitCount
         versionName = "1.5.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
