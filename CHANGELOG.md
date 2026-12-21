@@ -9,6 +9,7 @@ All notable changes to **80bee** are documented in this file.
 - Wireless no longer hangs if the other phone stops accepting data in the middle of a transfer. The connection closes and you get an error.
 - Copying a large file to slow storage no longer risks running out of memory.
 - Wireless commands and file copies no longer sometimes get stuck at the very end, after all the data has arrived.
+- Copying a file over Wireless now fails right away if the other phone stops the copy early, for example because its storage is full. It could get stuck for up to 10 minutes.
 
 ## [1.6.0] - 2026-12-21 (`versionCode 112`)
 

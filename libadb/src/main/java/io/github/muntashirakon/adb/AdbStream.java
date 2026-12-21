@@ -255,8 +255,9 @@ public class AdbStream implements Closeable {
      */
     public void write(byte[] bytes, int offset, int length) throws IOException {
         synchronized (this) {
-            // Make sure we're ready for a WRTE
-            while (!mIsClosed && !mWriteReady.compareAndSet(true, false)) {
+            // Make sure we're ready for a WRTE. 80bee: upstream didn't check mPendingClose, so it waited forever for an
+            // OKAY if the peer closed while data was still unread.
+            while (!mIsClosed && !mPendingClose && !mWriteReady.compareAndSet(true, false)) {
                 try {
                     wait();
                 } catch (InterruptedException e) {
@@ -265,7 +266,7 @@ public class AdbStream implements Closeable {
                 }
             }
 
-            if (mIsClosed) {
+            if (mIsClosed || mPendingClose) {
                 throw new IOException("Stream closed");
             }
         }

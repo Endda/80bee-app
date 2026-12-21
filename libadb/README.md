@@ -32,9 +32,9 @@ file's SPDX line). The license texts are in `COPYING` and `LICENSES/`.
   sending after our CLSE can't fill memory.
 - **Slow readers pause the peer.** Once 8 packets are unread, `AdbStream` holds back the OKAY until the reader catches
   up, and a peer that sends anyway is disconnected. Upstream always sent it at once, so the queue had no limit.
-- **Reads end after a late close.** If the peer closes a stream while data is still queued, `AdbStream.read` returns that
-  data and then -1. Upstream waited forever after the last packet. The write lock is also fair now, so one long
-  write can't starve other senders.
+- **Reads and writes end after a late close.** If the peer closes a stream while data is still queued, `AdbStream.read`
+  returns that data and then -1, and `AdbStream.write` fails at once. Upstream waited forever in both.
+  The write lock is also fair now, so one long write can't starve other senders.
 - **Removed:** `android/AdbMdns.java` and `android/AndroidUtils.java` (80bee does its own discovery), the
   mDNS auto-connect methods in `AbsAdbConnectionManager.java`, `PRNGFixes.java` (unused, for Android 4.x),
   and the pairing server role, which was never used.

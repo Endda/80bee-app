@@ -48,19 +48,30 @@ public class SilentPeerTest {
         try (FakePeer peer = new FakePeer(OnOpen.ACCEPT_THEN_STOP_READING); AdbConnection connection = peer.connect()) {
             connection.mWriteLockTimeoutMs = 200;
             AdbStream stream = connection.open("shell:cat", 5_000);
-            FutureTask<Void> upload = new FutureTask<>(() -> {
-                stream.write(new byte[UPLOAD_BYTES], 0, UPLOAD_BYTES);
-                return null;
-            });
-            Thread writer = new Thread(upload);
-            writer.setDaemon(true);
-            writer.start();
+            FutureTask<Void> upload = startWrite(stream, UPLOAD_BYTES);
             // Far more than the socket buffers hold, so it is still blocked by now.
             assertThrows(TimeoutException.class, () -> upload.get(1, TimeUnit.SECONDS));
 
             assertThrows(SocketTimeoutException.class, stream::close);
-            Throwable cause = assertThrows(ExecutionException.class, () -> upload.get(5, TimeUnit.SECONDS)).getCause();
-            assertTrue(String.valueOf(cause), cause instanceof IOException);
+            assertFailsWithIOException(upload);
+        }
+    }
+
+    @Test(timeout = 10_000)
+    public void aWriteEndsWhenThePeerClosesWithDataStillUnread() throws Exception {
+        try (FakePeer peer = new FakePeer(OnOpen.IGNORE); AdbConnection connection = peer.connect()) {
+            AdbStream stream = new AdbStream(connection, 1);
+            stream.addPayload(new byte[]{1});
+            FutureTask<Void> write = startWrite(stream, 1);
+            // No OKAY has arrived, so it is waiting for one.
+            assertThrows(TimeoutException.class, () -> write.get(200, TimeUnit.MILLISECONDS));
+
+            stream.notifyClose(true);
+            assertFailsWithIOException(write);
+
+            byte[] buffer = new byte[16];
+            assertEquals(1, stream.read(buffer, 0, buffer.length));
+            assertEquals(1, buffer[0]);
         }
     }
 
@@ -140,6 +151,22 @@ public class SilentPeerTest {
             assertEquals(AdbProtocol.A_CNXN, first.command);
             assertEquals(-1, socket.getInputStream().read());
         }
+    }
+
+    private static FutureTask<Void> startWrite(AdbStream stream, int length) {
+        FutureTask<Void> write = new FutureTask<>(() -> {
+            stream.write(new byte[length], 0, length);
+            return null;
+        });
+        Thread writer = new Thread(write);
+        writer.setDaemon(true);
+        writer.start();
+        return write;
+    }
+
+    private static void assertFailsWithIOException(FutureTask<Void> write) {
+        Throwable cause = assertThrows(ExecutionException.class, () -> write.get(5, TimeUnit.SECONDS)).getCause();
+        assertTrue(String.valueOf(cause), cause instanceof IOException);
     }
 
     private static void readToEnd(AdbStream stream) throws IOException {
