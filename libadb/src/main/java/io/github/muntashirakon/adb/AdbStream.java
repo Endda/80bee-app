@@ -195,8 +195,9 @@ public class AdbStream implements Closeable {
         byte[] data;
         boolean sendReady;
         synchronized (mReadQueue) {
-            // Wait for the connection to close or data to be received
-            while ((data = mReadQueue.poll()) == null && !mIsClosed) {
+            // Wait for the connection to close or data to be received. 80bee: upstream didn't check mPendingClose, so
+            // it waited forever if the peer closed while the last packets were still queued.
+            while ((data = mReadQueue.poll()) == null && !mIsClosed && !mPendingClose) {
                 try {
                     mReadQueue.wait();
                 } catch (InterruptedException e) {

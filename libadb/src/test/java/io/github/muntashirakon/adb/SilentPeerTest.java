@@ -76,6 +76,24 @@ public class SilentPeerTest {
     }
 
     @Test(timeout = 10_000)
+    public void dataQueuedBeforeThePeerClosedIsReadToTheEnd() throws Exception {
+        try (FakePeer peer = new FakePeer(OnOpen.IGNORE); AdbConnection connection = peer.connect()) {
+            AdbStream stream = new AdbStream(connection, 1);
+            stream.addPayload(new byte[]{1});
+            stream.addPayload(new byte[]{2});
+            stream.notifyClose(true);
+
+            byte[] buffer = new byte[16];
+            assertEquals(1, stream.read(buffer, 0, buffer.length));
+            assertEquals(1, buffer[0]);
+            assertEquals(1, stream.read(buffer, 0, buffer.length));
+            assertEquals(2, buffer[0]);
+            assertEquals(-1, stream.read(buffer, 0, buffer.length));
+            assertTrue(stream.isClosed());
+        }
+    }
+
+    @Test(timeout = 10_000)
     public void aSlowReaderMakesThePeerPause() throws Exception {
         try (FakePeer peer = new FakePeer(OnOpen.SEND_ONE_PER_OKAY); AdbConnection connection = peer.connect()) {
             AdbStream stream = connection.open("shell:cat", 5_000);

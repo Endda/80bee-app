@@ -144,10 +144,10 @@ public class AdbConnection implements Closeable {
     private volatile boolean mTlsStarted = false;
 
     /**
-     * Held while writing to the socket.
+     * Held while writing to the socket. Fair, so a long write, which retakes it for each packet, can't starve others.
      */
     @NonNull
-    private final ReentrantLock mWriteLock = new ReentrantLock();
+    private final ReentrantLock mWriteLock = new ReentrantLock(true);
 
     // 80bee: upstream waited without limit for the socket to connect and for the reply to OPEN.
     static final int SOCKET_CONNECT_TIMEOUT_MS = 10_000;
@@ -652,7 +652,9 @@ public class AdbConnection implements Closeable {
      */
     private void lockForWriting() throws IOException {
         try {
-            if (mWriteLock.tryLock() || mWriteLock.tryLock(mWriteLockTimeoutMs, TimeUnit.MILLISECONDS)) {
+            // The untimed tryLock() works even on an interrupted thread, but it ignores fairness, so not past a queue.
+            if ((!mWriteLock.hasQueuedThreads() && mWriteLock.tryLock())
+                    || mWriteLock.tryLock(mWriteLockTimeoutMs, TimeUnit.MILLISECONDS)) {
                 return;
             }
         } catch (InterruptedException e) {
