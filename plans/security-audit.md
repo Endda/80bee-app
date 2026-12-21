@@ -1,7 +1,7 @@
 # Security audit (2026-12-20, base 92b1067)
 
 ## Status
-- Base: 8846e12
+- Base: 5931266
 - Status: complete. Items 1-10 done 2026-12-21. Open debt moved to debt.md; the manual checks below still need real devices.
 - Verify: `./gradlew testDebugUnitTest lintDebug --quiet`
 
