@@ -2,6 +2,8 @@
 
 package io.github.muntashirakon.adb;
 
+import androidx.annotation.GuardedBy;
+
 import java.io.Closeable;
 import java.io.IOException;
 import java.nio.ByteBuffer;
@@ -14,6 +16,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 // Copyright 2013 Cameron Gutman
 public class AdbStream implements Closeable {
+
+    /**
+     * 80bee: Unread packets a stream may hold before it stops acknowledging, which makes the peer pause
+     */
+    static final int MAX_UNREAD_PACKETS = 8;
 
     /**
      * The AdbConnection object that the stream communicates over
@@ -39,6 +46,12 @@ public class AdbStream implements Closeable {
      * A queue of data from the target's WRTE packets
      */
     private final Queue<byte[]> mReadQueue;
+
+    /**
+     * Whether the peer is waiting for an OKAY until the reader catches up
+     */
+    @GuardedBy("mReadQueue")
+    private boolean mReadyWithheld;
 
     /**
      * Store data received from the first WRTE packet in order to support buffering.
@@ -89,18 +102,25 @@ public class AdbStream implements Closeable {
      * Called by the connection thread to indicate newly received data.
      *
      * @param payload Data inside the WRTE message
+     * @return Whether to call {@link #sendReady()} now. If not, {@link #read} does it once the reader catches up.
+     * @throws IOException If the peer sent data without waiting for our OKAY
      */
-    void addPayload(byte[] payload) {
+    boolean addPayload(byte[] payload) throws IOException {
         // Nobody will read it, and a peer that ignores our CLSE could fill memory
-        if (mIsClosed) return;
+        if (mIsClosed) return true;
         synchronized (mReadQueue) {
+            if (mReadyWithheld) {
+                throw new IOException("Peer sent data without waiting for OKAY");
+            }
             mReadQueue.add(payload);
             mReadQueue.notifyAll();
+            mReadyWithheld = mReadQueue.size() >= MAX_UNREAD_PACKETS;
+            return !mReadyWithheld;
         }
     }
 
     /**
-     * Called by the connection thread to send an OKAY packet, allowing the
+     * Sends an OKAY packet, allowing the
      * other side to continue transmission.
      *
      * @throws IOException If the connection fails while sending the packet
@@ -172,8 +192,9 @@ public class AdbStream implements Closeable {
             return readBuffer(bytes, offset, length);
         }
         // Buffer has no data, grab from the queue
+        byte[] data;
+        boolean sendReady;
         synchronized (mReadQueue) {
-            byte[] data;
             // Wait for the connection to close or data to be received
             while ((data = mReadQueue.poll()) == null && !mIsClosed) {
                 try {
@@ -183,16 +204,24 @@ public class AdbStream implements Closeable {
                     throw (IOException) new IOException().initCause(e);
                 }
             }
-            // Add data to the buffer
-            if (data != null) {
-                mReadBuffer.clear();
-                mReadBuffer.put(data);
-                mReadBuffer.flip();
-                if (mReadBuffer.hasRemaining()) {
-                    return readBuffer(bytes, offset, length);
-                }
+            sendReady = mReadyWithheld && !mIsClosed && !mPendingClose;
+            mReadyWithheld = false;
+        }
+        // Outside the lock, so a slow send can't block the connection thread
+        if (sendReady) {
+            sendReady();
+        }
+        // Add data to the buffer
+        if (data != null) {
+            mReadBuffer.clear();
+            mReadBuffer.put(data);
+            mReadBuffer.flip();
+            if (mReadBuffer.hasRemaining()) {
+                return readBuffer(bytes, offset, length);
             }
+        }
 
+        synchronized (mReadQueue) {
             if (mIsClosed) {
                 throw new IOException("Stream closed.");
             }

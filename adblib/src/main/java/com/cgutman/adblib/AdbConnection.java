@@ -142,10 +142,11 @@ public class AdbConnection implements Closeable {
 								else if (msg.getCommand() == AdbProtocol.CMD_WRTE)
 								{
 									/* Got some data from our partner */
-									waitingStream.addPayload(msg.getPayload());
-
-									/* Tell it we're ready for more */
-									waitingStream.sendReady();
+									if (waitingStream.addPayload(msg.getPayload()))
+									{
+										/* Tell it we're ready for more */
+										waitingStream.sendReady();
+									}
 								}
 								else if (msg.getCommand() == AdbProtocol.CMD_CLSE)
 								{

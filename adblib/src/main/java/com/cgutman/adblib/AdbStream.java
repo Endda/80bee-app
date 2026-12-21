@@ -11,6 +11,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * @author Cameron Gutman
  */
 public class AdbStream implements Closeable {
+
+	/** Unread packets a stream may hold before it stops acknowledging, which makes the peer pause */
+	static final int MAX_UNREAD_PACKETS = 8;
 	
 	/** The AdbConnection object that the stream communicates over */
 	private AdbConnection adbConn;
@@ -26,6 +29,9 @@ public class AdbStream implements Closeable {
 	
 	/** A queue of data from the target's write packets */
 	private Queue<byte[]> readQueue;
+
+	/** Whether the peer is waiting for an OKAY until the reader catches up. Guarded by readQueue. */
+	private boolean readyWithheld;
 	
 	/** Indicates whether the connection is closed already */
 	private volatile boolean isClosed;
@@ -52,21 +58,27 @@ public class AdbStream implements Closeable {
 	/**
 	 * Called by the connection thread to indicate newly received data.
 	 * @param payload Data inside the write message
+	 * @return Whether to call sendReady() now. If not, read() does it once the reader catches up.
+	 * @throws java.io.IOException If the peer sent data without waiting for our OKAY
 	 */
-	void addPayload(byte[] payload)
+	boolean addPayload(byte[] payload) throws IOException
 	{
 		/* Nobody will read it, and a peer that ignores our CLSE could fill memory */
 		if (isClosed)
-			return;
+			return true;
 
 		synchronized (readQueue) {
+			if (readyWithheld)
+				throw new IOException("Peer sent data without waiting for OKAY");
 			readQueue.add(payload);
 			readQueue.notifyAll();
+			readyWithheld = readQueue.size() >= MAX_UNREAD_PACKETS;
+			return !readyWithheld;
 		}
 	}
 	
 	/**
-	 * Called by the connection thread to send an OKAY packet, allowing the
+	 * Sends an OKAY packet, allowing the
 	 * other side to continue transmission.
 	 * @throws java.io.IOException If the connection fails while sending the packet
 	 */
@@ -133,8 +145,9 @@ public class AdbStream implements Closeable {
 	 * @throws java.io.IOException If the stream fails while waiting
 	 */
 	public byte[] read() throws InterruptedException, IOException {
+		byte[] data;
+		boolean sendReady;
 		synchronized (readQueue) {
-			byte[] data;
 			/* Drain any queued packets before reporting stream closure */
 			while ((data = readQueue.poll()) == null) {
 				if (isClosed) {
@@ -142,8 +155,13 @@ public class AdbStream implements Closeable {
 				}
 				readQueue.wait();
 			}
-			return data;
+			sendReady = readyWithheld && !isClosed;
+			readyWithheld = false;
 		}
+		/* Outside the lock, so a slow send can't block the connection thread */
+		if (sendReady)
+			sendReady();
+		return data;
 	}
 
 	/**

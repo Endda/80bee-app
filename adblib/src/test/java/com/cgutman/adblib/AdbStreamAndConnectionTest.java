@@ -17,7 +17,9 @@ import java.util.concurrent.LinkedBlockingQueue;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
 public class AdbStreamAndConnectionTest {
@@ -41,6 +43,24 @@ public class AdbStreamAndConnectionTest {
         } catch (IOException expected) {
             assertEquals("Stream closed", expected.getMessage());
         }
+    }
+
+    @Test(timeout = 10_000)
+    public void aFullQueueIsAcknowledgedOnlyOnceTheReaderCatchesUp() throws Exception {
+        SilentChannel channel = new SilentChannel(false);
+        AdbStream stream = new AdbStream(AdbConnection.create(channel, null), 1);
+        for (int i = 1; i < AdbStream.MAX_UNREAD_PACKETS; i++) {
+            assertTrue(stream.addPayload(new byte[]{(byte) i}));
+        }
+        assertFalse(stream.addPayload(new byte[]{(byte) AdbStream.MAX_UNREAD_PACKETS}));
+        assertThrows(IOException.class, () -> stream.addPayload(new byte[1]));
+
+        for (int i = 1; i <= AdbStream.MAX_UNREAD_PACKETS; i++) {
+            assertArrayEquals(new byte[]{(byte) i}, stream.read());
+            assertEquals(1, channel.sent.size());
+        }
+        assertEquals(AdbProtocol.CMD_OKAY, channel.sent.remove().getCommand());
+        assertTrue(stream.addPayload(new byte[1]));
     }
 
     @Test
@@ -230,6 +250,7 @@ public class AdbStreamAndConnectionTest {
     /** Answers CNXN if asked to, and nothing else. */
     private static class SilentChannel implements AdbChannel {
         private final BlockingQueue<Byte> incoming = new LinkedBlockingQueue<>();
+        final BlockingQueue<AdbMessage> sent = new LinkedBlockingQueue<>();
         private final boolean answersConnect;
 
         SilentChannel(boolean answersConnect) {
@@ -247,6 +268,7 @@ public class AdbStreamAndConnectionTest {
 
         @Override
         public void writex(AdbMessage message) {
+            sent.add(message);
             if (answersConnect && message.getCommand() == AdbProtocol.CMD_CNXN) {
                 AdbMessage reply = AdbProtocol.generateMessage(AdbProtocol.CMD_CNXN, AdbProtocol.CONNECT_VERSION,
                     4096, "device::".getBytes(StandardCharsets.UTF_8));

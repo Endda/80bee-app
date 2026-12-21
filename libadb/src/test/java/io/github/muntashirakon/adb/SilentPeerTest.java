@@ -21,6 +21,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class SilentPeerTest {
     private static final String LOCALHOST = "127.0.0.1";
@@ -75,6 +76,30 @@ public class SilentPeerTest {
     }
 
     @Test(timeout = 10_000)
+    public void aSlowReaderMakesThePeerPause() throws Exception {
+        try (FakePeer peer = new FakePeer(OnOpen.SEND_ONE_PER_OKAY); AdbConnection connection = peer.connect()) {
+            AdbStream stream = connection.open("shell:cat", 5_000);
+            while (peer.packetsSent.get() < AdbStream.MAX_UNREAD_PACKETS) Thread.sleep(10);
+            Thread.sleep(200);
+            assertEquals(AdbStream.MAX_UNREAD_PACKETS, peer.packetsSent.get());
+
+            byte[] buffer = new byte[16];
+            for (int i = 0; i < 5 * AdbStream.MAX_UNREAD_PACKETS; i++) {
+                assertEquals(1, stream.read(buffer, 0, buffer.length));
+                assertEquals(i, buffer[0]);
+            }
+        }
+    }
+
+    @Test(timeout = 10_000)
+    public void aPeerThatIgnoresThePauseIsDisconnected() throws Exception {
+        try (FakePeer peer = new FakePeer(OnOpen.FLOOD); AdbConnection connection = peer.connect()) {
+            connection.open("shell:cat", 5_000);
+            while (connection.isConnectionEstablished()) Thread.sleep(10);
+        }
+    }
+
+    @Test(timeout = 10_000)
     public void wirelessDebuggingRefusesAPeerThatSkipsTls() throws Exception {
         try (FakePeer peer = new FakePeer(OnOpen.IGNORE); AdbConnection connection = peer.create(Build.VERSION_CODES.R)) {
             assertThrows(IOException.class, () -> connection.connect(5, TimeUnit.SECONDS, true));
@@ -106,11 +131,12 @@ public class SilentPeerTest {
         }
     }
 
-    private enum OnOpen { IGNORE, ACCEPT_THEN_CLOSE, ACCEPT_THEN_STOP_READING }
+    private enum OnOpen { IGNORE, ACCEPT_THEN_CLOSE, ACCEPT_THEN_STOP_READING, SEND_ONE_PER_OKAY, FLOOD }
 
     /** Accepts the connection, then treats each OPEN as {@link OnOpen} says. */
     private static final class FakePeer implements AutoCloseable {
         private final ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName(LOCALHOST));
+        final AtomicInteger packetsSent = new AtomicInteger();
 
         FakePeer(OnOpen onOpen) throws IOException {
             Thread thread = new Thread(() -> {
@@ -127,7 +153,15 @@ public class SilentPeerTest {
                             if (onOpen == OnOpen.ACCEPT_THEN_STOP_READING) {
                                 Thread.sleep(Long.MAX_VALUE);
                             }
-                            socket.getOutputStream().write(AdbProtocol.generateClose(42, msg.arg0));
+                            if (onOpen == OnOpen.ACCEPT_THEN_CLOSE) {
+                                socket.getOutputStream().write(AdbProtocol.generateClose(42, msg.arg0));
+                            } else {
+                                do {
+                                    sendPacketNumber(socket, msg.arg0);
+                                } while (onOpen == OnOpen.FLOOD);
+                            }
+                        } else if (msg.command == AdbProtocol.A_OKAY) {
+                            sendPacketNumber(socket, msg.arg0);
                         }
                     }
                 } catch (IOException | InterruptedException ignored) {
@@ -136,6 +170,11 @@ public class SilentPeerTest {
             });
             thread.setDaemon(true);
             thread.start();
+        }
+
+        private void sendPacketNumber(Socket socket, int streamId) throws IOException {
+            byte[] payload = {(byte) packetsSent.getAndIncrement()};
+            socket.getOutputStream().write(AdbProtocol.generateWrite(42, streamId, payload, 0, payload.length));
         }
 
         AdbConnection create(int api) throws Exception {

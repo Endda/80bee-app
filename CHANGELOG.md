@@ -7,6 +7,7 @@ All notable changes to **80bee** are documented in this file.
 ### Fixes
 - Accented letters, emoji and other non-English text in command output no longer sometimes show up garbled over Wireless or OTG.
 - Wireless no longer hangs if the other phone stops accepting data in the middle of a transfer. The connection closes and you get an error.
+- Copying a large file to slow storage no longer risks running out of memory.
 
 ## [1.6.0] - 2026-12-21 (`versionCode 112`)
 
