@@ -3,7 +3,10 @@ package com.eightbee.app.connection
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.Closeable
@@ -40,6 +43,49 @@ internal interface AdbStreamPort : Closeable {
     val isClosed: Boolean
 }
 
+/** Most text a shell command may return, so a misbehaving target can't fill memory. Real output is far smaller. */
+internal const val MAX_SHELL_OUTPUT_BYTES = 1024 * 1024
+
+/** Generous, because installs and `pm compile` can work for minutes without printing anything. */
+private const val STREAM_IDLE_TIMEOUT_MS = 10 * 60_000L
+
+/**
+ * Closes [delegate] once no read or write has completed for [timeoutMs]. Closing wakes any call blocked on it,
+ * which then throws instead of reporting a normal end of stream. Cancelling [closeWhenIdle] also closes it, since
+ * a blocked read ignores cancellation.
+ */
+private class IdleTimeoutPort(
+    private val delegate: AdbStreamPort,
+    private val timeoutMs: Long
+) : AdbStreamPort by delegate {
+    @Volatile private var lastActivityNanos = System.nanoTime()
+    @Volatile private var timedOut = false
+
+    suspend fun closeWhenIdle() {
+        try {
+            while (true) {
+                val remainingMs = timeoutMs - (System.nanoTime() - lastActivityNanos) / 1_000_000
+                if (remainingMs <= 0) break
+                delay(remainingMs)
+            }
+            timedOut = true
+        } finally {
+            runCatching { delegate.close() }
+        }
+    }
+
+    override fun read(): ByteArray? = tracked { delegate.read() }
+
+    override fun write(buffer: ByteArray, length: Int) = tracked { delegate.write(buffer, length) }
+
+    private inline fun <T> tracked(io: () -> T): T {
+        val result = runCatching(io)
+        if (timedOut) throw IOException("The other device stopped responding.", result.exceptionOrNull())
+        lastActivityNanos = System.nanoTime()
+        return result.getOrThrow()
+    }
+}
+
 /**
  * Shell, push and pull over ADB service streams. Shared by every ADB transport (OTG, wireless),
  * which only supply [openStream] and [requireConnected].
@@ -50,23 +96,44 @@ internal class AdbStreamOps(
     private val ioDispatcher: CoroutineDispatcher,
     private val logSink: (isError: Boolean, tag: String, message: String) -> Unit,
     private val requireConnected: () -> Unit,
+    private val idleTimeoutMs: Long = STREAM_IDLE_TIMEOUT_MS,
     private val openStream: (destination: String) -> AdbStreamPort
 ) {
 
-    private inline fun <T> withStream(destination: String, block: (AdbStreamPort) -> T): T {
-        var stream: AdbStreamPort? = null
-        return try {
-            stream = openStream(destination)
+    private suspend fun <T> withStream(
+        destination: String,
+        block: suspend CoroutineScope.(AdbStreamPort) -> T
+    ): T = coroutineScope {
+        val stream = IdleTimeoutPort(openStream(destination), idleTimeoutMs)
+        // Undispatched, so it is already inside its try block if the caller is cancelled right away.
+        val watchdog = launch(start = CoroutineStart.UNDISPATCHED) { stream.closeWhenIdle() }
+        try {
             block(stream)
+        } catch (e: IOException) {
+            ensureActive() // cancelling closes the stream, which can surface here as an I/O error
+            throw e
         } finally {
-            runCatching { stream?.close() }
+            watchdog.cancel()
+            runCatching { stream.close() }
         }
     }
 
     private fun readStreamText(stream: AdbStreamPort): String {
         val output = StringBuilder()
-        readStreamFully(stream) { bytes -> output.append(String(bytes, StandardCharsets.UTF_8)) }
+        readShellOutput(stream) { text -> output.append(text) }
         return output.toString().trim()
+    }
+
+    /** Fails past [MAX_SHELL_OUTPUT_BYTES] instead of truncating, since callers would act on a partial list. */
+    private inline fun readShellOutput(stream: AdbStreamPort, onText: (String) -> Unit) {
+        var received = 0L
+        readStreamFully(stream) { bytes ->
+            received += bytes.size
+            if (received > MAX_SHELL_OUTPUT_BYTES) {
+                throw IOException("Command output exceeded the maximum allowed size ($MAX_SHELL_OUTPUT_BYTES bytes)")
+            }
+            onText(String(bytes, StandardCharsets.UTF_8))
+        }
     }
 
     private inline fun readStreamFully(stream: AdbStreamPort, onChunk: (ByteArray) -> Unit) {
@@ -100,7 +167,7 @@ internal class AdbStreamOps(
 
     suspend fun runShellCommand(command: String): String =
         withWrappedIoError(ioDispatcher, "Error executing via $transportLabel") {
-            withStream("shell:$command", ::readStreamText)
+            withStream("shell:$command") { stream -> readStreamText(stream) }
         }
 
     suspend fun runShellCommandWithInput(command: String, input: InputStream): String =
@@ -129,8 +196,8 @@ internal class AdbStreamOps(
         withWrappedIoError(ioDispatcher, "Error executing via $transportLabel") {
             withStream("shell:$command") { stream ->
                 val buffer = StringBuilder()
-                readStreamFully(stream) { bytes ->
-                    buffer.append(String(bytes, StandardCharsets.UTF_8))
+                readShellOutput(stream) { text ->
+                    buffer.append(text)
                     var newlineIndex = buffer.indexOf("\n")
                     while (newlineIndex != -1) {
                         onLineRead(buffer.substring(0, newlineIndex))

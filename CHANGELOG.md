@@ -16,6 +16,7 @@ All notable changes to **80bee** are documented in this file.
 - The Home Assistant Installer no longer turns on Termux's `allow-external-apps` setting, which it didn't need. If you ran it before, you can remove that line from `~/.termux/termux.properties`.
 - The Home Assistant Installer keeps its script where other apps can't change it, and only types the command once Termux is on screen.
 - A misbehaving phone can no longer crash or hang 80bee over Wireless by announcing a bad packet size.
+- A phone that stops answering can no longer leave 80bee stuck while pairing, connecting or running a command, and one that sends endless output can no longer use up memory.
 
 ## [1.5.1] - 2026-11-23 (`versionCode 6`)
 

@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.io.PipedInputStream;
 import java.io.PipedOutputStream;
 import java.net.ConnectException;
+import java.net.SocketTimeoutException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -15,6 +16,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.fail;
 
 public class AdbStreamAndConnectionTest {
@@ -196,6 +198,54 @@ public class AdbStreamAndConnectionTest {
             fail("Expected IOException for oversized ADB payload length");
         } catch (IOException expected) {
             // Expected
+        }
+    }
+
+    @Test(timeout = 10_000)
+    public void connectGivesUpOnASilentPeer() throws Exception {
+        try (AdbConnection conn = AdbConnection.create(new SilentChannel(false), null)) {
+            assertThrows(SocketTimeoutException.class, () -> conn.connect(200));
+        }
+    }
+
+    @Test(timeout = 10_000)
+    public void openGivesUpWhenThePeerNeverAnswers() throws Exception {
+        try (AdbConnection conn = AdbConnection.create(new SilentChannel(true), null)) {
+            conn.connect(5_000);
+            assertThrows(SocketTimeoutException.class, () -> conn.open("shell:true", 200));
+        }
+    }
+
+    /** Answers CNXN if asked to, and nothing else. */
+    private static class SilentChannel implements AdbChannel {
+        private final BlockingQueue<Byte> incoming = new LinkedBlockingQueue<>();
+        private final boolean answersConnect;
+
+        SilentChannel(boolean answersConnect) {
+            this.answersConnect = answersConnect;
+        }
+
+        @Override
+        public void readx(byte[] buffer, int length) throws IOException {
+            try {
+                for (int i = 0; i < length; i++) buffer[i] = incoming.take();
+            } catch (InterruptedException e) {
+                throw new IOException(e); // close() interrupts the connection thread
+            }
+        }
+
+        @Override
+        public void writex(AdbMessage message) {
+            if (answersConnect && message.getCommand() == AdbProtocol.CMD_CNXN) {
+                AdbMessage reply = AdbProtocol.generateMessage(AdbProtocol.CMD_CNXN, AdbProtocol.CONNECT_VERSION,
+                    4096, "device::".getBytes(StandardCharsets.UTF_8));
+                for (byte b : reply.getMessage()) incoming.add(b);
+                for (byte b : reply.getPayload()) incoming.add(b);
+            }
+        }
+
+        @Override
+        public void close() {
         }
     }
 

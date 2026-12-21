@@ -55,6 +55,10 @@ public class AdbStream implements Closeable {
 	 */
 	void addPayload(byte[] payload)
 	{
+		/* Nobody will read it, and a peer that ignores our CLSE could fill memory */
+		if (isClosed)
+			return;
+
 		synchronized (readQueue) {
 			readQueue.add(payload);
 			readQueue.notifyAll();

@@ -222,7 +222,10 @@ class OtgConnectionManager internal constructor(
                 throw e
             } catch (e: Exception) {
                 logSink(true, TAG, "Connection failed for ${device.deviceName}: ${e.message}")
-                disconnect()
+                // A superseded job can fail late, once its blocking connect() times out; leave the newer one alone.
+                synchronized(stateLock) {
+                    if (isActive && connectedDevice == device) disconnect()
+                }
             } finally {
                 if (!committed) {
                     when {

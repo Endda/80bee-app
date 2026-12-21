@@ -9,3 +9,10 @@ Items 1-3, done 2026-12-21. Signer lookup checked on API 26, 28 and 36 emulators
    - It sets Termux `allow-external-apps=true`, which the script doesn't need. That widens Termux's attack surface for good. Drop it.
    - It stages the script in `/sdcard/Download`, which any storage-privileged app can rewrite before `bash` runs it (2 s gap, or later when the user re-runs it). Fix: stage it somewhere other apps can't write and pipe it in, or verify a hash before running.
    - `input text … ; keyevent 66` types and submits into whatever window has focus if Termux didn't come to the front.
+
+## Hardening items 4-6 (done 2026-12-21)
+4. Shell output is unbounded: `connection/AdbStreamOps.kt:66-70` (`readStreamText`) and the live line buffer at `:131-139`. Cap at ~1 MiB.
+5. Pairing socket has no connect or read timeout: `libadb/.../PairingConnectionCtx.java:112`. It holds `mLock` and `lifecycleMutex`, so a silent peer wedges wireless until the app is killed. Use `connect(addr, 10s)` plus `setSoTimeout(15s)`.
+6. OPEN/CNXN waits and shell reads have no timeout: adblib `AdbConnection.java:263,307`; libadb `AdbConnection.java:501,511`; `AdbStreamOps.kt:72-77`.
+
+As built: cap and idle watchdog in `AdbStreamOps.kt`; connect and OPEN deadlines in both `AdbConnection.java` files; connect and read timeouts in `PairingConnectionCtx.java`, which now also closes its socket when the handshake fails. libadb's `open()` could lose the reply if it arrived before `wait()`; fixed with `isOpened()`. Its CNXN wait was already limited to 15 s by the manager. Tests: `AdbStreamOpsTest`, `SilentPeerTest`, `AdbStreamAndConnectionTest`.

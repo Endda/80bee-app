@@ -23,6 +23,11 @@ file's SPDX line). The license texts are in `COPYING` and `LICENSES/`.
 - **Bounded peer max data.** The size a peer announces in its CNXN message goes through
   `AdbProtocol.clampPeerMaxData` in `AdbConnection`. Upstream used it as is, so a huge value ran out of memory
   and 0 made `AdbStream.write` loop forever.
+- **Bounded waits.** Pairing and connecting give up on a silent peer (10 s to connect the socket, 15 s per pairing
+  read), and `AdbConnection.open()` waits at most 15 s for the reply. Upstream's `open()` could also miss a reply
+  that arrived before it started waiting, and hang; `AdbStream.isOpened()` fixes that.
+- **Closed streams drop data.** `AdbStream.addPayload` ignores data for a closed stream, so a peer that keeps
+  sending after our CLSE can't fill memory.
 - **Removed:** `android/AdbMdns.java` and `android/AndroidUtils.java` (80bee does its own discovery), the
   mDNS auto-connect methods in `AbsAdbConnectionManager.java`, `PRNGFixes.java` (unused, for Android 4.x),
   and the pairing server role, which was never used.

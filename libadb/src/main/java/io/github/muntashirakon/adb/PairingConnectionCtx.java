@@ -14,6 +14,7 @@ import java.io.Closeable;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -35,6 +36,9 @@ public final class PairingConnectionCtx implements Closeable {
     public static final String EXPORTED_KEY_LABEL = "adb-label\u0000";
     public static final int EXPORT_KEY_SIZE = 64;
 
+    // 80bee: pairing runs under the manager's lock, so a silent peer must not block it forever.
+    private static final int READ_TIMEOUT_MS = 15_000;
+
     private enum State {
         Ready,
         ExchangingMsgs,
@@ -48,6 +52,7 @@ public final class PairingConnectionCtx implements Closeable {
     private final PeerInfo mPeerInfo;
     private final KeyPair mKeyPair;
 
+    private Socket mSocket;
     private DataInputStream mInputStream;
     private DataOutputStream mOutputStream;
     private PairingAuthCtx mPairingAuthCtx;
@@ -72,6 +77,10 @@ public final class PairingConnectionCtx implements Closeable {
     }
 
     public void start() throws IOException {
+        start(READ_TIMEOUT_MS);
+    }
+
+    void start(int readTimeoutMs) throws IOException {
         if (mState != State.Ready) {
             throw new IOException("Connection is not ready yet.");
         }
@@ -79,7 +88,7 @@ public final class PairingConnectionCtx implements Closeable {
         mState = State.ExchangingMsgs;
 
         // Start worker
-        setupTlsConnection();
+        setupTlsConnection(readTimeoutMs);
 
         for (; ; ) {
             switch (mState) {
@@ -108,11 +117,13 @@ public final class PairingConnectionCtx implements Closeable {
         mState = State.Stopped;
     }
 
-    private void setupTlsConnection() throws IOException {
-        Socket socket = new Socket(mHost, mPort);
-        socket.setTcpNoDelay(true);
+    private void setupTlsConnection(int readTimeoutMs) throws IOException {
+        mSocket = new Socket();
+        mSocket.connect(new InetSocketAddress(mHost, mPort), AdbConnection.SOCKET_CONNECT_TIMEOUT_MS);
+        mSocket.setSoTimeout(readTimeoutMs);
+        mSocket.setTcpNoDelay(true);
 
-        AdbTls.Connection tls = AdbTls.connect(socket.getInputStream(), socket.getOutputStream(), mKeyPair);
+        AdbTls.Connection tls = AdbTls.connect(mSocket.getInputStream(), mSocket.getOutputStream(), mKeyPair);
         Log.d(TAG, "Handshake succeeded.");
 
         mInputStream = new DataInputStream(tls.getInputStream());
@@ -230,15 +241,14 @@ public final class PairingConnectionCtx implements Closeable {
     @Override
     public void close() {
         Arrays.fill(mPswd, (byte) 0);
-        try {
-            mInputStream.close();
-        } catch (IOException ignore) {
+        // 80bee: all of these are null if start() failed before reaching them.
+        for (Closeable closeable : new Closeable[]{mInputStream, mOutputStream, mSocket}) {
+            try {
+                if (closeable != null) closeable.close();
+            } catch (IOException ignore) {
+            }
         }
-        try {
-            mOutputStream.close();
-        } catch (IOException ignore) {
-        }
-        if (mState != State.Ready) {
+        if (mPairingAuthCtx != null) {
             mPairingAuthCtx.destroy();
         }
     }

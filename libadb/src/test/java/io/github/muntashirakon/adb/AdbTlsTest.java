@@ -258,7 +258,7 @@ public class AdbTlsTest {
         }
     }
 
-    private static KeyPair newKeyPair(String commonName) throws Exception {
+    static KeyPair newKeyPair(String commonName) throws Exception {
         KeyPairGenerator generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
         java.security.KeyPair pair = generator.generateKeyPair();

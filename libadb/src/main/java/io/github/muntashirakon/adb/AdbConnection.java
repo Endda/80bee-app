@@ -17,7 +17,9 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.UnsupportedEncodingException;
 import java.net.ConnectException;
+import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.security.PrivateKey;
 import java.security.cert.Certificate;
 import java.security.interfaces.RSAPublicKey;
@@ -143,6 +145,10 @@ public class AdbConnection implements Closeable {
     @NonNull
     private final Object mLock = new Object();
 
+    // 80bee: upstream waited without limit for the socket to connect and for the reply to OPEN.
+    static final int SOCKET_CONNECT_TIMEOUT_MS = 10_000;
+    private static final long OPEN_TIMEOUT_MS = 15_000;
+
     /**
      * Creates a AdbConnection object associated with the socket and crypto object specified.
      *
@@ -194,7 +200,8 @@ public class AdbConnection implements Closeable {
         this.mMaxData = AdbProtocol.getMaxData(api);
         this.mKeyPair = Objects.requireNonNull(keyPair);
         try {
-            this.mSocket = new Socket(host, port);
+            this.mSocket = new Socket();
+            this.mSocket.connect(new InetSocketAddress(host, port), SOCKET_CONNECT_TIMEOUT_MS);
         } catch (Throwable th) {
             //noinspection UnnecessaryInitCause
             throw (IOException) new IOException().initCause(th);
@@ -256,6 +263,7 @@ public class AdbConnection implements Closeable {
                                 if (msg.command == AdbProtocol.A_OKAY) {
                                     // We're ready for writes
                                     waitingStream.updateRemoteId(msg.arg0);
+                                    waitingStream.markOpened();
                                     waitingStream.readyForWrite();
 
                                     // Notify an open/write
@@ -492,6 +500,12 @@ public class AdbConnection implements Closeable {
     @NonNull
     public AdbStream open(@NonNull String destination)
             throws IOException, InterruptedException, AdbPairingRequiredException {
+        return open(destination, OPEN_TIMEOUT_MS);
+    }
+
+    @NonNull
+    AdbStream open(@NonNull String destination, long timeoutMs)
+            throws IOException, InterruptedException, AdbPairingRequiredException {
         int localId = mLastLocalId.incrementAndGet();
 
         if (!mConnectAttempted) {
@@ -507,13 +521,21 @@ public class AdbConnection implements Closeable {
         // Send OPEN
         sendPacket(AdbProtocol.generateOpen(localId, Objects.requireNonNull(destination)));
 
-        // Wait for the connection thread to receive the OKAY
+        // Wait for the connection thread to receive the OKAY or CLSE, which may already have arrived
+        long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
         synchronized (stream) {
-            stream.wait();
+            while (!stream.isOpened() && !stream.isClosed()) {
+                long remainingMs = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
+                if (remainingMs <= 0) {
+                    mOpenedStreams.remove(localId);
+                    throw new SocketTimeoutException("The remote peer did not answer the stream open");
+                }
+                stream.wait(remainingMs);
+            }
         }
 
-        // Check if the OPEN request was rejected
-        if (stream.isClosed()) {
+        // Check if the OPEN request was rejected (closed before the OKAY)
+        if (!stream.isOpened()) {
             mOpenedStreams.remove(localId);
             throw new ConnectException("Stream open actively rejected by remote peer.");
         }

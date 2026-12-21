@@ -51,6 +51,11 @@ public class AdbStream implements Closeable {
     private volatile boolean mIsClosed;
 
     /**
+     * Whether the remote peer accepted the stream (OKAY)
+     */
+    private volatile boolean mIsOpened;
+
+    /**
      * Whether the remote peer has closed but we still have unread data in the queue
      */
     private volatile boolean mPendingClose;
@@ -86,6 +91,8 @@ public class AdbStream implements Closeable {
      * @param payload Data inside the WRTE message
      */
     void addPayload(byte[] payload) {
+        // Nobody will read it, and a peer that ignores our CLSE could fill memory
+        if (mIsClosed) return;
         synchronized (mReadQueue) {
             mReadQueue.add(payload);
             mReadQueue.notifyAll();
@@ -117,6 +124,20 @@ public class AdbStream implements Closeable {
      */
     void readyForWrite() {
         mWriteReady.set(true);
+    }
+
+    /**
+     * Called by the connection thread when the remote peer accepts the stream.
+     */
+    void markOpened() {
+        mIsOpened = true;
+    }
+
+    /**
+     * Whether the remote peer has accepted the stream. Stays true after it is closed.
+     */
+    boolean isOpened() {
+        return mIsOpened;
     }
 
     /**

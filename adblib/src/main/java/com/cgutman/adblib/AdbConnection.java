@@ -6,8 +6,10 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.io.UnsupportedEncodingException;
 import java.net.ConnectException;
+import java.net.SocketTimeoutException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -58,6 +60,11 @@ public class AdbConnection implements Closeable {
 	 * A hash map of our open streams indexed by local ID.
 	 **/
 	private Map<Integer, AdbStream> openStreams;
+
+	/** Long, because the user may have to accept the USB debugging prompt on the target first. */
+	private static final long CONNECT_TIMEOUT_MS = 2 * 60_000;
+
+	private static final long OPEN_TIMEOUT_MS = 15_000;
 	
 	/**
 	 * Internal constructor to initialize some internal state
@@ -249,6 +256,11 @@ public class AdbConnection implements Closeable {
 	 */
 	public void connect() throws IOException, InterruptedException
 	{
+		connect(CONNECT_TIMEOUT_MS);
+	}
+
+	void connect(long timeoutMs) throws IOException, InterruptedException
+	{
 		if (connected)
 			throw new IllegalStateException("Already connected");
 
@@ -260,9 +272,10 @@ public class AdbConnection implements Closeable {
 		connectionThread.start();
 
 		/* Wait for the connection to go live */
+		long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
 		synchronized (this) {
-			if (!connected)
-				wait();
+			while (!connected && connectAttempted)
+				waitUntil(this, deadline, "The device did not accept the connection in time");
 
 			if (!connected) {
 				throw new IOException("Connection failed");
@@ -280,6 +293,11 @@ public class AdbConnection implements Closeable {
 	 * @throws InterruptedException If we are unable to wait for the connection to finish
 	 */
 	public AdbStream open(String destination) throws UnsupportedEncodingException, IOException, InterruptedException
+	{
+		return open(destination, OPEN_TIMEOUT_MS);
+	}
+
+	AdbStream open(String destination, long timeoutMs) throws IOException, InterruptedException
 	{
 		int localId = lastLocalId.incrementAndGet();
 
@@ -304,10 +322,15 @@ public class AdbConnection implements Closeable {
 		channel.writex(AdbProtocol.generateOpen(localId, destination));
 
 		/* Wait for the connection thread to receive OKAY or CLSE */
-		synchronized (stream) {
-			while (!stream.isOpened() && !stream.isClosed()) {
-				stream.wait();
+		long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs);
+		try {
+			synchronized (stream) {
+				while (!stream.isOpened() && !stream.isClosed())
+					waitUntil(stream, deadline, "The device did not answer the stream open");
 			}
+		} catch (SocketTimeoutException e) {
+			openStreams.remove(localId);
+			throw e;
 		}
 
 		/* Check if the open was rejected (closed before receiving OKAY) */
@@ -316,6 +339,16 @@ public class AdbConnection implements Closeable {
 
 		/* We're fully setup now */
 		return stream;
+	}
+
+	/** Waits on a lock the caller holds, until it is notified or the System.nanoTime() deadline passes. */
+	private static void waitUntil(Object lock, long deadline, String timeoutMessage)
+			throws SocketTimeoutException, InterruptedException
+	{
+		long remainingMs = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
+		if (remainingMs <= 0)
+			throw new SocketTimeoutException(timeoutMessage);
+		lock.wait(remainingMs);
 	}
 
 	/**

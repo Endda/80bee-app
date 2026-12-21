@@ -1,0 +1,95 @@
+// 80bee: a peer that accepts the socket and then goes quiet must not block us forever (not from upstream).
+
+package io.github.muntashirakon.adb;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
+import static org.junit.Assert.assertTrue;
+
+import org.junit.Test;
+
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.SocketTimeoutException;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
+
+public class SilentPeerTest {
+    private static final String LOCALHOST = "127.0.0.1";
+
+    @Test(timeout = 10_000)
+    public void pairingGivesUpOnASilentPeer() throws Exception {
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName(LOCALHOST));
+             PairingConnectionCtx pairing = new PairingConnectionCtx(LOCALHOST, server.getLocalPort(),
+                     "123456".getBytes(StandardCharsets.UTF_8), AdbTlsTest.newKeyPair("client"), "test")) {
+            assertThrows(IOException.class, () -> pairing.start(200));
+        }
+    }
+
+    @Test(timeout = 10_000)
+    public void openGivesUpWhenThePeerNeverAnswers() throws Exception {
+        try (FakePeer peer = new FakePeer(false); AdbConnection connection = peer.connect()) {
+            assertThrows(SocketTimeoutException.class, () -> connection.open("shell:true", 200));
+        }
+    }
+
+    @Test(timeout = 10_000)
+    public void openSucceedsWhenThePeerAcceptsAndClosesAtOnce() throws Exception {
+        try (FakePeer peer = new FakePeer(true); AdbConnection connection = peer.connect()) {
+            for (int i = 0; i < 200; i++) {
+                AdbStream stream = connection.open("shell:true", 5_000);
+                assertEquals("Stream closed.",
+                        assertThrows(IOException.class, () -> readToEnd(stream)).getMessage());
+            }
+        }
+    }
+
+    private static void readToEnd(AdbStream stream) throws IOException {
+        byte[] buffer = new byte[16];
+        while (true) {
+            stream.read(buffer, 0, buffer.length);
+        }
+    }
+
+    /** Accepts the connection, then answers each OPEN with OKAY and CLSE, or not at all. */
+    private static final class FakePeer implements AutoCloseable {
+        private final ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName(LOCALHOST));
+
+        FakePeer(boolean answersOpen) throws IOException {
+            Thread thread = new Thread(() -> {
+                try (Socket socket = server.accept()) {
+                    socket.setTcpNoDelay(true);
+                    while (true) {
+                        AdbProtocol.Message msg = AdbProtocol.Message.parse(socket.getInputStream(),
+                                AdbProtocol.A_VERSION_MIN, 4096);
+                        if (msg.command == AdbProtocol.A_CNXN) {
+                            socket.getOutputStream().write(AdbProtocol.generateMessage(AdbProtocol.A_CNXN,
+                                    AdbProtocol.A_VERSION_MIN, 4096, "device::".getBytes(StandardCharsets.UTF_8)));
+                        } else if (msg.command == AdbProtocol.A_OPEN && answersOpen) {
+                            socket.getOutputStream().write(AdbProtocol.generateReady(42, msg.arg0));
+                            socket.getOutputStream().write(AdbProtocol.generateClose(42, msg.arg0));
+                        }
+                    }
+                } catch (IOException ignored) {
+                    // The test closed the connection
+                }
+            });
+            thread.setDaemon(true);
+            thread.start();
+        }
+
+        AdbConnection connect() throws Exception {
+            AdbConnection connection = AdbConnection.create(LOCALHOST, server.getLocalPort(),
+                    AdbTlsTest.newKeyPair("client"), 1);
+            assertTrue(connection.connect(5, TimeUnit.SECONDS, true));
+            return connection;
+        }
+
+        @Override
+        public void close() throws IOException {
+            server.close();
+        }
+    }
+}

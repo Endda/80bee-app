@@ -1,30 +1,37 @@
 # Security audit (2026-12-20, base 92b1067)
 
 ## Status
-- Base: 92b1067
-- Items 1-3 done 2026-12-21. Next: the hardening list, starting with #4.
+- Base: 146be5e
+- Items 1-6 done 2026-12-21. Next: hardening #7 (AUTH token length) and #8 (plaintext CNXN on wireless).
 - Verify: `./gradlew testDebugUnitTest lintDebug --quiet`
 
 ## Reuse map
 - `apkSignerSha256` - features/FeatureUtils.kt - verified signer cert hashes of an APK file
 - `AdbProtocol.clampPeerMaxData` - libadb - bounds the peer's CNXN max data
+- `AdbStreamOps.withStream` / `IdleTimeoutPort` - connection/AdbStreamOps.kt - every ADB stream goes through it; fails after 10 min with no read or write
+- `AdbStreamOps.readShellOutput` - connection/AdbStreamOps.kt - shell output capped at `MAX_SHELL_OUTPUT_BYTES`
 
 ## Decisions
 - A Magisk APK with any other signer is blocked, with no "unofficial build" override.
+- Shell output past 1 MiB fails instead of being truncated, because callers would act on a partial package list.
+- The stream idle limit is 10 min and counts reads and writes, because installs and `pm compile` stay silent for minutes and uploads print nothing.
+- OTG waits 2 min for CNXN, since the user may have to accept the USB debugging prompt first.
 
 ## Debt
 - [ ] features/DeviceTweaksController.kt `TYPE_HA_COMMAND_IF_TERMUX_FOCUSED` - prints TYPED even if `input` fails (e.g. injection refused under Shizuku) -> surface `input`'s error output
+- [ ] connection/AdbStreamOps.kt `readShellOutput` - decodes UTF-8 per chunk, so a character split across two chunks is garbled -> decode incrementally
+- [ ] adblib and libadb `AdbStream.addPayload` - acknowledges data before it is read, so the queue of an open stream is unbounded if the reader is slow (e.g. a pull to slow storage) -> send OKAY after the reader takes the data
+- [ ] libadb `AdbConnection.sendPacket` - a socket write has no timeout and holds `mLock`, so a peer that stops reading TCP also blocks the idle watchdog's close -> close the connection on idle expiry
 
 ## Manual checks
 - [ ] Run the Home Assistant deploy against a device with Termux: it should run `/data/local/tmp/setup_ha.sh` (AOSP SELinux policy allows the read; not tried in Termux itself).
+- [ ] OTG: connect a phone that hasn't trusted this one, wait a minute, then accept the prompt: it should still connect.
 
 ## Before next release
 Items 1-3 (Magisk APK signer check, libadb `maxData` clamp, Home Assistant installer) - done 2026-12-21 (detail in security-audit-archive.md).
 
 ## Hardening (DoS from a malicious target/peer; crash or hang, no data exposure)
-4. Shell output is unbounded: `connection/AdbStreamOps.kt:66-70` (`readStreamText`) and the live line buffer at `:131-139`. Cap at ~1 MiB.
-5. Pairing socket has no connect or read timeout: `libadb/.../PairingConnectionCtx.java:112`. It holds `mLock` and `lifecycleMutex`, so a silent peer wedges wireless until the app is killed. Use `connect(addr, 10s)` plus `setSoTimeout(15s)`.
-6. OPEN/CNXN waits and shell reads have no timeout: adblib `AdbConnection.java:263,307`; libadb `AdbConnection.java:501,511`; `AdbStreamOps.kt:72-77`.
+Items 4-6 (shell output cap, pairing and connection timeouts) - done 2026-12-21 (detail in security-audit-archive.md).
 7. The AUTH token is signed whatever its length (adblib `AdbCrypto.java:209`, libadb `AndroidPubkey.java:89`). Reject unless it is 20 bytes, as adb does.
 8. libadb accepts a plaintext CNXN with no STLS on wireless (`AdbConnection.java:323`). Refuse it when `!mIsTls` on wireless.
 9. Fastboot `DATA` reply size isn't compared with the requested size (`connection/FastbootUsbClient.kt:135`).
