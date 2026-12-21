@@ -16,3 +16,11 @@ Items 1-3, done 2026-12-21. Signer lookup checked on API 26, 28 and 36 emulators
 6. OPEN/CNXN waits and shell reads have no timeout: adblib `AdbConnection.java:263,307`; libadb `AdbConnection.java:501,511`; `AdbStreamOps.kt:72-77`.
 
 As built: cap and idle watchdog in `AdbStreamOps.kt`; connect and OPEN deadlines in both `AdbConnection.java` files; connect and read timeouts in `PairingConnectionCtx.java`, which now also closes its socket when the handshake fails. libadb's `open()` could lose the reply if it arrived before `wait()`; fixed with `isOpened()`. Its CNXN wait was already limited to 15 s by the manager. Tests: `AdbStreamOpsTest`, `SilentPeerTest`, `AdbStreamAndConnectionTest`.
+
+## Hardening items 7-10 (done 2026-12-21)
+7. The AUTH token is signed whatever its length (adblib `AdbCrypto.java:209`, libadb `AndroidPubkey.java:89`). Reject unless it is 20 bytes, as adb does.
+8. libadb accepts a plaintext CNXN with no STLS on wireless (`AdbConnection.java:323`). Refuse it when `!mIsTls` on wireless.
+9. Fastboot `DATA` reply size isn't compared with the requested size (`connection/FastbootUsbClient.kt:135`).
+10. `features/BackgroundOperationCoordinator.kt:79` puts package names from `pm list packages` into `pm compile` without `PackageDatabase.isValidPackageName` (every other path checks it).
+
+As built: length checks in `AdbCrypto.signAdbTokenPayload` and `AndroidPubkey.adbAuthSign`; `requireTlsIfExpected` in libadb `AdbConnection.java` covers AUTH as well as CNXN, so an unencrypted peer gets no signature either; size check in `FastbootUsbClient.flashImage`; filter in `startCompile`. Unit tests cover each one; not tried on real devices.

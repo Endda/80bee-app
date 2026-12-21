@@ -140,6 +140,18 @@ class BatteryAndFastbootTest {
     }
 
     @Test
+    fun fastbootFlashImage_sendsNoDataWhenDeviceExpectsAnotherSize() {
+        for (reply in listOf("DATA00000010", "DATA", "DATAzz")) {
+            val transport = FakeFastbootTransport(ArrayDeque(listOf(reply.toByteArray(StandardCharsets.US_ASCII))))
+
+            val result = FastbootUsbClient(transport).flashImage("boot_a", ByteArrayInputStream(ByteArray(32)), 32L)
+
+            assertTrue(result, result.startsWith("Download failed: device expects a different size"))
+            assertEquals(1, transport.writtenChunks.size)
+        }
+    }
+
+    @Test
     fun fastbootFlashImage_rejectsInvalidSizesWithoutWriting() {
         val transport = FakeFastbootTransport(ArrayDeque())
         val client = FastbootUsbClient(transport)

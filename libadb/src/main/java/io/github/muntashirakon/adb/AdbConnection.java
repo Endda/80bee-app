@@ -230,6 +230,16 @@ public class AdbConnection implements Closeable {
     }
 
     /**
+     * 80bee: Wireless debugging (API 30+) always upgrades to TLS first. A peer that skips it is not the phone we
+     * paired with, so it gets neither a signature from our key nor an unencrypted session.
+     */
+    private void requireTlsIfExpected() throws IOException {
+        if (mApi >= Build.VERSION_CODES.R && !mIsTls) {
+            throw new IOException("Peer did not start TLS");
+        }
+    }
+
+    /**
      * Creates a new connection thread.
      *
      * @return A new connection thread.
@@ -303,6 +313,7 @@ public class AdbConnection implements Closeable {
                             if (mIsTls) {
                                 break;
                             }
+                            requireTlsIfExpected();
                             if (msg.arg0 != AdbProtocol.ADB_AUTH_TOKEN) {
                                 break;
                             }
@@ -329,6 +340,7 @@ public class AdbConnection implements Closeable {
                             break;
                         }
                         case AdbProtocol.A_CNXN: {
+                            requireTlsIfExpected();
                             synchronized (AdbConnection.this) {
                                 mProtocolVersion = msg.arg0;
                                 mMaxData = AdbProtocol.clampPeerMaxData(msg.arg1);

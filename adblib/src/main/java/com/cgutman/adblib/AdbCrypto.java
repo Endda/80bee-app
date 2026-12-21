@@ -47,6 +47,9 @@ public class AdbCrypto {
 	/** The ADB RSA key length in words */
 	public static final int KEY_LENGTH_WORDS = KEY_LENGTH_BYTES / 4;
 	
+	/** The only valid length of an AUTH token, in bytes (it stands in for a SHA1 digest) */
+	static final int TOKEN_LENGTH_BYTES = 20;
+	
 	/** The RSA signature padding as an int array */
 	public static final int[] SIGNATURE_PADDING_AS_INT = new int[]
 			{
@@ -204,10 +207,13 @@ public class AdbCrypto {
 	 * Signs the ADB SHA1 payload with the private key of this object.
 	 * @param payload SHA1 payload to sign
 	 * @return Signed SHA1 payload
-	 * @throws java.security.GeneralSecurityException If signing fails
+	 * @throws java.security.GeneralSecurityException If the payload isn't 20 bytes or signing fails
 	 */
 	public byte[] signAdbTokenPayload(byte[] payload) throws GeneralSecurityException
 	{
+		if (payload == null || payload.length != TOKEN_LENGTH_BYTES)
+			throw new GeneralSecurityException("AUTH token is not " + TOKEN_LENGTH_BYTES + " bytes");
+
 		Cipher c = Cipher.getInstance("RSA/ECB/NoPadding");
 
 		c.init(Cipher.ENCRYPT_MODE, keyPair.getPrivate());

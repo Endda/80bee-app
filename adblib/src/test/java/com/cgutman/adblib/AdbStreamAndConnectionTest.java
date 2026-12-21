@@ -11,6 +11,7 @@ import java.net.SocketTimeoutException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 
@@ -198,6 +199,16 @@ public class AdbStreamAndConnectionTest {
             fail("Expected IOException for oversized ADB payload length");
         } catch (IOException expected) {
             // Expected
+        }
+    }
+
+    @Test
+    public void signAdbTokenPayloadOnlySigns20ByteTokens() throws Exception {
+        AdbCrypto crypto = AdbCrypto.generateAdbKeyPair(null);
+        assertEquals(AdbCrypto.KEY_LENGTH_BYTES, crypto.signAdbTokenPayload(new byte[20]).length);
+        assertThrows(GeneralSecurityException.class, () -> crypto.signAdbTokenPayload(null));
+        for (int length : new int[]{0, 19, 21}) {
+            assertThrows(GeneralSecurityException.class, () -> crypto.signAdbTokenPayload(new byte[length]));
         }
     }
 

@@ -135,6 +135,10 @@ class FastbootUsbClient internal constructor(
             if (downloadReply.status != "DATA") {
                 return "Download failed: ${downloadReply.status} ${downloadReply.message}".trim()
             }
+            // The device says how many bytes it will take; sending any other amount leaves the two out of step.
+            if (downloadReply.message.trim().toLongOrNull(16) != size) {
+                return "Download failed: device expects a different size (0x${downloadReply.message.trim()})"
+            }
 
             val buffer = ByteArray(MAX_USB_TRANSFER)
             var totalSent = 0L

@@ -92,7 +92,7 @@ class BackgroundOperationCoordinatorTest {
         withTimeout(5_000L) {
             val coordinator = createCoordinator()
             val conn = FakeConnectionManager { cmd ->
-                if (cmd == "pm list packages") "package:com.alpha\npackage:com.beta\n" else ""
+                if (cmd == "pm list packages") "package:com.alpha\npackage:com.evil; reboot\npackage:com.beta\n" else ""
             }
             coordinator.connectionManager = conn
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

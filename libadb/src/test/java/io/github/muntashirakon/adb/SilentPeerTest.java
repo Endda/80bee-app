@@ -1,10 +1,13 @@
-// 80bee: a peer that accepts the socket and then goes quiet must not block us forever (not from upstream).
+// 80bee: a peer that goes quiet must not block us forever, and one that skips TLS must be refused (not from upstream).
 
 package io.github.muntashirakon.adb;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+
+import android.os.Build;
 
 import org.junit.Test;
 
@@ -46,6 +49,31 @@ public class SilentPeerTest {
         }
     }
 
+    @Test(timeout = 10_000)
+    public void wirelessDebuggingRefusesAPeerThatSkipsTls() throws Exception {
+        try (FakePeer peer = new FakePeer(false); AdbConnection connection = peer.create(Build.VERSION_CODES.R)) {
+            assertThrows(IOException.class, () -> connection.connect(5, TimeUnit.SECONDS, true));
+            assertFalse(connection.isConnectionEstablished());
+        }
+    }
+
+    @Test(timeout = 10_000)
+    public void wirelessDebuggingSignsNothingWithoutTls() throws Exception {
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName(LOCALHOST));
+             AdbConnection connection = AdbConnection.create(LOCALHOST, server.getLocalPort(),
+                     AdbTlsTest.newKeyPair("client"), Build.VERSION_CODES.R);
+             Socket socket = server.accept()) {
+            // Queued before connect(), so it is the first thing the connection thread reads.
+            socket.getOutputStream().write(AdbProtocol.generateAuth(AdbProtocol.ADB_AUTH_TOKEN, new byte[20]));
+            assertThrows(IOException.class, () -> connection.connect(5, TimeUnit.SECONDS, true));
+            connection.close();
+            AdbProtocol.Message first = AdbProtocol.Message.parse(socket.getInputStream(),
+                    AdbProtocol.A_VERSION_MIN, 4096);
+            assertEquals(AdbProtocol.A_CNXN, first.command);
+            assertEquals(-1, socket.getInputStream().read());
+        }
+    }
+
     private static void readToEnd(AdbStream stream) throws IOException {
         byte[] buffer = new byte[16];
         while (true) {
@@ -80,9 +108,13 @@ public class SilentPeerTest {
             thread.start();
         }
 
+        AdbConnection create(int api) throws Exception {
+            return AdbConnection.create(LOCALHOST, server.getLocalPort(), AdbTlsTest.newKeyPair("client"), api);
+        }
+
+        /** Connects as to a phone older than Android 11, which doesn't use TLS. */
         AdbConnection connect() throws Exception {
-            AdbConnection connection = AdbConnection.create(LOCALHOST, server.getLocalPort(),
-                    AdbTlsTest.newKeyPair("client"), 1);
+            AdbConnection connection = create(Build.VERSION_CODES.BASE);
             assertTrue(connection.connect(5, TimeUnit.SECONDS, true));
             return connection;
         }

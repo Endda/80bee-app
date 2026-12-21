@@ -64,6 +64,12 @@ final class AndroidPubkey {
             0x04, 0x14
     };
 
+    // 80bee: upstream signed a token of any length.
+    /**
+     * The only valid length of an AUTH token, in bytes (it stands in for a SHA1 digest)
+     */
+    private static final int TOKEN_SIZE = 20;
+
     /**
      * The RSA signature padding as a byte array
      */
@@ -82,12 +88,15 @@ final class AndroidPubkey {
      * @param privateKey Private key to sign with
      * @param payload    SHA1 payload to sign
      * @return Signed SHA1 payload
-     * @throws GeneralSecurityException If signing fails
+     * @throws GeneralSecurityException If the payload isn't 20 bytes or signing fails
      */
     // Taken from adb_auth_sign
     @NonNull
     public static byte[] adbAuthSign(@NonNull PrivateKey privateKey, byte[] payload)
             throws GeneralSecurityException {
+        if (payload == null || payload.length != TOKEN_SIZE) {
+            throw new GeneralSecurityException("AUTH token is not " + TOKEN_SIZE + " bytes");
+        }
         Cipher c = Cipher.getInstance("RSA/ECB/NoPadding");
         c.init(Cipher.ENCRYPT_MODE, privateKey);
         c.update(RSA_SHA_PKCS1_SIGNATURE_PADDING);

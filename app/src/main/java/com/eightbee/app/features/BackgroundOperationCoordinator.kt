@@ -1,5 +1,6 @@
 package com.eightbee.app.features
 
+import com.eightbee.app.PackageDatabase
 import com.eightbee.app.connection.ConnectionManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -66,6 +67,7 @@ class BackgroundOperationCoordinator internal constructor(
         launchOperation(scope, BackgroundOpKind.COMPILE) { conn, updateStatus ->
             updateStatus("Fetching installed packages...")
             val packages = parsePmListPackages(conn.runShellCommand("pm list packages"))
+                .filter(PackageDatabase::isValidPackageName)
             val total = packages.size
             if (total == 0) {
                 updateStatus("No packages found.")

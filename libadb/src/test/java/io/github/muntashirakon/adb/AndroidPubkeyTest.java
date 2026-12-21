@@ -7,6 +7,7 @@ import org.junit.Before;
 import org.junit.Test;
 
 import java.math.BigInteger;
+import java.security.GeneralSecurityException;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.security.Signature;
@@ -17,6 +18,7 @@ import java.security.spec.InvalidKeySpecException;
 import static io.github.muntashirakon.adb.AndroidPubkey.ANDROID_PUBKEY_ENCODED_SIZE;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 public class AndroidPubkeyTest {
@@ -96,6 +98,16 @@ public class AndroidPubkeyTest {
             byte[] pubKey = AndroidPubkey.encode(mPublicKeys[i]);
             assertEquals(ANDROID_PUBKEY_ENCODED_SIZE, pubKey.length);
             assertArrayEquals(new BigInteger(KEYS[i]).toByteArray(), pubKey);
+        }
+    }
+
+    @Test
+    public void adbAuthSignOnlySigns20ByteTokens() throws Exception {
+        KeyPair keyPair = AdbTlsTest.newKeyPair("client");
+        assertEquals(256, AndroidPubkey.adbAuthSign(keyPair.getPrivateKey(), new byte[20]).length);
+        for (int length : new int[]{0, 19, 21}) {
+            assertThrows(GeneralSecurityException.class,
+                    () -> AndroidPubkey.adbAuthSign(keyPair.getPrivateKey(), new byte[length]));
         }
     }
 
