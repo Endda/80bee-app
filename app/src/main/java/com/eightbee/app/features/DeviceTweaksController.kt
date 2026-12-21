@@ -336,8 +336,14 @@ class DeviceTweaksController(
                 runner.show("[Shizuku Guard] Keystroke injection may fail depending on OEM security settings. If it fails, open Termux and run: bash $HA_SCRIPT_PATH")
             }
             repeat(TERMUX_FOCUS_ATTEMPTS) {
-                if (conn.runShellCommand(TYPE_HA_COMMAND_IF_TERMUX_FOCUSED).trim().endsWith("TYPED")) {
+                val typeOut = conn.runShellCommand(TYPE_HA_COMMAND_IF_TERMUX_FOCUSED).trim()
+                if (typeOut.endsWith("TYPED")) {
                     return@run "Deployment commands sent! Check Termux on your device."
+                }
+                // No retry here: the text may already be in Termux even though Enter failed.
+                if (typeOut.endsWith("REFUSED")) {
+                    val reason = typeOut.removeSuffix("REFUSED").trim()
+                    return@run "Error: Typing into Termux failed. Open Termux and run: bash $HA_SCRIPT_PATH\n\n$reason".trim()
                 }
                 delay(500)
             }
@@ -354,7 +360,7 @@ class DeviceTweaksController(
         // Checks focus and types in one command, to leave as little time as possible for another window to take focus.
         private const val TYPE_HA_COMMAND_IF_TERMUX_FOCUSED =
             "if dumpsys window 2>/dev/null | grep -q 'mCurrentFocus=.* com\\.termux/'; then " +
-                "input text 'bash%s$HA_SCRIPT_PATH'; input keyevent 66; echo TYPED; fi"
+                "{ input text 'bash%s$HA_SCRIPT_PATH' && input keyevent 66; } 2>&1 && echo TYPED || echo REFUSED; fi"
 
         private val STOCK_BLUETOOTH_PACKAGES = listOf(
             "com.android.bluetooth",

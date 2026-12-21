@@ -36,6 +36,7 @@ class DeviceTweaksControllerTest {
         airplaneMode: String = "0",
         installed: Set<String> = emptySet(),
         termuxFocusedOnAttempt: Int = 1,
+        typingOutput: String = "TYPED\n",
         action: DeviceTweaksController.() -> Unit
     ): TweakRun {
         val transcript = mutableListOf<String>()
@@ -47,7 +48,7 @@ class DeviceTweaksControllerTest {
                 cmd == "settings get global airplane_mode_on" -> "$airplaneMode\n"
                 cmd == "dumpsys bluetooth_manager" -> "BT_DUMP"
                 cmd.endsWith("&& echo OK") -> "OK\n"
-                cmd.contains("mCurrentFocus") -> if (++focusChecks >= termuxFocusedOnAttempt) "TYPED\n" else ""
+                cmd.contains("mCurrentFocus") -> if (++focusChecks >= termuxFocusedOnAttempt) typingOutput else ""
                 cmd.startsWith("pm path ") ->
                     if (cmd.removePrefix("pm path ") in installed) "package:/data/app/base.apk" else ""
                 else -> ""
@@ -232,5 +233,17 @@ class DeviceTweaksControllerTest {
 
         assertTrue(run.output.startsWith("Error: Termux didn't come to the front"))
         assertTrue(run.output.endsWith("bash /data/local/tmp/setup_ha.sh"))
+    }
+
+    @Test
+    fun deployHomeAssistant_showsInputErrorAndDoesNotRetypeWhenTypingFails() = runTest {
+        val error = "java.lang.SecurityException: Injecting input events requires the INJECT_EVENTS permission."
+        val run = runTweak(installed = setOf("com.termux"), typingOutput = "$error\nREFUSED\n") { deployHomeAssistant() }
+
+        assertEquals(
+            "Error: Typing into Termux failed. Open Termux and run: bash /data/local/tmp/setup_ha.sh\n\n$error",
+            run.output
+        )
+        assertEquals(1, run.transcript.count { "input text" in it })
     }
 }

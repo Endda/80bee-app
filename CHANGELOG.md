@@ -10,6 +10,7 @@ All notable changes to **80bee** are documented in this file.
 - Copying a large file to slow storage no longer risks running out of memory.
 - Wireless commands and file copies no longer sometimes get stuck at the very end, after all the data has arrived.
 - Copying a file over Wireless now fails right away if the other phone stops the copy early, for example because its storage is full. It could get stuck for up to 10 minutes.
+- The Home Assistant Installer now tells you if Android blocks it from typing into Termux, and shows the command to run yourself. It used to say the commands were sent.
 
 ## [1.6.0] - 2026-12-21 (`versionCode 112`)
 
