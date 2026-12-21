@@ -2,7 +2,7 @@
 
 All notable changes to **80bee** are documented in this file.
 
-## [Unreleased]
+## [1.6.1] - 2026-12-21 (`versionCode 119`)
 
 ### Fixes
 - Accented letters, emoji and other non-English text in command output no longer sometimes show up garbled over Wireless or OTG.
