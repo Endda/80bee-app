@@ -13,6 +13,9 @@ import java.io.Closeable
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
+import java.nio.CharBuffer
+import java.nio.charset.CodingErrorAction
 import java.nio.charset.StandardCharsets
 
 /** Runs [block] on [dispatcher], wrapping non-IO failures in an IOException prefixed with [errorPrefix]. */
@@ -86,6 +89,30 @@ private class IdleTimeoutPort(
     }
 }
 
+/** Decodes UTF-8 that arrives in chunks, holding back a character split between two of them until it is complete. */
+private class Utf8ChunkDecoder {
+    private val decoder = StandardCharsets.UTF_8.newDecoder()
+        .onMalformedInput(CodingErrorAction.REPLACE)
+        .onUnmappableCharacter(CodingErrorAction.REPLACE)
+    private var incomplete = ByteArray(0)
+
+    fun decode(bytes: ByteArray): String = decode(bytes, isLast = false)
+
+    /** Returns a replacement character if the output ended partway through one, otherwise an empty string. */
+    fun finish(): String = decode(ByteArray(0), isLast = true)
+
+    private fun decode(bytes: ByteArray, isLast: Boolean): String {
+        val input = ByteBuffer.wrap(incomplete + bytes)
+        // UTF-8 never decodes to more chars than it has bytes. The extra room is for bytes the decoder kept itself.
+        val output = CharBuffer.allocate(input.remaining() + 4)
+        decoder.decode(input, output, isLast)
+        if (isLast) decoder.flush(output)
+        incomplete = ByteArray(input.remaining()).also { input.get(it) }
+        output.flip()
+        return output.toString()
+    }
+}
+
 /**
  * Shell, push and pull over ADB service streams. Shared by every ADB transport (OTG, wireless),
  * which only supply [openStream] and [requireConnected].
@@ -126,14 +153,16 @@ internal class AdbStreamOps(
 
     /** Fails past [MAX_SHELL_OUTPUT_BYTES] instead of truncating, since callers would act on a partial list. */
     private inline fun readShellOutput(stream: AdbStreamPort, onText: (String) -> Unit) {
+        val decoder = Utf8ChunkDecoder()
         var received = 0L
         readStreamFully(stream) { bytes ->
             received += bytes.size
             if (received > MAX_SHELL_OUTPUT_BYTES) {
                 throw IOException("Command output exceeded the maximum allowed size ($MAX_SHELL_OUTPUT_BYTES bytes)")
             }
-            onText(String(bytes, StandardCharsets.UTF_8))
+            onText(decoder.decode(bytes))
         }
+        onText(decoder.finish())
     }
 
     private inline fun readStreamFully(stream: AdbStreamPort, onChunk: (ByteArray) -> Unit) {

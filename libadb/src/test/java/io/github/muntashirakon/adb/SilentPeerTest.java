@@ -17,10 +17,14 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 public class SilentPeerTest {
     private static final String LOCALHOST = "127.0.0.1";
+    private static final int UPLOAD_BYTES = 64 * 1024 * 1024;
 
     @Test(timeout = 10_000)
     public void pairingGivesUpOnASilentPeer() throws Exception {
@@ -33,14 +37,35 @@ public class SilentPeerTest {
 
     @Test(timeout = 10_000)
     public void openGivesUpWhenThePeerNeverAnswers() throws Exception {
-        try (FakePeer peer = new FakePeer(false); AdbConnection connection = peer.connect()) {
+        try (FakePeer peer = new FakePeer(OnOpen.IGNORE); AdbConnection connection = peer.connect()) {
             assertThrows(SocketTimeoutException.class, () -> connection.open("shell:true", 200));
         }
     }
 
     @Test(timeout = 10_000)
+    public void closingAStreamFreesAWriteThePeerStoppedReading() throws Exception {
+        try (FakePeer peer = new FakePeer(OnOpen.ACCEPT_THEN_STOP_READING); AdbConnection connection = peer.connect()) {
+            connection.mWriteLockTimeoutMs = 200;
+            AdbStream stream = connection.open("shell:cat", 5_000);
+            FutureTask<Void> upload = new FutureTask<>(() -> {
+                stream.write(new byte[UPLOAD_BYTES], 0, UPLOAD_BYTES);
+                return null;
+            });
+            Thread writer = new Thread(upload);
+            writer.setDaemon(true);
+            writer.start();
+            // Far more than the socket buffers hold, so it is still blocked by now.
+            assertThrows(TimeoutException.class, () -> upload.get(1, TimeUnit.SECONDS));
+
+            assertThrows(SocketTimeoutException.class, stream::close);
+            Throwable cause = assertThrows(ExecutionException.class, () -> upload.get(5, TimeUnit.SECONDS)).getCause();
+            assertTrue(String.valueOf(cause), cause instanceof IOException);
+        }
+    }
+
+    @Test(timeout = 10_000)
     public void openSucceedsWhenThePeerAcceptsAndClosesAtOnce() throws Exception {
-        try (FakePeer peer = new FakePeer(true); AdbConnection connection = peer.connect()) {
+        try (FakePeer peer = new FakePeer(OnOpen.ACCEPT_THEN_CLOSE); AdbConnection connection = peer.connect()) {
             for (int i = 0; i < 200; i++) {
                 AdbStream stream = connection.open("shell:true", 5_000);
                 assertEquals("Stream closed.",
@@ -51,7 +76,7 @@ public class SilentPeerTest {
 
     @Test(timeout = 10_000)
     public void wirelessDebuggingRefusesAPeerThatSkipsTls() throws Exception {
-        try (FakePeer peer = new FakePeer(false); AdbConnection connection = peer.create(Build.VERSION_CODES.R)) {
+        try (FakePeer peer = new FakePeer(OnOpen.IGNORE); AdbConnection connection = peer.create(Build.VERSION_CODES.R)) {
             assertThrows(IOException.class, () -> connection.connect(5, TimeUnit.SECONDS, true));
             assertFalse(connection.isConnectionEstablished());
         }
@@ -81,11 +106,13 @@ public class SilentPeerTest {
         }
     }
 
-    /** Accepts the connection, then answers each OPEN with OKAY and CLSE, or not at all. */
+    private enum OnOpen { IGNORE, ACCEPT_THEN_CLOSE, ACCEPT_THEN_STOP_READING }
+
+    /** Accepts the connection, then treats each OPEN as {@link OnOpen} says. */
     private static final class FakePeer implements AutoCloseable {
         private final ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName(LOCALHOST));
 
-        FakePeer(boolean answersOpen) throws IOException {
+        FakePeer(OnOpen onOpen) throws IOException {
             Thread thread = new Thread(() -> {
                 try (Socket socket = server.accept()) {
                     socket.setTcpNoDelay(true);
@@ -95,12 +122,15 @@ public class SilentPeerTest {
                         if (msg.command == AdbProtocol.A_CNXN) {
                             socket.getOutputStream().write(AdbProtocol.generateMessage(AdbProtocol.A_CNXN,
                                     AdbProtocol.A_VERSION_MIN, 4096, "device::".getBytes(StandardCharsets.UTF_8)));
-                        } else if (msg.command == AdbProtocol.A_OPEN && answersOpen) {
+                        } else if (msg.command == AdbProtocol.A_OPEN && onOpen != OnOpen.IGNORE) {
                             socket.getOutputStream().write(AdbProtocol.generateReady(42, msg.arg0));
+                            if (onOpen == OnOpen.ACCEPT_THEN_STOP_READING) {
+                                Thread.sleep(Long.MAX_VALUE);
+                            }
                             socket.getOutputStream().write(AdbProtocol.generateClose(42, msg.arg0));
                         }
                     }
-                } catch (IOException ignored) {
+                } catch (IOException | InterruptedException ignored) {
                     // The test closed the connection
                 }
             });

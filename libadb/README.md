@@ -26,6 +26,8 @@ file's SPDX line). The license texts are in `COPYING` and `LICENSES/`.
 - **Bounded waits.** Pairing and connecting give up on a silent peer (10 s to connect the socket, 15 s per pairing
   read), and `AdbConnection.open()` waits at most 15 s for the reply. Upstream's `open()` could also miss a reply
   that arrived before it started waiting, and hang; `AdbStream.isOpened()` fixes that.
+- **Stuck writes end the connection.** `AdbConnection.sendPacket` waits at most 15 s for another write to finish, then
+  closes the socket. Upstream waited without limit, so if the peer stopped reading, closing a stream hung too.
 - **Closed streams drop data.** `AdbStream.addPayload` ignores data for a closed stream, so a peer that keeps
   sending after our CLSE can't fill memory.
 - **Removed:** `android/AdbMdns.java` and `android/AndroidUtils.java` (80bee does its own discovery), the

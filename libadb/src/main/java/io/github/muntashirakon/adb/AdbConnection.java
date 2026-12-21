@@ -14,6 +14,7 @@ import androidx.annotation.WorkerThread;
 import java.io.Closeable;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.io.UnsupportedEncodingException;
 import java.net.ConnectException;
@@ -27,6 +28,7 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.ReentrantLock;
 
 /**
  * This class represents an ADB connection.
@@ -141,13 +143,18 @@ public class AdbConnection implements Closeable {
      */
     private volatile boolean mTlsStarted = false;
 
-    @GuardedBy("lock")
+    /**
+     * Held while writing to the socket.
+     */
     @NonNull
-    private final Object mLock = new Object();
+    private final ReentrantLock mWriteLock = new ReentrantLock();
 
     // 80bee: upstream waited without limit for the socket to connect and for the reply to OPEN.
     static final int SOCKET_CONNECT_TIMEOUT_MS = 10_000;
     private static final long OPEN_TIMEOUT_MS = 15_000;
+
+    // 80bee: a socket write has no timeout, so this is how long another sender waits for it. Tests shorten it.
+    volatile long mWriteLockTimeoutMs = 15_000;
 
     /**
      * Creates a AdbConnection object associated with the socket and crypto object specified.
@@ -620,17 +627,40 @@ public class AdbConnection implements Closeable {
     }
 
     void sendPacket(byte[] packet) throws IOException {
-        synchronized (mLock) {
+        lockForWriting();
+        try {
             OutputStream os = getOutputStream();
             os.write(packet);
             os.flush();
+        } finally {
+            mWriteLock.unlock();
         }
     }
 
     void flushPacket() throws IOException {
-        synchronized (mLock) {
+        lockForWriting();
+        try {
             getOutputStream().flush();
+        } finally {
+            mWriteLock.unlock();
         }
+    }
+
+    /**
+     * Takes {@link #mWriteLock}. If the write holding it is stuck because the peer stopped reading, closes the socket,
+     * which fails that write and ends the connection.
+     */
+    private void lockForWriting() throws IOException {
+        try {
+            if (mWriteLock.tryLock() || mWriteLock.tryLock(mWriteLockTimeoutMs, TimeUnit.MILLISECONDS)) {
+                return;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw (IOException) new InterruptedIOException("Interrupted while waiting to send").initCause(e);
+        }
+        mSocket.close();
+        throw new SocketTimeoutException("The remote peer stopped reading");
     }
 
     public static class Builder {

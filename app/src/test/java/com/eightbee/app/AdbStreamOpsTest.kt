@@ -60,6 +60,15 @@ class AdbStreamOpsTest {
         }
     }
 
+    /** Sends [bytes] one at a time, so every multi-byte character is split. */
+    private class ByteAtATimeStream(bytes: ByteArray) : AdbStreamPort {
+        private val remaining = bytes.iterator()
+        override fun read(): ByteArray? = if (remaining.hasNext()) byteArrayOf(remaining.nextByte()) else null
+        override fun write(buffer: ByteArray, length: Int) = Unit
+        override val isClosed = false
+        override fun close() = Unit
+    }
+
     private val halfCap = "a".repeat(MAX_SHELL_OUTPUT_BYTES / 2)
 
     @Test
@@ -81,6 +90,22 @@ class AdbStreamOpsTest {
         val lines = mutableListOf<String>()
         assertThrows(IOException::class.java) { runBlocking { ops(stream).runShellCommandLive("x") { lines += it } } }
         assertEquals(listOf("line"), lines)
+    }
+
+    @Test
+    fun charactersSplitAcrossChunks_areDecodedWhole() = runBlocking {
+        val text = "caf\u00e9 \u20ac \ud83d\udc1d\nna\u00efve"
+        assertEquals(text, ops(ByteAtATimeStream(text.toByteArray())).runShellCommand("x"))
+
+        val lines = mutableListOf<String>()
+        ops(ByteAtATimeStream(text.toByteArray())).runShellCommandLive("x") { lines += it }
+        assertEquals(text.lines(), lines)
+    }
+
+    @Test
+    fun invalidOrCutOffCharacters_areReplaced() = runBlocking {
+        val bytes = byteArrayOf('a'.code.toByte(), 0xFF.toByte(), 'b'.code.toByte(), 0xE2.toByte(), 0x82.toByte())
+        assertEquals("a\uFFFDb\uFFFD", ops(ByteAtATimeStream(bytes)).runShellCommand("x"))
     }
 
     @Test(timeout = 10_000)
