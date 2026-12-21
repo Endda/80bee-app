@@ -143,6 +143,13 @@ final class AdbProtocol {
         return MAX_PAYLOAD_V1;
     }
 
+    /**
+     * Limits the max data size a peer announces in its CNXN message to a range that is safe to allocate and write with.
+     */
+    static int clampPeerMaxData(int maxData) {
+        return Math.max(1, Math.min(maxData, MAX_PAYLOAD_V3));
+    }
+
     public static int getProtocolVersion(int api) {
         if (api >= Build.VERSION_CODES.P) {
             return A_VERSION_SKIP_CHECKSUM;

@@ -11,6 +11,12 @@ All notable changes to **80bee** are documented in this file.
 - 80bee now has network permissions, used only to reach the other phone on your local network. It doesn't contact any server and doesn't collect data.
 - The About tab lists the open-source code 80bee includes.
 
+### Security
+- The Pixel Magisk Patcher now checks who signed the Magisk APK you pick and only accepts official builds. Modified or unofficial APKs are rejected.
+- The Home Assistant Installer no longer turns on Termux's `allow-external-apps` setting, which it didn't need. If you ran it before, you can remove that line from `~/.termux/termux.properties`.
+- The Home Assistant Installer keeps its script where other apps can't change it, and only types the command once Termux is on screen.
+- A misbehaving phone can no longer crash or hang 80bee over Wireless by announcing a bad packet size.
+
 ## [1.5.1] - 2026-11-23 (`versionCode 6`)
 
 ### Features

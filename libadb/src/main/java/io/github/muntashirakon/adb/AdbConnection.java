@@ -323,7 +323,7 @@ public class AdbConnection implements Closeable {
                         case AdbProtocol.A_CNXN: {
                             synchronized (AdbConnection.this) {
                                 mProtocolVersion = msg.arg0;
-                                mMaxData = msg.arg1;
+                                mMaxData = AdbProtocol.clampPeerMaxData(msg.arg1);
                                 mConnectionEstablished = true;
                                 AdbConnection.this.notifyAll();
                             }

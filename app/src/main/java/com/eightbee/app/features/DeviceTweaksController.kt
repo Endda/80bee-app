@@ -1,6 +1,5 @@
 package com.eightbee.app.features
 
-import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Intent
 import android.os.Build
@@ -16,7 +15,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.io.File
 
 data class DeviceSettings(
     val privateDnsMode: String = "unknown",
@@ -302,8 +300,6 @@ class DeviceTweaksController(
         }
     }
 
-    // /sdcard/Download/setup_ha.sh is pushed onto the remote ADB target, not read on the local host.
-    @SuppressLint("SdCardPath")
     fun deployHomeAssistant() {
         runner.run("Checking Termux installation...") { conn ->
             val termuxPath = conn.runShellCommand("pm path com.termux").trim()
@@ -313,19 +309,8 @@ class DeviceTweaksController(
 
             val isShizuku = conn.isLocal
             runner.show("Generating installation script...")
-            // Configure ~/.termux/termux.properties inside Termux itself because shell UID 2000
-            // cannot write to /data/data/com.termux under Android's app sandbox.
             val setupScript = """
                 #!/data/data/com.termux/files/usr/bin/bash
-                echo "=== Configuring Termux permissions ==="
-                mkdir -p "${'$'}HOME/.termux"
-                chmod 700 "${'$'}HOME/.termux"
-                PROPERTIES_FILE="${'$'}HOME/.termux/termux.properties"
-                if grep -q "allow-external-apps" "${'$'}PROPERTIES_FILE" 2>/dev/null; then
-                    sed -i 's/^#* *allow-external-apps *=.*/allow-external-apps=true/' "${'$'}PROPERTIES_FILE"
-                else
-                    echo "allow-external-apps=true" >> "${'$'}PROPERTIES_FILE"
-                fi
                 echo "=== Starting Home Assistant Core installation ==="
                 pkg update -y && pkg upgrade -y
                 pkg install python rust libjpeg-turbo libffi binutils openssl -y
@@ -335,19 +320,12 @@ class DeviceTweaksController(
                 echo "Run 'hass' command to start server."
             """.trimIndent()
 
-            val tempFile = File(application.cacheDir, "setup_ha.sh")
-            try {
-                tempFile.writeText(setupScript)
-                tempFile.inputStream().use { inputStream ->
-                    conn.pushFile(inputStream, tempFile.length(), "/sdcard/Download/setup_ha.sh")
-                }
-            } finally {
-                tempFile.delete()
-            }
+            val scriptBytes = setupScript.toByteArray()
+            conn.pushFile(scriptBytes.inputStream(), scriptBytes.size.toLong(), HA_SCRIPT_PATH)
 
-            val verifyOut = conn.runShellCommand("test -s /sdcard/Download/setup_ha.sh && echo OK").trim()
+            val verifyOut = conn.runShellCommand("chmod 644 $HA_SCRIPT_PATH && test -s $HA_SCRIPT_PATH && echo OK").trim()
             if (verifyOut != "OK") {
-                return@run "Error: Failed to stage /sdcard/Download/setup_ha.sh on target device."
+                return@run "Error: Failed to stage $HA_SCRIPT_PATH on target device."
             }
 
             runner.show("Launching Termux and running installer...")
@@ -355,18 +333,29 @@ class DeviceTweaksController(
             delay(2000)
 
             if (isShizuku) {
-                runner.show("[Shizuku Guard] Keystroke injection may fail depending on OEM security settings. If it fails, open Termux and run: bash /sdcard/Download/setup_ha.sh")
+                runner.show("[Shizuku Guard] Keystroke injection may fail depending on OEM security settings. If it fails, open Termux and run: bash $HA_SCRIPT_PATH")
             }
-            conn.runShellCommand("input text bash")
-            conn.runShellCommand("input keyevent 62")
-            conn.runShellCommand("input text /sdcard/Download/setup_ha.sh")
-            conn.runShellCommand("input keyevent 66")
-
-            "Deployment commands sent! Check Termux on your device."
+            repeat(TERMUX_FOCUS_ATTEMPTS) {
+                if (conn.runShellCommand(TYPE_HA_COMMAND_IF_TERMUX_FOCUSED).trim().endsWith("TYPED")) {
+                    return@run "Deployment commands sent! Check Termux on your device."
+                }
+                delay(500)
+            }
+            "Error: Termux didn't come to the front, so nothing was typed. Open Termux and run: bash $HA_SCRIPT_PATH"
         }
     }
 
     companion object {
+        // Termux can read this directory, but only the shell user can write to it, so no other app can swap the script.
+        private const val HA_SCRIPT_PATH = "/data/local/tmp/setup_ha.sh"
+
+        private const val TERMUX_FOCUS_ATTEMPTS = 10
+
+        // Checks focus and types in one command, to leave as little time as possible for another window to take focus.
+        private const val TYPE_HA_COMMAND_IF_TERMUX_FOCUSED =
+            "if dumpsys window 2>/dev/null | grep -q 'mCurrentFocus=.* com\\.termux/'; then " +
+                "input text 'bash%s$HA_SCRIPT_PATH'; input keyevent 66; echo TYPED; fi"
+
         private val STOCK_BLUETOOTH_PACKAGES = listOf(
             "com.android.bluetooth",
             "com.android.bluetoothmidiservice",

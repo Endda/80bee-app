@@ -1,14 +1,18 @@
 package com.eightbee.app.features
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import com.eightbee.app.connection.ConnectionManager
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 
 internal const val MAX_SIDELOAD_APK_ENTRIES = 200
 internal const val MAX_SIDELOAD_BYTES = 4L * 1024 * 1024 * 1024
@@ -62,6 +66,26 @@ internal fun readUriTextBounded(
             out.write(buffer, 0, read)
         }
         return out.toString(StandardCharsets.UTF_8.name())
+    }
+}
+
+/**
+ * Lowercase hex SHA-256 of each certificate that signed [apkFile], or empty if it is unsigned, doesn't parse, or its
+ * signature doesn't match its contents.
+ */
+@Suppress("DEPRECATION")
+internal fun apkSignerSha256(packageManager: PackageManager, apkFile: File): Set<String> {
+    // GET_SIGNATURES is needed on every version: on API 28-29 it is the only flag that makes the platform verify an archive.
+    var flags = PackageManager.GET_SIGNATURES
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) flags = flags or PackageManager.GET_SIGNING_CERTIFICATES
+    val info = packageManager.getPackageArchiveInfo(apkFile.absolutePath, flags)
+    val signers = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        info?.signingInfo?.apkContentsSigners
+    } else {
+        info?.signatures
+    }
+    return signers.orEmpty().mapTo(mutableSetOf()) { signer ->
+        MessageDigest.getInstance("SHA-256").digest(signer.toByteArray()).joinToString("") { "%02x".format(it) }
     }
 }
 

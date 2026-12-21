@@ -41,6 +41,7 @@ class MagiskPatcherController internal constructor(
     private val openUriStream: (Uri) -> InputStream? = { null },
     private val uriFileNameProvider: (Uri) -> String = { "unknown" },
     private val uriSizeProvider: (Uri) -> Long = { -1L },
+    private val apkSignerProvider: (File) -> Set<String> = { emptySet() },
     private val logSink: (isError: Boolean, tag: String, message: String) -> Unit = { isError, tag, message ->
         if (isError) Log.e(tag, message) else Log.d(tag, message)
     }
@@ -56,7 +57,8 @@ class MagiskPatcherController internal constructor(
         cacheDirProvider = { application.cacheDir },
         openUriStream = { uri -> application.contentResolver.openInputStream(uri) },
         uriFileNameProvider = { uri -> getUriFileName(application, uri) },
-        uriSizeProvider = { uri -> getUriSize(application, uri) }
+        uriSizeProvider = { uri -> getUriSize(application, uri) },
+        apkSignerProvider = { apk -> apkSignerSha256(application.packageManager, apk) }
     )
     private val _state = MutableStateFlow(PixelMagiskPatcherState())
     val state: StateFlow<PixelMagiskPatcherState> = _state.asStateFlow()
@@ -316,6 +318,12 @@ class MagiskPatcherController internal constructor(
                     overflowMessage = "Selected Magisk APK exceeds the 256 MB limit.",
                     openStream = openStream
                 )
+
+                // boot_patch.sh and the binaries in this APK end up in the target's boot image, so only the real one will do.
+                addExtractLog("Verifying Magisk signature...")
+                if (apkSignerProvider(tempApkFile) != setOf(OFFICIAL_MAGISK_CERT_SHA256)) {
+                    throw SecurityException("This APK isn't signed by the official Magisk developer. Download Magisk from its GitHub releases page.")
+                }
 
                 addExtractLog("Processing archive entries...")
 
@@ -661,10 +669,13 @@ class MagiskPatcherController internal constructor(
     /** One fastboot write target, with the log wording for trying it and for its failure. */
     private class FlashAttempt(val partition: String, val intro: String?, val failure: String, val fallbackError: String)
 
-    private companion object {
-        const val TAG = "MagiskPatcherController"
+    internal companion object {
+        /** Signer of the topjohnwu/Magisk GitHub releases (same from v24.0 to v31.1, release and debug builds). */
+        const val OFFICIAL_MAGISK_CERT_SHA256 = "b4cb83b4dad99f997dbe872f013aa16c14eec41d167021f371f7e1330f273ee6"
 
-        val RECON_PROP_QUERIES = linkedMapOf(
+        private const val TAG = "MagiskPatcherController"
+
+        private val RECON_PROP_QUERIES = linkedMapOf(
             "codename" to "getprop ro.product.device",
             "build_id" to "getprop ro.build.display.id",
             "first_api" to "getprop ro.product.first_api_level",

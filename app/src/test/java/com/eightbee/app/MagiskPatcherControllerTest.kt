@@ -168,6 +168,7 @@ class MagiskPatcherControllerTest {
         scope: kotlinx.coroutines.CoroutineScope,
         cacheDir: File = tempFolder.newFolder("cache"),
         logSink: (Boolean, String, String) -> Unit = { _, _, _ -> },
+        apkSigners: () -> Set<String> = { setOf(MagiskPatcherController.OFFICIAL_MAGISK_CERT_SHA256) },
         connectionProvider: () -> ConnectionManager?
     ): MagiskPatcherController {
         return MagiskPatcherController(
@@ -175,6 +176,7 @@ class MagiskPatcherControllerTest {
             connectionProvider = connectionProvider,
             ioDispatcher = Dispatchers.Unconfined,
             cacheDirProvider = { cacheDir },
+            apkSignerProvider = { apkSigners() },
             logSink = logSink
         )
     }
@@ -341,6 +343,24 @@ class MagiskPatcherControllerTest {
         assertTrue(controller.state.value.magiskExtractPhase is MagiskExtractPhase.Failed)
         assertFalse(File(cacheDir, "magisk_components").exists())
         assertEquals(1, cacheDir.listFiles { _, name -> name.endsWith(".apk") }?.size)
+    }
+
+    @Test
+    fun loadMagiskApk_rejectsApkNotSignedOnlyByMagisk() = runBlocking {
+        val cacheDir = tempFolder.newFolder("signer_cache")
+        val official = MagiskPatcherController.OFFICIAL_MAGISK_CERT_SHA256
+        val other = "0".repeat(64)
+        var signers = emptySet<String>()
+        val controller = createController(this, cacheDir, apkSigners = { signers }) { null }
+
+        for (rejected in listOf(emptySet(), setOf(other), setOf(official, other))) {
+            signers = rejected
+            controller.loadMagiskApk("magisk.apk") { ByteArrayInputStream(buildMagiskApkBytes()) }
+
+            assertTrue(controller.state.value.magiskExtractPhase is MagiskExtractPhase.Failed)
+            assertEquals(null, controller.state.value.magiskApkFile)
+            assertEquals(emptyList<File>(), cacheDir.listFiles()?.toList())
+        }
     }
 
     @Test

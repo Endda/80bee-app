@@ -35,15 +35,19 @@ class DeviceTweaksControllerTest {
         sdk: Int = 33,
         airplaneMode: String = "0",
         installed: Set<String> = emptySet(),
+        termuxFocusedOnAttempt: Int = 1,
         action: DeviceTweaksController.() -> Unit
     ): TweakRun {
         val transcript = mutableListOf<String>()
+        var focusChecks = 0
         val conn = FakeConnectionManager(shellResponder = { cmd ->
             transcript += cmd
             when {
                 cmd == "getprop ro.build.version.sdk" -> "$sdk\n"
                 cmd == "settings get global airplane_mode_on" -> "$airplaneMode\n"
                 cmd == "dumpsys bluetooth_manager" -> "BT_DUMP"
+                cmd.endsWith("&& echo OK") -> "OK\n"
+                cmd.contains("mCurrentFocus") -> if (++focusChecks >= termuxFocusedOnAttempt) "TYPED\n" else ""
                 cmd.startsWith("pm path ") ->
                     if (cmd.removePrefix("pm path ") in installed) "package:/data/app/base.apk" else ""
                 else -> ""
@@ -209,5 +213,24 @@ class DeviceTweaksControllerTest {
                 "> Bypass applied successfully! Rebooting the device is highly recommended.",
             sdk33.transcript
         )
+    }
+
+    @Test
+    fun deployHomeAssistant_stagesScriptOutsideSharedStorageAndTypesOnlyIntoTermux() = runTest {
+        val run = runTweak(installed = setOf("com.termux"), termuxFocusedOnAttempt = 3) { deployHomeAssistant() }
+
+        assertEquals("Deployment commands sent! Check Termux on your device.", run.output)
+        assertFalse(run.transcript.any { "/sdcard" in it })
+        val typing = run.transcript.filter { "input " in it }
+        assertEquals(3, typing.size)
+        assertTrue(typing.all { it.startsWith("if dumpsys window") && "bash%s/data/local/tmp/setup_ha.sh" in it })
+    }
+
+    @Test
+    fun deployHomeAssistant_givesUpWithManualCommandWhenTermuxNeverGetsFocus() = runTest {
+        val run = runTweak(installed = setOf("com.termux"), termuxFocusedOnAttempt = Int.MAX_VALUE) { deployHomeAssistant() }
+
+        assertTrue(run.output.startsWith("Error: Termux didn't come to the front"))
+        assertTrue(run.output.endsWith("bash /data/local/tmp/setup_ha.sh"))
     }
 }

@@ -1,0 +1,11 @@
+# Security audit archive
+
+Items 1-3, done 2026-12-21. Signer lookup checked on API 26, 28 and 36 emulators: the official v31.1 APK gives the pinned cert, a tampered copy gives nothing. On API 28, `GET_SIGNING_CERTIFICATES` alone returns no signer, so `GET_SIGNATURES` has to stay.
+
+## Before next release
+1. **The Magisk APK is never authenticated.** `features/MagiskPatcherController.kt` (`extractMagiskComponentsFresh`, `installMagiskApk`) and `MagiskPatcherHelper.extractMagiskComponents` take any user-chosen APK. `boot_patch.sh` and its binaries from that APK run on the target and get flashed into boot, so a fake "Magisk" means persistent root malware. Fix: check the APK's signing cert (`getPackageArchiveInfo` with `GET_SIGNING_CERTIFICATES`, or `GET_SIGNATURES` below API 28) against the official Magisk cert SHA-256. Block on a mismatch; at minimum, require an explicit "unofficial build" confirmation.
+2. **libadb trusts the peer's CNXN `maxData`.** In `libadb/.../AdbConnection.java:326`, `mMaxData = msg.arg1` is used as the allocation limit in `AdbProtocol.java:414` and `AdbStream.java:69`. A value of 0x7FFFFFFF causes an `OutOfMemoryError` (not caught by `catch (Exception)`), which crashes the app; a value of 0 makes `AdbStream.write` spin forever. Wireless peers aren't authenticated, so a LAN MITM can do this too. Fix: `Math.max(1, Math.min(msg.arg1, MAX_PAYLOAD_V3))`.
+3. **Home Assistant installer** (`features/DeviceTweaksController.kt:306-366`):
+   - It sets Termux `allow-external-apps=true`, which the script doesn't need. That widens Termux's attack surface for good. Drop it.
+   - It stages the script in `/sdcard/Download`, which any storage-privileged app can rewrite before `bash` runs it (2 s gap, or later when the user re-runs it). Fix: stage it somewhere other apps can't write and pipe it in, or verify a hash before running.
+   - `input text … ; keyevent 66` types and submits into whatever window has focus if Termux didn't come to the front.
