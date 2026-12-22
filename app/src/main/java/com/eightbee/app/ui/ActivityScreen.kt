@@ -9,7 +9,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.MainViewModel
 import com.eightbee.app.R
@@ -17,7 +16,6 @@ import com.eightbee.app.R
 @Composable
 fun ActivityTab(viewModel: MainViewModel) {
     val outputText by viewModel.output.collectAsState()
-    val isExecuting by viewModel.isExecuting.collectAsState()
     val scrollState = rememberScrollState()
 
     // Follow the newest output, like a terminal.
@@ -30,11 +28,7 @@ fun ActivityTab(viewModel: MainViewModel) {
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        Text(
-            text = stringResource(R.string.nav_activity),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold
-        )
+        ScreenTitle(stringResource(R.string.nav_activity))
         Spacer(modifier = Modifier.height(16.dp))
 
         Surface(
@@ -45,18 +39,13 @@ fun ActivityTab(viewModel: MainViewModel) {
             color = MaterialTheme.colorScheme.surfaceVariant,
             tonalElevation = 4.dp
         ) {
-            Column(modifier = Modifier.padding(12.dp)) {
-                if (isExecuting) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
-                }
-                SelectionContainer(modifier = Modifier.verticalScroll(scrollState)) {
-                    Text(
-                        text = outputText,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            SelectionContainer(modifier = Modifier.padding(12.dp).verticalScroll(scrollState)) {
+                Text(
+                    text = outputText,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }

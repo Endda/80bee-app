@@ -6,6 +6,10 @@
     <string name="cd_error">Error</string>
     <string name="cd_warning">Warning</string>
     <string name="cd_success">Success</string>
+    <string name="status_working">Working…</string>
+    <string name="status_ready">Ready</string>
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_close">Close</string>

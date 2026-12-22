@@ -27,6 +27,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -81,37 +84,39 @@ fun AboutTab() {
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.about_contact_title),
+            modifier = Modifier.heading(),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                onClick = { uriHandler.openUri(PLAY_DEVELOPER_URL) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(Icons.Filled.PlayArrow, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.about_action_more))
+        ButtonRow(
+            { modifier ->
+                Button(onClick = { uriHandler.openUri(PLAY_DEVELOPER_URL) }, modifier = modifier) {
+                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.about_action_more))
+                }
+            },
+            { modifier ->
+                OutlinedButton(
+                    onClick = {
+                        val intent = Intent(Intent.ACTION_SENDTO, "mailto:$SUPPORT_EMAIL".toUri())
+                            .putExtra(Intent.EXTRA_SUBJECT, emailSubject)
+                        try {
+                            context.startActivity(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(context, noEmailApp, Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    modifier = modifier
+                ) {
+                    Icon(Icons.Filled.Email, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.about_action_email))
+                }
             }
-            OutlinedButton(
-                onClick = {
-                    val intent = Intent(Intent.ACTION_SENDTO, "mailto:$SUPPORT_EMAIL".toUri())
-                        .putExtra(Intent.EXTRA_SUBJECT, emailSubject)
-                    try {
-                        context.startActivity(intent)
-                    } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(context, noEmailApp, Toast.LENGTH_LONG).show()
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            ) {
-                Icon(Icons.Filled.Email, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.about_action_email))
-            }
-        }
+        )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.about_contact_body),
@@ -135,11 +140,7 @@ private fun AboutHeader(versionName: String?) {
         )
         Spacer(modifier = Modifier.width(16.dp))
         Column {
-            Text(
-                text = stringResource(R.string.app_name),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
+            ScreenTitle(stringResource(R.string.app_name))
             Text(
                 text = stringResource(R.string.about_tagline),
                 style = MaterialTheme.typography.bodyMedium,
@@ -161,6 +162,7 @@ private fun AboutHeader(versionName: String?) {
 private fun FaqCard(faq: Faq) {
     var expanded by rememberSaveable(faq.question) { mutableStateOf(false) }
     val arrowRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "faqArrow")
+    val expandedState = stringResource(if (expanded) R.string.state_expanded else R.string.state_collapsed)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -170,7 +172,8 @@ private fun FaqCard(faq: Faq) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { expanded = !expanded }
+                .clickable(role = Role.Button) { expanded = !expanded }
+                .semantics { stateDescription = expandedState }
                 .padding(horizontal = 20.dp, vertical = 18.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -178,7 +181,7 @@ private fun FaqCard(faq: Faq) {
                     text = stringResource(faq.question),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f).heading()
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Icon(

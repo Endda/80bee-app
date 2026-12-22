@@ -32,23 +32,24 @@ fun UiAdjustmentsScreen(controller: DeviceTweaksController, onBack: () -> Unit) 
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = { controller.setAnimationScale(0.0f) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.ui_adj_anim_off))
+        ButtonRow(
+            { modifier ->
+                Button(
+                    onClick = { controller.setAnimationScale(0.0f) },
+                    modifier = modifier
+                ) {
+                    Text(stringResource(R.string.ui_adj_anim_off))
+                }
+            },
+            { modifier ->
+                Button(
+                    onClick = { controller.setAnimationScale(0.5f) },
+                    modifier = modifier
+                ) {
+                    Text(stringResource(R.string.ui_adj_anim_fast))
+                }
             }
-            Button(
-                onClick = { controller.setAnimationScale(0.5f) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.ui_adj_anim_fast))
-            }
-        }
+        )
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedButton(
             onClick = { controller.setAnimationScale(1.0f) },
@@ -83,30 +84,31 @@ fun UiAdjustmentsScreen(controller: DeviceTweaksController, onBack: () -> Unit) 
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = {
-                    if (parsedDpi != null && isDpiValid) {
-                        controller.setDisplayDensity(parsedDpi)
-                    }
-                },
-                modifier = Modifier.weight(1f),
-                enabled = isDpiValid
-            ) {
-                Text(stringResource(R.string.ui_adj_dpi_apply))
+        ButtonRow(
+            { modifier ->
+                Button(
+                    onClick = {
+                        if (parsedDpi != null && isDpiValid) {
+                            controller.setDisplayDensity(parsedDpi)
+                        }
+                    },
+                    modifier = modifier,
+                    enabled = isDpiValid
+                ) {
+                    Text(stringResource(R.string.ui_adj_dpi_apply))
+                }
+            },
+            { modifier ->
+                FilledTonalButton(
+                    onClick = {
+                        controller.resetDisplayDensity()
+                        customDpiText = ""
+                    },
+                    modifier = modifier
+                ) {
+                    Text(stringResource(R.string.ui_adj_dpi_reset))
+                }
             }
-            FilledTonalButton(
-                onClick = {
-                    controller.resetDisplayDensity()
-                    customDpiText = ""
-                },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.ui_adj_dpi_reset))
-            }
-        }
+        )
     }
 }

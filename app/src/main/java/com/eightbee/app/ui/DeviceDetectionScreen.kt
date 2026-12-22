@@ -8,7 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.R
 import com.eightbee.app.connection.ConnectionManager
@@ -37,10 +36,8 @@ fun DeviceDetectionScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Text(
+            ScreenTitle(
                 text = stringResource(R.string.device_connections_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(bottom = 32.dp)
             )
 
@@ -56,6 +53,7 @@ fun DeviceDetectionScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = stringResource(R.string.connection_shizuku_title),
+                        modifier = Modifier.heading(),
                         style = MaterialTheme.typography.titleLarge
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -63,7 +61,8 @@ fun DeviceDetectionScreen(
                         text = stringResource(
                             if (isShizukuAvailable) R.string.connection_shizuku_ready
                             else R.string.connection_shizuku_not_ready
-                        )
+                        ),
+                        modifier = Modifier.announceChanges()
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     if (!isShizukuAvailable) {
@@ -88,6 +87,7 @@ fun DeviceDetectionScreen(
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
                         text = stringResource(R.string.connection_otg_title),
+                        modifier = Modifier.heading(),
                         style = MaterialTheme.typography.titleLarge
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -95,7 +95,8 @@ fun DeviceDetectionScreen(
                         text = stringResource(
                             if (isOtgAvailable) R.string.connection_otg_ready
                             else R.string.connection_otg_waiting
-                        )
+                        ),
+                        modifier = Modifier.announceChanges()
                     )
                     if (isOtgAvailable) {
                         Spacer(modifier = Modifier.height(16.dp))

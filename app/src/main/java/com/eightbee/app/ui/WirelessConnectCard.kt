@@ -10,6 +10,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -100,7 +101,11 @@ fun WirelessConnectCard(controller: WirelessController, modifier: Modifier = Mod
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(text = stringResource(R.string.connection_wireless_title), style = MaterialTheme.typography.titleLarge)
+            Text(
+                text = stringResource(R.string.connection_wireless_title),
+                modifier = Modifier.heading(),
+                style = MaterialTheme.typography.titleLarge
+            )
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = stringResource(R.string.connection_wireless_desc))
             state.lastTarget?.let { target ->
@@ -115,7 +120,7 @@ fun WirelessConnectCard(controller: WirelessController, modifier: Modifier = Mod
                 errorRes?.let { WirelessError(it) }
             }
             Spacer(modifier = Modifier.height(16.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (state.lastTarget != null) {
                     Button(onClick = { runWithPermission(controller::reconnect) }, enabled = !state.isBusy) {
                         Text(stringResource(R.string.action_reconnect))
@@ -245,7 +250,10 @@ private fun PairDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.wireless_pair_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 Text(stringResource(R.string.wireless_pair_steps))
                 OutlinedTextField(
                     value = address,
@@ -297,7 +305,10 @@ private fun ConnectPortDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.wireless_port_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 errorRes?.let { WirelessError(it) }
                 Text(stringResource(R.string.wireless_port_body))
                 OutlinedTextField(
@@ -332,7 +343,7 @@ private fun WirelessProgress(state: WirelessUiState) {
         else -> return
     }
     Row(
-        modifier = Modifier.padding(top = 8.dp),
+        modifier = Modifier.padding(top = 8.dp).announceChanges(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -347,7 +358,7 @@ private fun WirelessError(@StringRes textRes: Int) {
         text = stringResource(textRes),
         color = MaterialTheme.colorScheme.error,
         style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.padding(top = 8.dp)
+        modifier = Modifier.padding(top = 8.dp).announceChanges()
     )
 }
 

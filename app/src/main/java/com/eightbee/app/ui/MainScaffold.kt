@@ -30,6 +30,7 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
     // Keeps each tab's search and scroll position while a tool or another tab is open.
     val tabStates = rememberSaveableStateHolder()
     val currentScreen by viewModel.currentScreen.collectAsState()
+    val isExecuting by viewModel.isExecuting.collectAsState()
     val activeConnection by viewModel.activeConnection.collectAsState()
     val onBack: () -> Unit = { viewModel.navigateBack() }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -52,16 +53,22 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
     Scaffold(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
-            if (currentScreen == Screen.Dashboard) {
-                NavigationBar {
-                    NavItem.entries.forEach { item ->
-                        val label = stringResource(item.titleRes)
-                        NavigationBarItem(
-                            icon = { Icon(item.icon, contentDescription = label) },
-                            label = { Text(label) },
-                            selected = selectedItem == item,
-                            onClick = { selectedItem = item }
-                        )
+            val onDashboard = currentScreen == Screen.Dashboard
+            Column {
+                WorkingIndicator(
+                    isWorking = isExecuting,
+                    modifier = if (onDashboard) Modifier else Modifier.navigationBarsPadding()
+                )
+                if (onDashboard) {
+                    NavigationBar {
+                        NavItem.entries.forEach { item ->
+                            NavigationBarItem(
+                                icon = { Icon(item.icon, contentDescription = null) },
+                                label = { Text(stringResource(item.titleRes)) },
+                                selected = selectedItem == item,
+                                onClick = { selectedItem = item }
+                            )
+                        }
                     }
                 }
             }

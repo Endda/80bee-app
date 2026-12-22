@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.BuildConfig
@@ -34,7 +33,6 @@ import com.eightbee.app.connection.ConnectionState
 
 @Composable
 fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
-    val isExecuting by viewModel.isExecuting.collectAsState()
     val connection = viewModel.activeConnection.collectAsState().value ?: return
     val connectionState by connection.connectionState.collectAsState()
     val settings by viewModel.deviceTweaksController.settings.collectAsState()
@@ -71,16 +69,13 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        Row(
+        // Wraps to a second line when large text doesn't fit on one.
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+            itemVerticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = stringResource(R.string.nav_home),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
+            ScreenTitle(stringResource(R.string.nav_home))
             Row {
                 IconButton(onClick = { viewModel.deviceTweaksController.refreshSettings() }) {
                     Icon(
@@ -94,11 +89,6 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
             }
         }
 
-        // Command output lives in the Activity tab; just signal activity here.
-        if (isExecuting) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
-        }
-
         Spacer(modifier = Modifier.height(8.dp))
         ToolSearchField(query = query, onQueryChange = { query = it })
         if (query.isNotBlank()) {
@@ -109,7 +99,7 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                 } else {
                     pluralStringResource(R.plurals.search_count, count, count)
                 },
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 8.dp).announceChanges(),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

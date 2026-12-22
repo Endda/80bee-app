@@ -42,47 +42,49 @@ fun DnsToggleScreen(controller: DeviceTweaksController, onBack: () -> Unit) {
         ToolSectionHeader(stringResource(R.string.dns_presets_header))
         Spacer(modifier = Modifier.height(8.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = { controller.setPrivateDnsOff() },
-                modifier = Modifier.weight(1f),
-                enabled = settings.privateDnsMode != "off"
-            ) {
-                Text(stringResource(R.string.dns_turn_off))
+        ButtonRow(
+            { modifier ->
+                Button(
+                    onClick = { controller.setPrivateDnsOff() },
+                    modifier = modifier,
+                    enabled = settings.privateDnsMode != "off"
+                ) {
+                    Text(stringResource(R.string.dns_turn_off))
+                }
+            },
+            { modifier ->
+                Button(
+                    onClick = { controller.setPrivateDnsAuto() },
+                    modifier = modifier,
+                    enabled = settings.privateDnsMode != "opportunistic"
+                ) {
+                    Text(stringResource(R.string.dns_auto_mode))
+                }
             }
-            Button(
-                onClick = { controller.setPrivateDnsAuto() },
-                modifier = Modifier.weight(1f),
-                enabled = settings.privateDnsMode != "opportunistic"
-            ) {
-                Text(stringResource(R.string.dns_auto_mode))
-            }
-        }
+        )
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FilledTonalButton(
-                onClick = { controller.setPrivateDnsHostname("dns.adguard.com") },
-                modifier = Modifier.weight(1f),
-                enabled = settings.privateDnsHostname != "dns.adguard.com" || settings.privateDnsMode != "hostname"
-            ) {
-                Text(stringResource(R.string.dns_adguard))
+        ButtonRow(
+            { modifier ->
+                FilledTonalButton(
+                    onClick = { controller.setPrivateDnsHostname("dns.adguard.com") },
+                    modifier = modifier,
+                    enabled = settings.privateDnsHostname != "dns.adguard.com" || settings.privateDnsMode != "hostname"
+                ) {
+                    Text(stringResource(R.string.dns_adguard))
+                }
+            },
+            { modifier ->
+                FilledTonalButton(
+                    onClick = { controller.setPrivateDnsHostname("1dot1dot1dot1.cloudflare-dns.com") },
+                    modifier = modifier,
+                    enabled = settings.privateDnsHostname != "1dot1dot1dot1.cloudflare-dns.com" || settings.privateDnsMode != "hostname"
+                ) {
+                    Text(stringResource(R.string.dns_cloudflare))
+                }
             }
-            FilledTonalButton(
-                onClick = { controller.setPrivateDnsHostname("1dot1dot1dot1.cloudflare-dns.com") },
-                modifier = Modifier.weight(1f),
-                enabled = settings.privateDnsHostname != "1dot1dot1dot1.cloudflare-dns.com" || settings.privateDnsMode != "hostname"
-            ) {
-                Text(stringResource(R.string.dns_cloudflare))
-            }
-        }
+        )
 
         Spacer(modifier = Modifier.height(24.dp))
         HorizontalDivider()
