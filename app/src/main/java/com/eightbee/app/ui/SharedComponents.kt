@@ -135,6 +135,7 @@ class ToolAction(
     @param:StringRes val descriptionRes: Int,
     @param:StringRes val buttonRes: Int,
     val emphasis: ActionEmphasis = ActionEmphasis.Primary,
+    val enabled: Boolean = true,
     val onClick: () -> Unit
 )
 
@@ -163,8 +164,8 @@ fun ToolActionList(
             val buttonModifier = Modifier.fillMaxWidth()
             val label: @Composable RowScope.() -> Unit = { Text(stringResource(action.buttonRes)) }
             when (action.emphasis) {
-                ActionEmphasis.Primary -> Button(onClick = action.onClick, modifier = buttonModifier, content = label)
-                ActionEmphasis.Tonal -> FilledTonalButton(onClick = action.onClick, modifier = buttonModifier, content = label)
+                ActionEmphasis.Primary -> Button(action.onClick, buttonModifier, action.enabled, content = label)
+                ActionEmphasis.Tonal -> FilledTonalButton(action.onClick, buttonModifier, action.enabled, content = label)
             }
         }
     }

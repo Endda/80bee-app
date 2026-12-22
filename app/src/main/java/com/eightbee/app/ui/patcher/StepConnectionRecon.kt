@@ -27,7 +27,11 @@ import com.eightbee.app.ui.theme.StatusError
 import com.eightbee.app.ui.theme.SuccessGreen
 
 @Composable
-internal fun StepConnectionRecon(controller: MagiskPatcherController, state: PixelMagiskPatcherState) {
+internal fun StepConnectionRecon(
+    controller: MagiskPatcherController,
+    state: PixelMagiskPatcherState,
+    supportsFastboot: Boolean
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -88,6 +92,10 @@ internal fun StepConnectionRecon(controller: MagiskPatcherController, state: Pix
             )
         }
 
+        if (!supportsFastboot) {
+            AlertBanner(message = stringResource(R.string.reason_needs_usb), tone = AlertTone.Info)
+        }
+
         Icon(
             imageVector = Icons.Filled.Share,
             contentDescription = null,
@@ -98,7 +106,7 @@ internal fun StepConnectionRecon(controller: MagiskPatcherController, state: Pix
         val isReconning = reconPhase is ReconPhase.InProgress
         Button(
             onClick = { controller.startRecon() },
-            enabled = !isReconning,
+            enabled = supportsFastboot && !isReconning,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)

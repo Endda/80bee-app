@@ -2,6 +2,18 @@
 
 All notable changes to **80bee** are documented in this file.
 
+## [Unreleased]
+
+### Features
+- Home now lists every tool in groups (Check & fix, Apps, Look, sound & accessibility, Privacy & network, and Boot & flash), and the Advanced tab is gone. The groups and names match 80bee.com.
+- You can search for a tool with everyday words, such as "block ads" or "phone is slow".
+- Tools that can't work on the connected phone now stay on the list and say why, instead of disappearing.
+- Debloater and Sideload each have their own card.
+- The Log tab is now called **Activity**.
+
+### Fixes
+- Plugging in a phone over OTG now loads its current settings as soon as it's connected.
+
 ## [1.6.1] - 2026-12-21 (`versionCode 119`)
 
 ### Fixes

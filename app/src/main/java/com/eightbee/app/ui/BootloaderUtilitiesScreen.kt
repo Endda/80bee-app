@@ -28,7 +28,8 @@ fun BootloaderUtilitiesScreen(
 ) {
     val connectionState = activeConnection?.connectionState?.collectAsState()?.value
         ?: ConnectionState.Disconnected
-    val isFastbootConnected = activeConnection?.supportsFastboot == true &&
+    val supportsFastboot = activeConnection?.supportsFastboot == true
+    val isFastbootConnected = supportsFastboot &&
         connectionState == ConnectionState.FastbootConnected
     val utilityLogs by wizardController.utilityLogs.collectAsState()
     val isRunningUtility by wizardController.isRunningUtility.collectAsState()
@@ -39,7 +40,7 @@ fun BootloaderUtilitiesScreen(
     }
 
     ToolScreenScaffold(
-        title = stringResource(R.string.bootloader_title),
+        title = stringResource(R.string.tool_bootloader_name),
         onBack = onBack
     ) {
         ToolIntroCard(
@@ -48,6 +49,11 @@ fun BootloaderUtilitiesScreen(
         )
 
         Spacer(modifier = Modifier.height(24.dp))
+
+        if (!supportsFastboot) {
+            AlertBanner(message = stringResource(R.string.reason_needs_usb), tone = AlertTone.Info)
+            Spacer(modifier = Modifier.height(24.dp))
+        }
 
         ToolSectionHeader(stringResource(R.string.bootloader_controls_header))
         Spacer(modifier = Modifier.height(12.dp))
@@ -58,6 +64,7 @@ fun BootloaderUtilitiesScreen(
                     R.string.bootloader_unlock_title,
                     R.string.bootloader_unlock_desc,
                     R.string.bootloader_unlock_button,
+                    enabled = supportsFastboot,
                     onClick = { wizardController.start(true) }
                 ),
                 ToolAction(
@@ -65,6 +72,7 @@ fun BootloaderUtilitiesScreen(
                     R.string.bootloader_relock_desc,
                     R.string.bootloader_lock_button,
                     ActionEmphasis.Tonal,
+                    enabled = supportsFastboot,
                     onClick = { wizardController.start(false) }
                 )
             )

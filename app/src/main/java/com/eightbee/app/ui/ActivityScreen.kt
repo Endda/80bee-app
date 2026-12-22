@@ -15,7 +15,7 @@ import com.eightbee.app.MainViewModel
 import com.eightbee.app.R
 
 @Composable
-fun LogTab(viewModel: MainViewModel) {
+fun ActivityTab(viewModel: MainViewModel) {
     val outputText by viewModel.output.collectAsState()
     val isExecuting by viewModel.isExecuting.collectAsState()
     val scrollState = rememberScrollState()
@@ -31,7 +31,7 @@ fun LogTab(viewModel: MainViewModel) {
             .padding(16.dp)
     ) {
         Text(
-            text = stringResource(R.string.log_title),
+            text = stringResource(R.string.nav_activity),
             style = MaterialTheme.typography.headlineMedium,
             fontWeight = FontWeight.Bold
         )

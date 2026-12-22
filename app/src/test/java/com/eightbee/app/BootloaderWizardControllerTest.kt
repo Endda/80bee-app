@@ -50,6 +50,24 @@ class BootloaderWizardControllerTest {
     }
 
     @Test
+    fun bootloaderWizardController_neverRebootsAPhoneItCannotReachOverFastboot() = runBlocking {
+        val local = FakeConnectionManager(supportsFastboot = false)
+        var connection = local
+        val controller = BootloaderWizardController(this, connectionProvider = { connection }, onOutput = {})
+
+        controller.start(isUnlock = true)
+        assertTrue(controller.state.value is BootloaderWizardState.Idle)
+
+        // The connection changes while the warnings are showing
+        connection = FakeConnectionManager()
+        controller.start(isUnlock = true)
+        connection = local
+        controller.proceedFromWarnings()
+        yield()
+        assertEquals(emptyList<String>(), local.executedShellCommands)
+    }
+
+    @Test
     fun fastbootCommandPolicy_allowsCuratedAndBlocksDestructiveCommands() {
         assertTrue(FastbootCommandPolicy.isAllowedUtilityCommand("getvar all"))
         assertTrue(FastbootCommandPolicy.isAllowedUtilityCommand("getvar current-slot"))

@@ -19,12 +19,12 @@ internal class FakeConnectionManager(
     var shellResponder: (String) -> String = { "" },
     var shellWithInputResponder: (String, ByteArray) -> String = { _, _ -> "" },
     var available: Boolean = true,
-    initialConnectionState: ConnectionState = ConnectionState.AdbConnected
+    initialConnectionState: ConnectionState = ConnectionState.AdbConnected,
+    override val supportsFastboot: Boolean = true
 ) : ConnectionManager {
     override val isAvailableFlow: StateFlow<Boolean> = MutableStateFlow(true)
     override val connectionState: StateFlow<ConnectionState> = MutableStateFlow(initialConnectionState)
     override val isLocal: Boolean = false
-    override val supportsFastboot: Boolean = true
     val executedShellCommands = mutableListOf<String>()
     val executedShellInputCommands = mutableListOf<Pair<String, ByteArray>>()
     val executedFastbootCommands = mutableListOf<String>()

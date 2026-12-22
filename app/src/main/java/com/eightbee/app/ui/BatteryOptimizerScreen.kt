@@ -95,7 +95,7 @@ fun BatteryOptimizerScreen(
     }
 
     ToolScreenScaffold(
-        title = stringResource(R.string.battery_opt_title),
+        title = stringResource(R.string.tool_battery_optimizer_name),
         onBack = onBack
     ) {
         ToolIntroCard(

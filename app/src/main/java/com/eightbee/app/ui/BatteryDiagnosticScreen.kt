@@ -55,7 +55,7 @@ fun BatteryDiagnosticScreen(
     }
 
     ToolScreenScaffold(
-        title = stringResource(R.string.battery_diag_title),
+        title = stringResource(R.string.tool_battery_diagnostic_name),
         onBack = onBack
     ) {
         Column(

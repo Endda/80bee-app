@@ -11,7 +11,7 @@ import com.eightbee.app.features.DeviceTweaksController
 @Composable
 fun AudioModsScreen(controller: DeviceTweaksController, onBack: () -> Unit) {
     ToolScreenScaffold(
-        title = stringResource(R.string.audio_title),
+        title = stringResource(R.string.tool_audio_mods_name),
         onBack = onBack
     ) {
         ToolIntroCard(

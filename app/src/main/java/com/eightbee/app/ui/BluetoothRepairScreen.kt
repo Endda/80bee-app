@@ -16,7 +16,7 @@ fun BluetoothRepairScreen(controller: DeviceTweaksController, onBack: () -> Unit
     var expanded by remember { mutableStateOf(false) }
 
     ToolScreenScaffold(
-        title = stringResource(R.string.bt_title),
+        title = stringResource(R.string.tool_bluetooth_repair_name),
         onBack = onBack
     ) {
         ToolIntroCard(

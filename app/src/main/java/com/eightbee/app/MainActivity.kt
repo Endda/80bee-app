@@ -81,6 +81,7 @@ class MainActivity : ComponentActivity() {
                         if (patcherState.isActive) {
                             PixelMagiskPatcherScreen(
                                 controller = viewModel.magiskPatcherController,
+                                supportsFastboot = activeConnection?.supportsFastboot == true,
                                 onDismiss = {
                                     viewModel.magiskPatcherController.clearPatcherState()
                                 }
@@ -138,10 +139,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun activateOtgDevice(device: UsbDevice) {
-        val attached = viewModel.otgManager.setDevice(device)
-        if (attached && viewModel.activeConnection.value === viewModel.otgManager) {
-            viewModel.deviceTweaksController.refreshSettings()
-        }
+        viewModel.otgManager.setDevice(device)
         if (viewModel.activeConnection.value !== viewModel.otgManager &&
             (viewModel.bootloaderWizardController.state.value !is BootloaderWizardState.Idle ||
                 viewModel.magiskPatcherController.state.value.isActive)

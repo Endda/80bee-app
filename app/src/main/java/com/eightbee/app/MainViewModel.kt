@@ -104,8 +104,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         shizukuManager.startListening()
         viewModelScope.launch {
             activeConnection.collectLatest { conn ->
+                deviceTweaksController.forgetDevice()
                 conn?.connectionState?.collect { state ->
                     magiskPatcherController.onConnectionStateChanged(state)
+                    deviceTweaksController.onConnectionStateChanged(state)
                     // A dropped wireless link can't come back by itself (unlike OTG), so leave the dashboard.
                     if (conn === wirelessManager && state == ConnectionState.Disconnected) {
                         setActiveConnection(null)
@@ -155,9 +157,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         _activeConnection.value = connection
         backgroundOperations.connectionManager = connection
-        if (connection != null) {
-            deviceTweaksController.refreshSettings()
-        } else {
+        if (connection == null) {
             resetNavigation()
         }
     }

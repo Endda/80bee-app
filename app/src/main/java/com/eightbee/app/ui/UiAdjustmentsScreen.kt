@@ -15,7 +15,7 @@ fun UiAdjustmentsScreen(controller: DeviceTweaksController, onBack: () -> Unit) 
     var customDpiText by remember { mutableStateOf("") }
 
     ToolScreenScaffold(
-        title = stringResource(R.string.ui_adj_title),
+        title = stringResource(R.string.tool_ui_adjustments_name),
         onBack = onBack
     ) {
         ToolIntroCard(

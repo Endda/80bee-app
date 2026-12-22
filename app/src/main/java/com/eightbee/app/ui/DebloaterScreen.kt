@@ -117,7 +117,7 @@ fun DebloaterScreen(
     var allChecked by remember(selectedTab, visibleItems) { mutableStateOf(false) }
 
     ToolScreenScaffold(
-        title = stringResource(R.string.debloater_title),
+        title = stringResource(R.string.tool_debloater_name),
         onBack = onBack,
         scrollable = false
     ) {

@@ -12,7 +12,7 @@ import com.eightbee.app.features.DeviceTweaksController
 @Composable
 fun BootManagerScreen(controller: DeviceTweaksController, onBack: () -> Unit) {
     ToolScreenScaffold(
-        title = stringResource(R.string.boot_title),
+        title = stringResource(R.string.tool_boot_manager_name),
         onBack = onBack
     ) {
         ToolIntroCard(

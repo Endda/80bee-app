@@ -14,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class DeviceSettings(
@@ -22,7 +23,10 @@ data class DeviceSettings(
     val windowAnimationScale: String = "1.0",
     val transitionAnimationScale: String = "1.0",
     val animatorDurationScale: String = "1.0",
-    val adaptiveBatteryEnabled: Boolean = true
+    val adaptiveBatteryEnabled: Boolean = true,
+    val brand: String = "",
+    /** API level, or 0 when unknown. */
+    val sdk: Int = 0
 )
 
 enum class BootMode(val shellCommand: String, val label: String) {
@@ -42,6 +46,21 @@ class DeviceTweaksController(
     private val _settings = MutableStateFlow(DeviceSettings())
     val settings: StateFlow<DeviceSettings> = _settings.asStateFlow()
     private var refreshSettingsJob: Job? = null
+
+    /** Reads the phone's settings once it's ready, and forgets which phone it was when it goes away. */
+    fun onConnectionStateChanged(state: ConnectionState) {
+        when (state) {
+            ConnectionState.AdbConnected, ConnectionState.LocalConnected -> refreshSettings()
+            ConnectionState.Disconnected -> forgetDevice()
+            else -> {}
+        }
+    }
+
+    /** Clears the brand and Android version, so the next phone isn't mistaken for this one. */
+    fun forgetDevice() {
+        refreshSettingsJob?.cancel()
+        _settings.update { it.copy(brand = "", sdk = 0) }
+    }
 
     fun refreshSettings() {
         val connection = connectionProvider() ?: return
@@ -71,7 +90,9 @@ class DeviceTweaksController(
             windowAnimationScale = values["win_scale"].orEmpty(),
             transitionAnimationScale = values["trans_scale"].orEmpty(),
             animatorDurationScale = values["anim_scale"].orEmpty(),
-            adaptiveBatteryEnabled = values["adaptive_battery"] == "1"
+            adaptiveBatteryEnabled = values["adaptive_battery"] == "1",
+            brand = values["brand"].orEmpty(),
+            sdk = values["sdk"]?.toIntOrNull() ?: 0
         )
     }
 
@@ -374,7 +395,9 @@ class DeviceTweaksController(
             "win_scale" to "settings get global window_animation_scale",
             "trans_scale" to "settings get global transition_animation_scale",
             "anim_scale" to "settings get global animator_duration_scale",
-            "adaptive_battery" to "settings get global adaptive_battery_management_enabled"
+            "adaptive_battery" to "settings get global adaptive_battery_management_enabled",
+            "brand" to "getprop ro.product.manufacturer",
+            "sdk" to "getprop ro.build.version.sdk"
         )
 
         // Dot-separated labels of letters, digits and hyphens, e.g. dns.quad9.net.

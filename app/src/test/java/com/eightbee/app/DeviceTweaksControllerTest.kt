@@ -1,11 +1,14 @@
 package com.eightbee.app
 
 import android.app.Application
+import com.eightbee.app.connection.ConnectionState
 import com.eightbee.app.features.BluetoothOem
 import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.DeviceTweaksController
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -214,6 +217,23 @@ class DeviceTweaksControllerTest {
                 "> Bypass applied successfully! Rebooting the device is highly recommended.",
             sdk33.transcript
         )
+    }
+
+    @Test
+    fun brandAndVersionAreReadWhenThePhoneIsReadyAndForgottenWhenItLeaves() = runBlocking {
+        val conn = FakeConnectionManager(shellResponder = { "__K_brand__=samsung\n__K_sdk__=26\n__K_dns_mode__=off\n" })
+        lateinit var controller: DeviceTweaksController
+        coroutineScope { // returns once the refresh it starts is done
+            controller = DeviceTweaksController(Application(), this, { conn }, eagerRunner(this, conn))
+            controller.onConnectionStateChanged(ConnectionState.Connecting)
+            assertEquals(emptyList<String>(), conn.executedShellCommands)
+            controller.onConnectionStateChanged(ConnectionState.AdbConnected)
+        }
+        assertEquals("samsung" to 26, controller.settings.value.run { brand to sdk })
+
+        controller.onConnectionStateChanged(ConnectionState.Disconnected)
+        assertEquals("" to 0, controller.settings.value.run { brand to sdk })
+        assertEquals("off", controller.settings.value.privateDnsMode)
     }
 
     @Test

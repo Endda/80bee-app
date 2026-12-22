@@ -30,7 +30,9 @@ class BootloaderWizardController(
     private var activeJob: Job? = null
     private var utilityJob: Job? = null
 
+    /** Does nothing without USB: the wizard would restart the phone into Fastboot and then have no way to reach it. */
     fun start(isUnlock: Boolean) {
+        if (connectionProvider()?.supportsFastboot != true) return
         activeJob?.cancel()
         activeJob = null
         _state.value = BootloaderWizardState.ConfirmingWarnings(isUnlock)
@@ -51,7 +53,7 @@ class BootloaderWizardController(
         activeJob = scope.launch {
             onOutput("Sending reboot to bootloader command...")
             val connection = connectionProvider()
-            if (connection != null && connection.isAvailable()) {
+            if (connection != null && connection.supportsFastboot && connection.isAvailable()) {
                 try {
                     val result = connection.runShellCommand("reboot bootloader")
                     onOutput("Reboot command output: $result")

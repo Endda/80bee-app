@@ -11,7 +11,7 @@ import com.eightbee.app.features.DeviceTweaksController
 @Composable
 fun HaInstallerScreen(controller: DeviceTweaksController, onBack: () -> Unit) {
     ToolScreenScaffold(
-        title = stringResource(R.string.ha_title),
+        title = stringResource(R.string.tool_home_assistant_name),
         onBack = onBack
     ) {
         ToolIntroCard(

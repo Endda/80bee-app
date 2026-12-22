@@ -25,23 +25,8 @@
 
     <!-- Navigation & Main Scaffold -->
     <string name="nav_home">Home</string>
-    <string name="nav_advanced">Advanced</string>
-    <string name="nav_log">Log</string>
-    <string name="log_title">Command Log</string>
+    <string name="nav_activity">Activity</string>
     <string name="nav_about">About</string>
-    <string name="advanced_features_title">Advanced Features</string>
-    <string name="card_app_management_title">App Management</string>
-    <string name="card_app_management_desc">Sideload APK installation files or use the advanced package debloater system.</string>
-    <string name="action_debloater">Debloater</string>
-    <string name="action_sideload_apk">Sideload APK</string>
-    <string name="card_battery_optimizer_title">Battery Optimizer</string>
-    <string name="card_battery_optimizer_desc">Access Doze standby configurations, Samsung-specific hardware overrides, and the AOT app compiler.</string>
-    <string name="card_battery_diagnostics_title">Battery Diagnostics</string>
-    <string name="card_battery_diagnostics_desc">Track battery metrics dynamically, log dumpsys parameters, and simulate charging disconnects.</string>
-    <string name="card_ha_installer_title">Home Assistant Installer</string>
-    <string name="card_ha_installer_desc">Setup a background Home Assistant server on Android. Runs Termux scripting environments.</string>
-    <string name="card_bootloader_utilities_title">Bootloader Utilities</string>
-    <string name="card_bootloader_utilities_desc">Unlock or lock the hardware bootloader parameters. Triggers hard data wipes.</string>
     <string name="about_version_format">Version %1$s</string>
     <string name="about_tagline">Root-free ADB &amp; Fastboot Toolkit</string>
     <string name="about_contact_title">Contact &amp; Support</string>
@@ -60,8 +45,8 @@
     <string name="about_faq_a4">Enable USB Debugging on the target device (Settings &gt; Developer Options), use a cable or adapter that supports data, and accept both the USB permission prompt on this phone and the \"Allow USB debugging\" prompt on the target.</string>
     <string name="about_faq_q5">Can I undo debloater changes?</string>
     <string name="about_faq_a5">Yes. Create a backup snapshot before removing apps, then use the Debloater\'s Restore tab to re-enable or reinstall packages. Most system apps can be restored because they are only removed for the current user.</string>
-    <string name="about_faq_q6">Why are some tools greyed out?</string>
-    <string name="about_faq_a6">Tools such as the Magisk Patcher and Bootloader Utilities talk to the bootloader over Fastboot, which is only available in OTG mode with the target device connected by USB.</string>
+    <string name="about_faq_q6">Why does a tool say it won\'t work on my phone?</string>
+    <string name="about_faq_a6">Each tool lists what it needs. The Magisk Patcher and Bootloader tools use Fastboot, so they only work in OTG mode with the other phone connected by USB. Some tools also need a certain brand or a newer version of Android. You can still open them to look around.</string>
     <string name="about_faq_q7">Does 80bee collect my data?</string>
     <string name="about_faq_a7">No. 80bee has network access only so it can talk to another phone on your Wi-Fi over Wireless debugging. It doesn\'t contact any server, and nothing you do in the app leaves your devices. Links such as firmware downloads open in your browser.</string>
     <string name="about_faq_q8">What open-source code does 80bee use?</string>
@@ -73,7 +58,7 @@
     <string name="connection_shizuku_ready">Connected &amp; Authorized</string>
     <string name="connection_shizuku_not_ready">Not Authorized or Not Running</string>
     <string name="action_request_permission">Request Permission</string>
-    <string name="action_open_dashboard">Open Dashboard</string>
+    <string name="action_open_dashboard">Open Tools</string>
     <string name="connection_otg_title">OTG (USB Host)</string>
     <string name="connection_otg_ready">Device Connected</string>
     <string name="connection_otg_waiting">Waiting for USB Device…</string>
@@ -109,25 +94,68 @@
     <string name="wireless_error_connect_failed">Couldn\'t reach the other phone. Check that both phones are on the same Wi-Fi and Wireless debugging is on. (It turns itself off when that phone changes Wi-Fi networks.)</string>
     <string name="wireless_error_permission">80bee needs the local network permission to reach a phone on your Wi-Fi. You can turn it on in Settings -> Apps -> 80bee -> Permissions.</string>
 
-    <!-- Dashboard -->
-    <string name="dashboard_title">Dashboard</string>
+    <!-- Home -->
     <string name="cd_refresh_status">Refresh Status</string>
     <string name="action_disconnect">Disconnect</string>
-    <string name="card_magisk_patcher_title">Pixel Magisk Patcher</string>
-    <string name="card_magisk_patcher_desc">Guided, client-side rooting orchestrator. Decompress, patch boot partition kernels, and flash over USB Fastboot.</string>
-    <string name="card_boot_manager_title">Boot Manager</string>
-    <string name="card_boot_manager_desc">Quick access reboot options including Recovery, Bootloader (Fastboot), and Fastbootd modes.</string>
-    <string name="card_ui_adjustments_title">UI Adjustments</string>
-    <string name="card_ui_adjustments_desc">Optimize window rendering latency, transitions duration scales, and global DPI densities.</string>
-    <string name="card_dns_manager_title">DNS Manager</string>
-    <string name="card_dns_manager_desc">Enforce network-level tracker protection, Cloudflare encryption, and ad-blocking preset resolvers.</string>
-    <string name="card_audio_mods_title">Audio Modifications</string>
-    <string name="card_audio_mods_desc">Override safe volume constraints and Calculated Sound Dose volume attenuation indices.</string>
-    <string name="card_bluetooth_repair_title">Bluetooth Repair</string>
-    <string name="card_bluetooth_repair_desc">Reset pairing channels, clear cache corruption registers, and apply OEM fixes.</string>
+
+    <!-- Tools: see ToolCatalog.kt. "words" are only used by search. -->
+    <string name="group_check">Check &amp; fix</string>
+    <string name="group_apps">Apps</string>
+    <string name="group_look">Look, sound &amp; accessibility</string>
+    <string name="group_network">Privacy &amp; network</string>
+    <string name="group_boot">Boot &amp; flash</string>
+    <string name="group_boot_warning">Risky: some of these can erase your phone or stop it from starting.</string>
+    <string name="tool_battery_diagnostic_name">Battery Diagnostic</string>
+    <string name="tool_battery_diagnostic_desc">Check your battery\'s health, temperature, and voltage.</string>
+    <string name="tool_battery_diagnostic_words">drain draining dies fast power usage health capacity wakelock</string>
+    <string name="tool_bluetooth_repair_name">Bluetooth Repair</string>
+    <string name="tool_bluetooth_repair_desc">Fix pairing problems and reset Bluetooth, with extra cleanup for some brands.</string>
+    <string name="tool_bluetooth_repair_words">headphones earbuds car watch pair connect disconnecting wireless</string>
+    <string name="tool_debloater_name">Debloater</string>
+    <string name="tool_debloater_desc">Uninstall or disable bloatware and system apps, and restore them later.</string>
+    <string name="tool_debloater_words">remove delete preinstalled junk carrier ads clean</string>
+    <string name="tool_sideload_name">Sideload</string>
+    <string name="tool_sideload_desc">Install apps from APK, APKS, and XAPK files.</string>
+    <string name="tool_sideload_words">install apk file app blocked bypass xapk obb</string>
+    <string name="tool_battery_optimizer_name">Battery Optimizer</string>
+    <string name="tool_battery_optimizer_desc">Turn on deep sleep (Doze) and other settings that save power.</string>
+    <string name="tool_battery_optimizer_words">save longer life drain power standby hibernate</string>
+    <string name="tool_home_assistant_name">Home Assistant</string>
+    <string name="tool_home_assistant_desc">Turn the phone into a Home Assistant server using Termux.</string>
+    <string name="tool_home_assistant_words">smart automation old termux</string>
+    <string name="tool_ui_adjustments_name">UI Adjustments</string>
+    <string name="tool_ui_adjustments_desc">Speed up animations and change how big everything looks on screen.</string>
+    <string name="tool_ui_adjustments_words">slow faster lag screen size text bigger smaller zoom resolution touch</string>
+    <string name="tool_audio_mods_name">Audio Mods</string>
+    <string name="tool_audio_mods_desc">Turn off Android\'s volume limits and loud volume warnings.</string>
+    <string name="tool_audio_mods_words">sound loud louder quiet headphones warning</string>
+    <string name="tool_private_dns_name">Private DNS</string>
+    <string name="tool_private_dns_desc">Encrypt DNS lookups and block ads and trackers without installing an app.</string>
+    <string name="tool_private_dns_words">adblock adblocker blocker internet web malware security</string>
+    <string name="tool_boot_manager_name">Boot Manager</string>
+    <string name="tool_boot_manager_desc">Restart into Recovery, the bootloader (Fastboot), or Fastbootd.</string>
+    <string name="tool_boot_manager_words">restart reset oem stuck</string>
+    <string name="tool_bootloader_name">Bootloader</string>
+    <string name="tool_bootloader_desc">Unlock or relock the bootloader. Both erase the phone.</string>
+    <string name="tool_bootloader_words">oem unlocking custom rom fastboot slot</string>
+    <string name="tool_magisk_patcher_name">Magisk Patcher</string>
+    <string name="tool_magisk_patcher_desc">Root a Pixel by patching its boot image with Magisk and flashing it over USB.</string>
+    <string name="tool_magisk_patcher_words">rooting superuser su flash google</string>
+    <string name="badge_beta">Beta</string>
+    <string name="badge_untested">Untested</string>
+    <string name="reason_needs_usb">Only works in OTG mode, with the phone connected by USB.</string>
+    <string name="reason_in_fastboot">Your phone is in Fastboot mode. Restart it to Android to use this.</string>
+    <string name="reason_brand">Only works on %1$s phones. Yours is %2$s.</string>
+    <string name="reason_android">Needs Android %1$s or newer.</string>
+    <string name="search_label">Search tools</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_none">No tools match. Try a different word.</string>
+    <plurals name="search_count">
+        <item quantity="one">%1$d tool found</item>
+        <item quantity="other">%1$d tools found</item>
+    </plurals>
 
     <!-- Audio Modifications -->
-    <string name="audio_title">Audio Modifications</string>
     <string name="audio_csd_title">Calculated Sound Dose (CSD) Bypass</string>
     <string name="audio_csd_desc">Android 14+ introduces strict Calculated Sound Dose monitoring which aggressively dampens headphone and Bluetooth playback volumes once rolling safety limits are exceeded. Bypassing this stops the system warnings and automatic volume throttling.</string>
     <string name="audio_actions_header">Audio Control Actions</string>
@@ -139,7 +167,6 @@
     <string name="audio_restore_button">Restore Stock Safety Limits</string>
 
     <!-- Battery Diagnostics -->
-    <string name="battery_diag_title">Battery Diagnostics</string>
     <string name="battery_diag_card_title">Battery Health &amp; Charging Simulation</string>
     <string name="battery_diag_card_desc">Verifying battery levels, hardware temperature sensors, and charging states helps isolate app-drain behaviors. Simulating unplugged mode allows developers to capture battery stats during testing even while physically plugged into USB debugging.</string>
     <string name="battery_diag_monitoring_active">Monitoring Active</string>
@@ -166,7 +193,6 @@
     <string name="battery_diag_voltage_format">%1$s V</string>
 
     <!-- Battery Optimizer -->
-    <string name="battery_opt_title">Battery Optimizer</string>
     <string name="battery_opt_card_title">Advanced Battery Optimization</string>
     <string name="battery_opt_card_desc">Configuring system Doze parameters, restricting background telemetry, and disabling high resource display parameters can double standby battery life.</string>
     <string name="battery_opt_standby_header">Standard Standby Controls</string>
@@ -202,7 +228,6 @@
     <string name="battery_opt_cancel_compile">Cancel Optimizer</string>
 
     <!-- Bluetooth Repair -->
-    <string name="bt_title">Bluetooth Repair</string>
     <string name="bt_card_title">Bluetooth Stack Diagnostics</string>
     <string name="bt_card_desc">Corrupted pairing caches, background service timeouts, or OEM-specific optimization policies frequently cause adapter lockups, pairing failures, and audio stutters. Standard Repair restarts Bluetooth services without wiping pairings; Advanced Repair clears Bluetooth app data and cycles radios.</string>
     <string name="bt_oem_header">Select Device OEM Profile</string>
@@ -222,7 +247,6 @@
     <string name="bt_oneplus_button">Exempt OnePlus Bluetooth from Doze &amp; Background Limits</string>
 
     <!-- Boot Manager -->
-    <string name="boot_title">Boot Manager</string>
     <string name="boot_card_title">About Boot Modes</string>
     <string name="boot_card_desc">Android devices feature distinct boot partitions for recovery, flashing, and system operation. Changing boot states requires ADB shell reboot privileges.</string>
     <string name="boot_actions_header">Power Actions</string>
@@ -240,7 +264,6 @@
     <string name="boot_fastbootd_button">Reboot Fastbootd</string>
 
     <!-- Bootloader Utilities & Wizard -->
-    <string name="bootloader_title">Bootloader Utilities</string>
     <string name="bootloader_card_title">Hardware Security Flashing</string>
     <string name="bootloader_card_desc">Unlocking the bootloader allows booting custom kernels, recovery partitions (TWRP), and custom ROMs (LineageOS). Warning: Unlocking/Relocking the bootloader triggers a hardware factory reset and wipes all user data on the device.</string>
     <string name="bootloader_controls_header">Bootloader Controls</string>
@@ -343,7 +366,6 @@
     <string name="wizard_close_button">Close Wizard</string>
 
     <!-- Debloater -->
-    <string name="debloater_title">Debloater &amp; App Manager</string>
     <string name="debloater_card_title">System Package Manager</string>
     <string name="debloater_card_desc">Uninstall or disable carrier junk, OEM diagnostic overlays, and background tracking services to free up RAM and reduce background power draw. Ensure backup snapshots are created before uninstalling critical packages.</string>
     <string name="debloater_tab_bloat">Bloat</string>
@@ -409,7 +431,6 @@
     <string name="debloater_all_hidden_by_filter">All matching packages are disabled and currently hidden.</string>
 
     <!-- Private DNS Manager -->
-    <string name="dns_title">Private DNS Manager</string>
     <string name="dns_card_title">Secure DNS (Private DNS)</string>
     <string name="dns_card_desc">Encrypted DNS requests prevent your ISP and third parties from tracking what websites you visit. Toggling secure resolvers block ads, phishing trackers, and improve networking speeds.</string>
     <string name="dns_current_mode_header">Current DNS Mode</string>
@@ -428,7 +449,6 @@
     <string name="dns_apply_custom">Apply Custom Hostname</string>
 
     <!-- Home Assistant Setup -->
-    <string name="ha_title">Home Assistant Setup</string>
     <string name="ha_card_title">Home Assistant Core on Android</string>
     <string name="ha_card_desc">Turn your phone into a dedicated smart home server. This wizard prepares Android systems, disables battery hibernation policies, sets permissions for Termux, and injects python setup commands directly into Termux terminals.</string>
     <string name="ha_wizard_header">Installation Wizard</string>
@@ -440,7 +460,6 @@
     <string name="ha_step2_button">Deploy Home Assistant</string>
 
     <!-- Pixel Magisk Patcher -->
-    <string name="patcher_title">Pixel Magisk Patcher</string>
     <string name="patcher_step1_title">Connection &amp; Recon</string>
     <string name="patcher_step2_title">Firmware Handoff</string>
     <string name="patcher_step3_title">Magisk Preparation</string>
@@ -579,7 +598,6 @@
     <string name="sideload_step_commit_install">Finalize Installation</string>
 
     <!-- UI Adjustments -->
-    <string name="ui_adj_title">UI Adjustments</string>
     <string name="ui_adj_card_title">Optimize Animation &amp; UI Scaling</string>
     <string name="ui_adj_card_desc">Lowering window, transition, and animator durations cuts rendering delays, making your device feel instantly faster. Overriding display density adjusts the UI scaling (DPI) globally.</string>
     <string name="ui_adj_anim_header">Animation Scales</string>

@@ -15,7 +15,7 @@ fun DnsToggleScreen(controller: DeviceTweaksController, onBack: () -> Unit) {
     var customDnsHost by remember { mutableStateOf("") }
 
     ToolScreenScaffold(
-        title = stringResource(R.string.dns_title),
+        title = stringResource(R.string.tool_private_dns_name),
         onBack = onBack
     ) {
         ToolIntroCard(

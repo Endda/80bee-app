@@ -33,6 +33,7 @@ import com.eightbee.app.ui.patcher.StepPatching
 @Composable
 fun PixelMagiskPatcherScreen(
     controller: MagiskPatcherController,
+    supportsFastboot: Boolean,
     onDismiss: () -> Unit
 ) {
     val state by controller.state.collectAsState()
@@ -51,7 +52,7 @@ fun PixelMagiskPatcherScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.patcher_title), fontWeight = FontWeight.Bold) },
+                title = { Text(stringResource(R.string.tool_magisk_patcher_name), fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(
                         onClick = onDismiss,
@@ -84,7 +85,7 @@ fun PixelMagiskPatcherScreen(
                     .fillMaxWidth()
             ) {
                 when (state.currentStep) {
-                    1 -> StepConnectionRecon(controller, state)
+                    1 -> StepConnectionRecon(controller, state, supportsFastboot)
                     2 -> StepFirmwareHandoff(controller, state)
                     3 -> StepMagiskPrep(controller, state)
                     4 -> StepPatching(controller, state)
