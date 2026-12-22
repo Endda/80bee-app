@@ -1,0 +1,217 @@
+package com.eightbee.app.features
+
+import com.eightbee.app.Tool
+import com.eightbee.app.connection.ConnectionManager
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** One change to make. A null [value] means "not set": the key is deleted, or the density is reset. */
+data class SettingChange(val setting: PhoneSetting, val value: String?)
+
+/** Changes that belong together. [label] says what they do in plain words, for the undo list. */
+data class TweakStep(val tool: Tool, val label: String, val changes: List<SettingChange>)
+
+data class UndoResult(val undone: Int, val failed: List<Pair<SavedTweak, TweakException>>)
+
+/** Asks whether to make a change that can't be undone, because the old value can't be read or saved. */
+class NoUndoQuestion(val label: String, val canRead: Boolean) {
+    private val reply = CompletableDeferred<Boolean>()
+
+    fun answer(changeAnyway: Boolean) {
+        reply.complete(changeAnyway)
+    }
+
+    suspend fun await(): Boolean = reply.await()
+}
+
+/**
+ * Changes phone settings so they can be put back, by the same rules as the site (80bee-web/src/js/tweak-engine.js).
+ *
+ * Before each change it reads the current value and saves it in [store], then writes the new value and reads it back
+ * to confirm the phone took it. Saved values are kept per phone, under a hash of its serial number.
+ *
+ * Failures are thrown as [TweakException]. Call it from a [CommandRunner] job, so only one change runs at a time.
+ */
+class TweakEngine(private val store: TweakStore, private val now: () -> Long = System::currentTimeMillis) {
+    private val _question = MutableStateFlow<NoUndoQuestion?>(null)
+
+    /** The question the user has to answer before the current change goes on. */
+    val question: StateFlow<NoUndoQuestion?> = _question.asStateFlow()
+
+    /**
+     * Makes all the changes of [step], or none: if one fails, the earlier ones are put back.
+     * Returns false if the user chose not to make a change that can't be undone.
+     */
+    suspend fun apply(conn: ConnectionManager, step: TweakStep): Boolean {
+        if (step.changes.any { !it.setting.accepts(it.value) }) throw TweakException(TweakError.INVALID)
+        val phone = connectedPhone(conn)
+        val changes = step.changes.map { it.copy(value = it.setting.normalize(it.value, conn)) }
+        val before = changes.map { it.setting }.associateWith { readIfPossible(conn, it) }
+        fun isNeeded(change: SettingChange) = before[change.setting] != SettingValue(change.value)
+
+        if (changes.none(::isNeeded)) return true
+        if (before.containsValue(null) && !ask(step.label, canRead = false)) return false
+
+        val saved = phone.load()
+        // Steps are told apart by their time, so it always goes up.
+        val time = maxOf(now(), (saved.maxOfOrNull { it.time } ?: 0) + 1)
+        // A part that already has its value joins this step if it was saved before, so the whole step is undone together.
+        val items = changes.mapNotNull { change ->
+            val earlier = saved.find { it.setting == change.setting }
+            if (earlier == null && !isNeeded(change)) return@mapNotNull null
+            val old = before[change.setting]
+            // Keep the value from before 80bee's first change, unless something else has changed the setting since.
+            val stillOurs = earlier != null && (earlier.pending || old == null || old == SettingValue(earlier.value))
+            Item(
+                before = old,
+                earlier = earlier,
+                entry = SavedTweak(
+                    setting = change.setting,
+                    old = if (stillOurs) earlier.old else old,
+                    value = change.value,
+                    pending = isNeeded(change),
+                    tool = step.tool,
+                    label = step.label,
+                    time = time
+                )
+            )
+        }
+        val touched = items.map { it.entry.setting }.toSet()
+        val stored = phone.save(saved.filter { it.setting !in touched } + items.map { it.entry })
+        if (!stored) {
+            phone.save(saved) // the failed save may still be in memory
+            if (!ask(step.label, canRead = true)) return false
+        }
+
+        val started = mutableListOf<Item>()
+        try {
+            for (item in items.filter { it.entry.pending }) {
+                started += item
+                val value = write(conn, item.entry.setting, item.entry.value, item.before)
+                if (stored) phone.replace(item.entry.setting, item.entry.copy(value = value, pending = false))
+            }
+        } catch (e: TweakException) {
+            for (item in items - started.toSet()) phone.replace(item.entry.setting, item.earlier)
+            val left = rollBack(conn, phone, started)
+            if (left.isEmpty()) throw e
+            val canUndo = stored && left.any { it.entry.old != null }
+            throw TweakException(
+                e.error,
+                "${e.message} Part of the change may still be in place." + if (canUndo) " If so, you can undo it." else ""
+            )
+        }
+        // Back to how it was, so nothing to undo. Only now: a failed step still needs these old values.
+        if (stored) phone.save(phone.load().filter { it.setting !in touched || it.old != SettingValue(it.value) })
+        return true
+    }
+
+    /**
+     * Puts the old values of [settings] back, newest first. A failed one stays in the list, along with what's left of
+     * its step: half a step can be worse than none. Other steps carry on.
+     */
+    suspend fun undo(conn: ConnectionManager, settings: Set<PhoneSetting>): UndoResult {
+        val phone = connectedPhone(conn)
+        val tweaks = phone.load().filter { it.setting in settings }.reversed()
+        val failed = mutableListOf<Pair<SavedTweak, TweakException>>()
+        val stopped = mutableMapOf<Long, TweakException>() // a step's time to why part of it couldn't be put back
+        for (tweak in tweaks) {
+            try {
+                val old = tweak.old ?: throw TweakException(TweakError.NO_OLD_VALUE)
+                stopped[tweak.time]?.let { throw it }
+                restore(conn, tweak.setting, old, readIfPossible(conn, tweak.setting))
+                phone.replace(tweak.setting, null)
+            } catch (e: TweakException) {
+                failed += tweak to e
+                if (e.error != TweakError.NO_OLD_VALUE) stopped[tweak.time] = e
+            }
+        }
+        return UndoResult(tweaks.size - failed.size, failed)
+    }
+
+    /**
+     * For a Restore button: puts the old values back if 80bee saved any, and otherwise makes the changes of [defaults].
+     * A setting that already had its new value before 80bee's change isn't saved, so it's left alone.
+     */
+    suspend fun restore(conn: ConnectionManager, defaults: TweakStep): Boolean {
+        val settings = defaults.changes.map { it.setting }.toSet()
+        val (saved, unknown) = list(conn).filter { it.setting in settings }.partition { it.old != null }
+        if (saved.isEmpty()) return apply(conn, defaults)
+        undo(conn, saved.map { it.setting }.toSet()).failed.firstOrNull()?.let { (_, error) -> throw error }
+        // 80bee changed these too, but couldn't read their old values.
+        val unknownSettings = unknown.map { it.setting }
+        return unknown.isEmpty() || apply(conn, defaults.copy(changes = defaults.changes.filter { it.setting in unknownSettings }))
+    }
+
+    /** The connected phone's changes, oldest first. */
+    suspend fun list(conn: ConnectionManager): List<SavedTweak> = connectedPhone(conn).load()
+
+    private class Item(val before: SettingValue?, val earlier: SavedTweak?, val entry: SavedTweak)
+
+    /** Saved changes under one phone's [key], which is null if the phone doesn't say its serial number. */
+    private inner class PhoneList(private val key: String?) {
+        fun load(): List<SavedTweak> = key?.let(store::load).orEmpty()
+
+        fun save(tweaks: List<SavedTweak>): Boolean = key != null && store.save(key, tweaks)
+
+        /** Swaps the saved change of [setting] for [tweak], or removes it. The order stays the same. */
+        fun replace(setting: PhoneSetting, tweak: SavedTweak?) {
+            save(load().mapNotNull { if (it.setting == setting) tweak else it })
+        }
+    }
+
+    private suspend fun connectedPhone(conn: ConnectionManager): PhoneList {
+        val serial = conn.runForTweak("getprop ro.serialno").output
+        return PhoneList(serial.ifBlank { null }?.let { sha256Hex(it.toByteArray()) })
+    }
+
+    private suspend fun ask(label: String, canRead: Boolean): Boolean {
+        val question = NoUndoQuestion(label, canRead)
+        _question.value = question
+        try {
+            return question.await()
+        } finally {
+            _question.value = null
+        }
+    }
+
+    /** The current value, or null if the phone won't say. */
+    private suspend fun readIfPossible(conn: ConnectionManager, setting: PhoneSetting): SettingValue? =
+        try {
+            SettingValue(setting.read(conn))
+        } catch (e: TweakException) {
+            if (e.error == TweakError.DISCONNECTED || e.error == TweakError.UNSUPPORTED) throw e
+            null
+        }
+
+    /** Writes a value and reads it back. Returns the value the phone now has, which can differ from the one asked for. */
+    private suspend fun write(conn: ConnectionManager, setting: PhoneSetting, value: String?, before: SettingValue?): String? {
+        val result = conn.runForTweak(setting.writeCommand(value))
+        val after = readIfPossible(conn, setting)
+        if (if (after == null) result.hasFailed else after == before) throw result.explain()
+        return if (after == null) value else after.text
+    }
+
+    /** Puts an old value back, unless it's already there. */
+    private suspend fun restore(conn: ConnectionManager, setting: PhoneSetting, old: SettingValue, now: SettingValue?) {
+        if (now == old) return
+        val value = write(conn, setting, old.text, now)
+        // After a delete, the phone may fill in its own default, which is as good as "not set".
+        if (value != old.text && old.text != null) throw TweakException(TweakError.REFUSED)
+    }
+
+    /** Puts back what [apply] changed. Returns the items that may still be in place. */
+    private suspend fun rollBack(conn: ConnectionManager, phone: PhoneList, items: List<Item>): List<Item> =
+        items.reversed().filter { item ->
+            val setting = item.entry.setting
+            try {
+                val before = item.before ?: throw TweakException(TweakError.NO_OLD_VALUE)
+                restore(conn, setting, before, SettingValue(setting.read(conn)))
+                phone.replace(setting, item.earlier)
+                false
+            } catch (_: TweakException) {
+                true // its saved entry stays, so it can still be undone later
+            }
+        }
+}

@@ -1,6 +1,5 @@
 package com.eightbee.app
 
-import android.os.ParcelFileDescriptor
 import androidx.test.platform.app.InstrumentationRegistry
 
 /**
@@ -12,8 +11,8 @@ object DeviceFontScale {
     private var original: String? = null
 
     fun set(scale: Float) {
-        if (original == null) original = shell("settings get system font_scale").trim()
-        shell("settings put system font_scale $scale")
+        if (original == null) original = deviceShell("settings get system font_scale")
+        deviceShell("settings put system font_scale $scale")
         val deadline = System.currentTimeMillis() + 10_000
         while (instrumentation.targetContext.applicationContext.resources.configuration.fontScale != scale) {
             check(System.currentTimeMillis() < deadline) { "Font scale didn't change to $scale" }
@@ -24,12 +23,8 @@ object DeviceFontScale {
     fun restore() {
         when (original) {
             null -> return
-            "null" -> shell("settings delete system font_scale")
-            else -> shell("settings put system font_scale $original")
+            "null" -> deviceShell("settings delete system font_scale")
+            else -> deviceShell("settings put system font_scale $original")
         }
     }
-
-    private fun shell(command: String): String =
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
-            .use { it.readBytes().decodeToString() }
 }

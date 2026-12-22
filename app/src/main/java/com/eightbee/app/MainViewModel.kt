@@ -18,8 +18,10 @@ import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.DebloaterController
 import com.eightbee.app.features.DeviceTweaksController
 import com.eightbee.app.features.MagiskPatcherController
+import com.eightbee.app.features.PrefsTweakStore
 import com.eightbee.app.features.PrefsWirelessTargetStore
 import com.eightbee.app.features.SideloadController
+import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.WirelessController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -53,11 +55,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val backgroundOperations: BackgroundOperationCoordinator =
         (application as EightBeeApplication).backgroundOperations
 
+    val tweakEngine = TweakEngine(PrefsTweakStore(application.applicationContext))
+
     val deviceTweaksController = DeviceTweaksController(
         application = application,
         scope = viewModelScope,
         connectionProvider = { _activeConnection.value },
-        runner = commandRunner
+        runner = commandRunner,
+        engine = tweakEngine
     )
 
     val debloaterController = DebloaterController(

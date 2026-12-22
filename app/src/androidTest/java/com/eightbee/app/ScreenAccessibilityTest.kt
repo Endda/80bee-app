@@ -34,6 +34,7 @@ import com.eightbee.app.features.BackgroundOperationCoordinator
 import com.eightbee.app.features.BootloaderWizardController
 import com.eightbee.app.features.DebloaterController
 import com.eightbee.app.features.FastbootCommandPolicy
+import com.eightbee.app.features.NoUndoQuestion
 import com.eightbee.app.ui.AboutTab
 import com.eightbee.app.ui.AudioModsScreen
 import com.eightbee.app.ui.BatteryDiagnosticScreen
@@ -48,6 +49,7 @@ import com.eightbee.app.ui.DeviceDetectionScreen
 import com.eightbee.app.ui.DnsToggleScreen
 import com.eightbee.app.ui.HaInstallerScreen
 import com.eightbee.app.ui.MainScaffold
+import com.eightbee.app.ui.NoUndoDialog
 import com.eightbee.app.ui.PixelMagiskPatcherContent
 import com.eightbee.app.ui.SideloadSheetContent
 import com.eightbee.app.ui.UiAdjustmentsScreen
@@ -101,6 +103,12 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
         question.performClick()
         question.assert(hasState(R.string.state_expanded))
         compose.assertAccessibleToBottom()
+    }
+
+    @Test
+    fun noUndoQuestion() {
+        show { NoUndoDialog(NoUndoQuestion("Private DNS: dns.quad9.net", canRead = false)) }
+        compose.assertAccessible()
     }
 
     @Test

@@ -18,6 +18,12 @@
     <string name="action_proceed">Proceed</string>
     <string name="action_execute">Execute</string>
 
+    <!-- Asked before a change that can't be undone -->
+    <string name="no_undo_title">This can\'t be undone</string>
+    <string name="no_undo_cannot_read_format">80bee can\'t read the current setting. If you continue, it won\'t be able to put \"%1$s\" back the way it was.</string>
+    <string name="no_undo_cannot_save_format">80bee can\'t save the current setting. If you continue, it won\'t be able to put \"%1$s\" back the way it was.</string>
+    <string name="no_undo_confirm">Change it anyway</string>
+
     <!-- Background Service -->
     <string name="bg_service_channel_name">Background Operations Channel</string>
     <string name="bg_service_notification_title">80bee Background Service</string>
@@ -167,7 +173,7 @@
     <string name="audio_bypass_desc">Overrides the safe volume index and resets the sound dose calculation keys dynamically in secure settings. Prevents the volume limit popup.</string>
     <string name="audio_bypass_button">Bypass CSD Volume Limiter</string>
     <string name="audio_restore_title">Restore Default Sound Dose Safeguards</string>
-    <string name="audio_restore_desc">Deletes the bypass keys and re-enables standard Android volume safety guidelines (recommended if sharing device with children).</string>
+    <string name="audio_restore_desc">Puts back the volume safety settings you had before the bypass, or Android\'s defaults if 80bee didn\'t save any (recommended if sharing device with children).</string>
     <string name="audio_restore_button">Restore Stock Safety Limits</string>
 
     <!-- Battery Diagnostics -->

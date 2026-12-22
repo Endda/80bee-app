@@ -5,6 +5,7 @@ import com.eightbee.app.connection.ConnectionState
 import com.eightbee.app.features.BluetoothOem
 import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.DeviceTweaksController
+import com.eightbee.app.features.TweakEngine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -65,7 +66,8 @@ class DeviceTweaksControllerTest {
             application = Application(),
             scope = this,
             connectionProvider = { conn },
-            runner = runner
+            runner = runner,
+            engine = TweakEngine(FakeTweakStore())
         )
         val start = testScheduler.currentTime
         controller.action()
@@ -194,29 +196,121 @@ class DeviceTweaksControllerTest {
         }
     }
 
-    @Test
-    fun deviceTweaks_audioBypassSetsCsdWarningOnlyOnAndroid14Plus() = runTest {
-        val common = listOf(
-            "settings put global safe_media_volume_enabled 0",
-            "settings put global audio_safe_volume_state 3"
-        )
-        val sdk34 = runTweak(sdk = 34) { executeAudioBypass() }
-        assertEquals(
-            listOf(
-                "> Applying Audio Safety Bypass...",
-                "getprop ro.build.version.sdk",
-                "settings put global audio_safe_csd_next_warning 999999.0"
-            ) + common + "> Bypass applied successfully! Rebooting the device is highly recommended.",
-            sdk34.transcript
-        )
-        assertEquals("Bypass applied successfully! Rebooting the device is highly recommended.", sdk34.output)
+    /** Runs [action] against [phone] and returns the console text it ends with. */
+    private fun FakePhone.tweak(engine: TweakEngine, action: DeviceTweaksController.() -> Unit): String = runBlocking {
+        lateinit var runner: CommandRunner
+        coroutineScope {
+            runner = eagerRunner(this, connection)
+            DeviceTweaksController(Application(), this, { connection }, runner, engine).action()
+        }
+        runner.output.value
+    }
 
-        val sdk33 = runTweak(sdk = 33) { executeAudioBypass() }
-        assertEquals(
-            listOf("> Applying Audio Safety Bypass...", "getprop ro.build.version.sdk") + common +
-                "> Bypass applied successfully! Rebooting the device is highly recommended.",
-            sdk33.transcript
+    private fun FakePhone.undoAll(engine: TweakEngine) = runBlocking {
+        assertEquals(emptyList<Any>(), engine.undo(connection, engine.list(connection).map { it.setting }.toSet()).failed)
+    }
+
+    @Test
+    fun everySettingTheToolsChangeCanBeUndone() {
+        val actions = mapOf<String, DeviceTweaksController.() -> Unit>(
+            "Private DNS turned off." to { setPrivateDnsOff() },
+            "Private DNS set to Automatic." to { setPrivateDnsAuto() },
+            "Private DNS set to dns.quad9.net." to { setPrivateDnsHostname(" dns.quad9.net ") },
+            "Animation scales set to 0.5x." to { setAnimationScale(0.5f) },
+            "Display density set to 440." to { setDisplayDensity(440) },
+            "Display density reset to stock." to { resetDisplayDensity() },
+            "Adaptive Battery disabled." to { setAdaptiveBattery(false) },
+            "Bypass applied successfully! Rebooting the device is highly recommended." to { executeAudioBypass() },
+            "System preparation complete. Termux can keep running in the background." to { prepareHaSystem() }
         )
+        val original = mapOf(
+            "settings/global/private_dns_mode" to "hostname",
+            "settings/global/private_dns_specifier" to "dns.example.com",
+            "settings/global/window_animation_scale" to "1.5",
+            "settings/global/safe_media_volume_enabled" to "1",
+            FakePhone.DENSITY to "450"
+        )
+        for ((message, action) in actions) {
+            val phone = FakePhone(*original.toList().toTypedArray())
+            val engine = TweakEngine(FakeTweakStore())
+            assertEquals(message, phone.tweak(engine, action))
+            assertTrue(message, phone.values != original)
+            phone.undoAll(engine)
+            assertEquals(message, original, phone.values)
+        }
+    }
+
+    @Test
+    fun privateDnsHostnameIsWrittenBeforeTheMode() {
+        val phone = FakePhone()
+        phone.tweak(TweakEngine(FakeTweakStore())) { setPrivateDnsHostname("dns.quad9.net") }
+        assertEquals(
+            listOf("settings put global private_dns_specifier 'dns.quad9.net'", "settings put global private_dns_mode 'hostname'"),
+            phone.writes
+        )
+    }
+
+    @Test
+    fun aRefusedChangeIsReportedInsteadOfSuccess() {
+        val phone = FakePhone()
+        phone.intercept = { if (" put " in it) Reply("java.lang.SecurityException: Permission denial", 255) else null }
+        val output = phone.tweak(TweakEngine(FakeTweakStore())) { setAnimationScale(0f) }
+        assertTrue(output, output.startsWith("Error: The phone blocked this change."))
+    }
+
+    @Test
+    fun leavingThePhoneAnswersAnOpenQuestionWithNo() {
+        val phone = FakePhone()
+        phone.serial = ""
+        val engine = TweakEngine(FakeTweakStore())
+        val output = phone.tweak(engine) {
+            setAnimationScale(0f)
+            assertEquals("Animation speed: 0.0x", engine.question.value?.label)
+            onConnectionStateChanged(ConnectionState.Disconnected)
+        }
+        assertEquals("Nothing was changed.", output)
+        assertEquals(emptyList<String>(), phone.writes)
+    }
+
+    @Test
+    fun audioSafetyIncludesTheSoundDoseWarningOnlyOnAndroid14PlusAndRestoresOwnValues() {
+        val warning = "settings/global/audio_safe_csd_next_warning"
+        val limit = "settings/global/safe_media_volume_enabled"
+        val state = "settings/global/audio_safe_volume_state"
+        for ((sdk, bypassed) in listOf(
+            34 to mapOf(limit to "0", state to "3", warning to "999999.0"),
+            33 to mapOf(limit to "0", state to "3")
+        )) {
+            val phone = FakePhone(state to "2").apply { this.sdk = sdk }
+            val engine = TweakEngine(FakeTweakStore())
+            phone.tweak(engine) { executeAudioBypass() }
+            assertEquals(bypassed, phone.values)
+            assertEquals("Volume safety settings restored! Reboot recommended.", phone.tweak(engine) { restoreAudioDefaults() })
+            assertEquals(mapOf(state to "2"), phone.values)
+            phone.tweak(engine) { restoreAudioDefaults() }
+            assertEquals("nothing saved, so Android's defaults", mapOf(limit to "1", state to "1"), phone.values)
+        }
+    }
+
+    @Test
+    fun prepareHaSystem_pausesConfigUpdatesOnlyOnAndroid12AndLeavesOlderVersionsAlone() {
+        fun prepare(sdk: Int) = FakePhone().apply { this.sdk = sdk }.also { it.tweak(TweakEngine(FakeTweakStore())) { prepareHaSystem() } }
+        assertEquals("persistent", prepare(31).syncPause)
+        assertEquals("none", prepare(32).syncPause)
+        assertEquals("2147483647", prepare(36).values["device_config/activity_manager/max_phantom_processes"])
+        val android11 = prepare(30)
+        assertEquals(emptyMap<String, String>(), android11.values)
+        assertTrue(android11.commands.any { "deviceidle whitelist +com.termux" in it })
+    }
+
+    @Test
+    fun prepareHaSystem_whitelistsTermuxEvenIfThePhantomLimitIsRefused() {
+        val phone = FakePhone()
+        phone.intercept = { if (it.startsWith("device_config put")) android16.reply("device_config put activity_manager bee_probe 'a b'") else null }
+        val output = phone.tweak(TweakEngine(FakeTweakStore())) { prepareHaSystem() }
+        assertTrue(output, "Phantom process limit: none: This Android version doesn't let 80bee change this setting." in output)
+        assertEquals("false", phone.values["settings/global/settings_enable_monitor_phantom_procs"])
+        assertTrue(phone.commands.any { "deviceidle whitelist +com.termux" in it })
     }
 
     @Test
@@ -224,7 +318,7 @@ class DeviceTweaksControllerTest {
         val conn = FakeConnectionManager(shellResponder = { "__K_brand__=samsung\n__K_sdk__=26\n__K_dns_mode__=off\n" })
         lateinit var controller: DeviceTweaksController
         coroutineScope { // returns once the refresh it starts is done
-            controller = DeviceTweaksController(Application(), this, { conn }, eagerRunner(this, conn))
+            controller = DeviceTweaksController(Application(), this, { conn }, eagerRunner(this, conn), TweakEngine(FakeTweakStore()))
             controller.onConnectionStateChanged(ConnectionState.Connecting)
             assertEquals(emptyList<String>(), conn.executedShellCommands)
             controller.onConnectionStateChanged(ConnectionState.AdbConnected)

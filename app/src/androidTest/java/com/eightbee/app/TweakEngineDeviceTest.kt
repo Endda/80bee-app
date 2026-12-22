@@ -1,0 +1,131 @@
+package com.eightbee.app
+
+import android.content.Context
+import android.os.Build
+import androidx.core.content.edit
+import androidx.test.platform.app.InstrumentationRegistry
+import com.eightbee.app.features.ConfigSyncPause
+import com.eightbee.app.features.PhoneSetting
+import com.eightbee.app.features.PrefsTweakStore
+import com.eightbee.app.features.SavedTweak
+import com.eightbee.app.features.ScreenDensity
+import com.eightbee.app.features.SettingChange
+import com.eightbee.app.features.SettingValue
+import com.eightbee.app.features.TweakEngine
+import com.eightbee.app.features.TweakError
+import com.eightbee.app.features.TweakException
+import com.eightbee.app.features.TweakStep
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+
+/** The engine against this device's own settings, with old values saved for real. */
+class TweakEngineDeviceTest {
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val connection = FakeConnectionManager(shellResponder = ::deviceShell)
+    private val store = PrefsTweakStore(context, PREFS)
+    private val engine = TweakEngine(store)
+    private val probe = PhoneSetting.global("bee_probe")
+
+    @Before
+    @After
+    fun clear() {
+        deviceShell("settings delete global bee_probe")
+        prefs.edit(commit = true) { clear() }
+    }
+
+    private fun change(setting: PhoneSetting, value: String?) =
+        runBlocking { engine.apply(connection, TweakStep(Tool.UI_ADJUSTMENTS, "Test", listOf(SettingChange(setting, value)))) }
+
+    private fun read(setting: PhoneSetting) = runBlocking { setting.read(connection) }
+
+    private fun undoAll() = runBlocking {
+        assertEquals(emptyList<Any>(), engine.undo(connection, engine.list(connection).map { it.setting }.toSet()).failed)
+        assertEquals(emptyList<SavedTweak>(), engine.list(connection))
+    }
+
+    private fun failure(block: () -> Unit) = (runCatching(block).exceptionOrNull() as? TweakException)?.error
+
+    private fun changesAndGoesBack(setting: PhoneSetting, value: String) {
+        val old = read(setting)
+        assertTrue(change(setting, value))
+        assertEquals(value, read(setting))
+        undoAll()
+        assertEquals(old, read(setting))
+    }
+
+    @Test
+    fun oldValuesComeBackExactly() {
+        for (old in listOf(null, "null", "", "1", "  it's \"a\"  \$HOME `id` \\ ; & | *\n café 🐝  ")) {
+            if (old == null) deviceShell("settings delete global bee_probe") else change(probe, old)
+            prefs.edit(commit = true) { clear() }
+            assertEquals(old, read(probe))
+            changesAndGoesBack(probe, "changed")
+        }
+    }
+
+    @Test
+    fun displayDensityChangesAndGoesBack() = changesAndGoesBack(ScreenDensity, "400")
+
+    @Test
+    fun deviceConfigChangesAndGoesBack() {
+        val limit = PhoneSetting.deviceConfig("activity_manager", "max_phantom_processes")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            changesAndGoesBack(limit, "2147483647")
+        } else {
+            assertEquals(TweakError.UNSUPPORTED, failure { change(limit, "64") })
+        }
+    }
+
+    @Test
+    fun configUpdatesPauseAndResume() {
+        assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+        changesAndGoesBack(ConfigSyncPause, "until_reboot")
+    }
+
+    @Test
+    fun aValueThePhoneRefusesChangesNothing() {
+        val fontScale = checkNotNull(PhoneSetting.fromId("settings/system/font_scale"))
+        val old = read(fontScale)
+        assertEquals(TweakError.INVALID, failure { change(fontScale, "abc") })
+        assertEquals(old, read(fontScale))
+        assertEquals(emptyList<SavedTweak>(), runBlocking { engine.list(connection) })
+    }
+
+    @Test
+    fun savedChangesSurviveARestartOfTheApp() {
+        val tweaks = listOf(
+            SavedTweak(probe, SettingValue(null), "1", pending = false, Tool.PRIVATE_DNS, "Never set", 1),
+            SavedTweak(ScreenDensity, SettingValue("450"), null, pending = true, Tool.UI_ADJUSTMENTS, "Reset", 2),
+            SavedTweak(ConfigSyncPause, null, "persistent", pending = false, null, "Unknown old value", 3)
+        )
+        assertTrue(store.save("phone", tweaks))
+        assertEquals(tweaks, PrefsTweakStore(context, PREFS).load("phone"))
+        assertEquals(emptyList<SavedTweak>(), store.load("other phone"))
+        store.save("phone", emptyList())
+        assertFalse(prefs.contains("phone"))
+    }
+
+    @Test
+    fun damagedSavedDataNeverReachesThePhone() {
+        fun entry(id: String, old: String) = """{"id":"$id","old":$old,"value":"1","pending":false,"label":"x","time":1}"""
+        fun load(text: String): List<SavedTweak> {
+            prefs.edit(commit = true) { putString("phone", text) }
+            return store.load("phone")
+        }
+        val good = entry("settings/global/x", "null")
+        val bad = listOf(entry("settings/global/x; reboot", "\"1\""), entry("wm/density", "\"1; reboot\""), entry("wm/size", "null"), """{"id":"settings/global/y"}""", "1")
+        assertEquals(listOf("settings/global/x"), load("[$good,${bad.joinToString()}]").map { it.setting.id })
+        for (text in listOf("not json", "{}", "[1]")) assertEquals(text, emptyList<SavedTweak>(), load(text))
+    }
+
+    private companion object {
+        const val PREFS = "tweak_undo_test"
+    }
+}

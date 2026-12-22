@@ -85,7 +85,7 @@ internal fun apkSignerSha256(packageManager: PackageManager, apkFile: File): Set
         info?.signatures
     }
     return signers.orEmpty().mapTo(mutableSetOf()) { signer ->
-        MessageDigest.getInstance("SHA-256").digest(signer.toByteArray()).joinToString("") { "%02x".format(it) }
+        sha256Hex(signer.toByteArray())
     }
 }
 
@@ -170,3 +170,28 @@ internal suspend fun ConnectionManager.runShellBatch(commands: List<String>): St
     }
     return output
 }
+
+/** A command's exact output, without its last line break, and its exit code. */
+internal class ShellResult(val output: String, val exitCode: Int)
+
+private const val EXACT_START = "80bee-start"
+private const val EXACT_EXIT = "80bee-exit:"
+
+/**
+ * Runs [command] when the exact output matters: spaces at both ends are kept, errors are part of the output,
+ * and output that was cut short is an [IOException].
+ */
+internal suspend fun ConnectionManager.runShellExact(command: String): ShellResult {
+    var raw = runShellCommand("echo $EXACT_START; { $command; } 2>&1; echo \"$EXACT_EXIT\$?\"")
+    if (raw.startsWith("$EXACT_START\r\n")) raw = raw.replace("\r\n", "\n") // Android 6 and older
+    val exitCode = raw.substringAfterLast(EXACT_EXIT, "").toIntOrNull()
+    if (!raw.startsWith("$EXACT_START\n") || exitCode == null) throw IOException("The phone stopped answering partway through.")
+    val output = raw.removePrefix("$EXACT_START\n").substringBeforeLast(EXACT_EXIT).removeSuffix("\n")
+    return ShellResult(output, exitCode)
+}
+
+/** [text] as one word for the phone's shell, whatever it contains. */
+internal fun shellQuote(text: String): String = "'${text.replace("'", "'\\''")}'"
+
+internal fun sha256Hex(bytes: ByteArray): String =
+    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

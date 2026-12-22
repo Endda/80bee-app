@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Intent
 import android.os.Build
 import com.eightbee.app.BackgroundOperationService
+import com.eightbee.app.Tool
 import com.eightbee.app.connection.ConnectionManager
 import com.eightbee.app.connection.ConnectionState
 import kotlinx.coroutines.CancellationException
@@ -41,7 +42,8 @@ class DeviceTweaksController(
     private val application: Application,
     private val scope: CoroutineScope,
     private val connectionProvider: () -> ConnectionManager?,
-    private val runner: CommandRunner
+    private val runner: CommandRunner,
+    private val engine: TweakEngine
 ) {
     private val _settings = MutableStateFlow(DeviceSettings())
     val settings: StateFlow<DeviceSettings> = _settings.asStateFlow()
@@ -59,6 +61,7 @@ class DeviceTweaksController(
     /** Clears the brand and Android version, so the next phone isn't mistaken for this one. */
     fun forgetDevice() {
         refreshSettingsJob?.cancel()
+        engine.question.value?.answer(changeAnyway = false)
         _settings.update { it.copy(brand = "", sdk = 0) }
     }
 
@@ -96,20 +99,25 @@ class DeviceTweaksController(
         )
     }
 
-    // --- Private DNS ---
-    fun setPrivateDnsOff() {
-        runner.run("Disabling Private DNS...", afterSuccess = ::refreshSettingsInternal) { conn ->
-            conn.runShellCommand("settings put global private_dns_mode off")
-            "Private DNS turned off."
+    /** Makes a change that can be undone, then shows what the phone has now. */
+    private fun applyTweak(status: String, step: TweakStep, doneMessage: String) {
+        runner.run(status, afterSuccess = ::refreshSettingsInternal) { conn ->
+            if (engine.apply(conn, step)) doneMessage else NOT_CHANGED
         }
     }
 
-    fun setPrivateDnsAuto() {
-        runner.run("Setting Private DNS to automatic...", afterSuccess = ::refreshSettingsInternal) { conn ->
-            conn.runShellCommand("settings put global private_dns_mode opportunistic")
-            "Private DNS set to Automatic."
-        }
-    }
+    // --- Private DNS ---
+    fun setPrivateDnsOff() = applyTweak(
+        "Disabling Private DNS...",
+        TweakStep(Tool.PRIVATE_DNS, "Private DNS: off", listOf(SettingChange(DNS_MODE, "off"))),
+        "Private DNS turned off."
+    )
+
+    fun setPrivateDnsAuto() = applyTweak(
+        "Setting Private DNS to automatic...",
+        TweakStep(Tool.PRIVATE_DNS, "Private DNS: automatic", listOf(SettingChange(DNS_MODE, "opportunistic"))),
+        "Private DNS set to Automatic."
+    )
 
     fun setPrivateDnsHostname(rawHost: String) {
         val host = rawHost.trim()
@@ -117,24 +125,27 @@ class DeviceTweaksController(
             runner.report("Invalid Private DNS hostname.")
             return
         }
-        runner.run("Applying Private DNS ($host)...", afterSuccess = ::refreshSettingsInternal) { conn ->
-            conn.runShellCommand("settings put global private_dns_mode hostname; settings put global private_dns_specifier '$host'")
+        applyTweak(
+            "Applying Private DNS ($host)...",
+            // The hostname goes first: hostname mode without one leaves the phone with no DNS.
+            TweakStep(
+                Tool.PRIVATE_DNS,
+                "Private DNS: $host",
+                listOf(SettingChange(PhoneSetting.global("private_dns_specifier"), host), SettingChange(DNS_MODE, "hostname"))
+            ),
             "Private DNS set to $host."
-        }
+        )
     }
 
     // --- UI Adjustments ---
     fun setAnimationScale(scale: Float) {
         if (scale !in listOf(0.0f, 0.5f, 1.0f)) return
         val label = "${scale}x"
-        runner.run("Setting animation scales to $label...", afterSuccess = ::refreshSettingsInternal) { conn ->
-            conn.runShellCommand(
-                "settings put global window_animation_scale $scale; " +
-                    "settings put global transition_animation_scale $scale; " +
-                    "settings put global animator_duration_scale $scale"
-            )
+        applyTweak(
+            "Setting animation scales to $label...",
+            TweakStep(Tool.UI_ADJUSTMENTS, "Animation speed: $label", ANIMATION_SCALES.map { SettingChange(it, scale.toString()) }),
             "Animation scales set to $label."
-        }
+        )
     }
 
     fun setDisplayDensity(dpi: Int) {
@@ -142,18 +153,18 @@ class DeviceTweaksController(
             runner.report("DPI must be between 120 and 800.")
             return
         }
-        runner.run("Applying display density $dpi...") { conn ->
-            conn.runShellCommand("wm density $dpi")
+        applyTweak(
+            "Applying display density $dpi...",
+            TweakStep(Tool.UI_ADJUSTMENTS, "Display density: $dpi", listOf(SettingChange(ScreenDensity, dpi.toString()))),
             "Display density set to $dpi."
-        }
+        )
     }
 
-    fun resetDisplayDensity() {
-        runner.run("Resetting display density...") { conn ->
-            conn.runShellCommand("wm density reset")
-            "Display density reset to stock."
-        }
-    }
+    fun resetDisplayDensity() = applyTweak(
+        "Resetting display density...",
+        TweakStep(Tool.UI_ADJUSTMENTS, "Display density: reset", listOf(SettingChange(ScreenDensity, null))),
+        "Display density reset to stock."
+    )
 
     // --- Boot Manager ---
     fun rebootDevice(mode: BootMode) {
@@ -175,12 +186,12 @@ class DeviceTweaksController(
     }
 
     fun setAdaptiveBattery(enabled: Boolean) {
-        val status = if (enabled) "Enabling Adaptive Battery..." else "Disabling Adaptive Battery..."
-        val flag = if (enabled) "1" else "0"
-        runner.run(status, afterSuccess = ::refreshSettingsInternal) { conn ->
-            conn.runShellCommand("settings put global adaptive_battery_management_enabled $flag")
+        val change = SettingChange(PhoneSetting.global("adaptive_battery_management_enabled"), if (enabled) "1" else "0")
+        applyTweak(
+            if (enabled) "Enabling Adaptive Battery..." else "Disabling Adaptive Battery...",
+            TweakStep(Tool.BATTERY_OPTIMIZER, "Adaptive Battery: ${if (enabled) "on" else "off"}", listOf(change)),
             if (enabled) "Adaptive Battery enabled." else "Adaptive Battery disabled."
-        }
+        )
     }
 
     fun simulateBatteryUnplug() {
@@ -270,23 +281,32 @@ class DeviceTweaksController(
     // --- Audio Mods ---
     fun executeAudioBypass() {
         runner.run("Applying Audio Safety Bypass...") { conn ->
-            if (conn.sdkInt() >= 34) {
-                conn.runShellCommand("settings put global audio_safe_csd_next_warning 999999.0")
+            val changes = audioSafetyChanges(conn.sdkInt(), csdWarning = "999999.0", limitEnabled = "0", state = "3")
+            if (engine.apply(conn, TweakStep(Tool.AUDIO_MODS, "Volume safety limit: off", changes))) {
+                "Bypass applied successfully! Rebooting the device is highly recommended."
+            } else {
+                NOT_CHANGED
             }
-            conn.runShellCommand("settings put global safe_media_volume_enabled 0")
-            conn.runShellCommand("settings put global audio_safe_volume_state 3")
-            "Bypass applied successfully! Rebooting the device is highly recommended."
         }
     }
 
     fun restoreAudioDefaults() {
         runner.run("Restoring Audio Safety Defaults...") { conn ->
-            conn.runShellCommand("settings delete global audio_safe_csd_next_warning")
-            conn.runShellCommand("settings put global safe_media_volume_enabled 1")
-            conn.runShellCommand("settings put global audio_safe_volume_state 1")
-            "Defaults restored! Reboot recommended."
+            val defaults = audioSafetyChanges(conn.sdkInt(), csdWarning = null, limitEnabled = "1", state = "1")
+            if (engine.restore(conn, TweakStep(Tool.AUDIO_MODS, "Volume safety limit: reset", defaults))) {
+                "Volume safety settings restored! Reboot recommended."
+            } else {
+                NOT_CHANGED
+            }
         }
     }
+
+    /** Android 14 added a sound dose warning on top of the older volume limit. */
+    private fun audioSafetyChanges(sdk: Int, csdWarning: String?, limitEnabled: String, state: String) = listOfNotNull(
+        SettingChange(PhoneSetting.global("audio_safe_csd_next_warning"), csdWarning).takeIf { sdk >= 34 },
+        SettingChange(PhoneSetting.global("safe_media_volume_enabled"), limitEnabled),
+        SettingChange(PhoneSetting.global("audio_safe_volume_state"), state)
+    )
 
     // --- Foreground Service Controls ---
     fun startArtCompilation() = sendServiceAction(BackgroundOperationService.ACTION_START_COMPILE, foreground = true)
@@ -308,16 +328,50 @@ class DeviceTweaksController(
     // --- Home Assistant Installer ---
     fun prepareHaSystem() {
         runner.run("Preparing system for Home Assistant...") { conn ->
+            val problems = disablePhantomProcessKiller(conn)
             conn.runShellBatch(
-                listOf(
-                    "device_config set_sync_disabled_for_tests persistent",
-                    "device_config put activity_manager max_phantom_processes 2147483647",
-                    "settings put global settings_enable_monitor_phantom_procs false",
-                    "appops set com.termux SYSTEM_ALERT_WINDOW allow",
-                    "dumpsys deviceidle whitelist +com.termux"
-                )
+                listOf("appops set com.termux SYSTEM_ALERT_WINDOW allow", "dumpsys deviceidle whitelist +com.termux")
             )
-            "System preparation complete. Phantom Process Killer disabled and Termux whitelisted."
+            if (problems.isEmpty()) {
+                "System preparation complete. Termux can keep running in the background."
+            } else {
+                "Termux is whitelisted, but Android may still close it.\n${problems.joinToString("\n")}"
+            }
+        }
+    }
+
+    /**
+     * Turns off Android's phantom process killer, which kills apps such as Termux when they run many child processes.
+     * Returns what couldn't be changed and why.
+     *
+     * Android 12L and later honour a setting. Plain Android 12 only honours a device_config value that Google's servers
+     * would overwrite, so on that version their updates are paused as well. Android 11 and older don't have the killer.
+     */
+    private suspend fun disablePhantomProcessKiller(conn: ConnectionManager): List<String> {
+        val sdk = conn.sdkInt()
+        if (sdk < Build.VERSION_CODES.S) return emptyList()
+        val pausesSync = sdk == Build.VERSION_CODES.S
+        val steps = listOf(
+            TweakStep(
+                Tool.HOME_ASSISTANT,
+                "Phantom process limit: none" + if (pausesSync) ", config updates paused" else "",
+                listOfNotNull(
+                    SettingChange(ConfigSyncPause, "persistent").takeIf { pausesSync },
+                    SettingChange(PhoneSetting.deviceConfig("activity_manager", "max_phantom_processes"), "2147483647")
+                )
+            ),
+            TweakStep(
+                Tool.HOME_ASSISTANT,
+                "Phantom process monitor: off",
+                listOf(SettingChange(PhoneSetting.global("settings_enable_monitor_phantom_procs"), "false"))
+            )
+        )
+        return steps.mapNotNull { step ->
+            try {
+                if (engine.apply(conn, step)) null else "${step.label}: not changed"
+            } catch (e: TweakException) {
+                "${step.label}: ${e.message}"
+            }
         }
     }
 
@@ -373,6 +427,13 @@ class DeviceTweaksController(
     }
 
     companion object {
+        private const val NOT_CHANGED = "Nothing was changed."
+
+        private val DNS_MODE = PhoneSetting.global("private_dns_mode")
+
+        private val ANIMATION_SCALES =
+            listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale").map(PhoneSetting::global)
+
         // Termux can read this directory, but only the shell user can write to it, so no other app can swap the script.
         private const val HA_SCRIPT_PATH = "/data/local/tmp/setup_ha.sh"
 

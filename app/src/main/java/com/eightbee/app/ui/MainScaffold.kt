@@ -32,6 +32,7 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
     val currentScreen by viewModel.currentScreen.collectAsState()
     val isExecuting by viewModel.isExecuting.collectAsState()
     val activeConnection by viewModel.activeConnection.collectAsState()
+    val noUndoQuestion by viewModel.tweakEngine.question.collectAsState()
     val onBack: () -> Unit = { viewModel.navigateBack() }
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -46,6 +47,8 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
             }
         }
     }
+
+    noUndoQuestion?.let { NoUndoDialog(it) }
 
     // Handle physical back button presses in SPA model
     BackHandler(enabled = currentScreen != Screen.Dashboard, onBack = onBack)

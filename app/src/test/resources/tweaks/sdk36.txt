@@ -1,0 +1,237 @@
+$ settings get global bee_probe
+null
+[exit 0]
+$ settings put global bee_probe null
+
+[exit 0]
+$ settings get global bee_probe
+null
+[exit 0]
+$ settings list global | grep bee_probe
+bee_probe=null
+[exit 0]
+$ settings put global bee_probe ''
+
+[exit 0]
+$ settings get global bee_probe
+
+[exit 0]
+$ settings list global | grep bee_probe
+bee_probe=
+[exit 0]
+$ settings put global bee_probe 'a  b"c$d;e=f'
+
+[exit 0]
+$ settings get global bee_probe
+a  b"c$d;e=f
+[exit 0]
+$ settings put global bee_probe 'line1
+line2'
+
+[exit 0]
+$ settings get global bee_probe
+line1
+line2
+[exit 0]
+$ settings delete global bee_probe
+Deleted 1 rows
+[exit 0]
+$ settings delete global bee_probe
+Deleted 0 rows
+[exit 0]
+$ settings put global bee_probe -5
+
+[exit 0]
+$ settings get global bee_probe
+-5
+[exit 0]
+$ settings delete global bee_probe
+Deleted 1 rows
+[exit 0]
+$ settings put system bee_probe 1
+
+[exit 0]
+$ settings put system font_scale abc
+
+Exception occurred while executing 'put':
+java.lang.IllegalArgumentException: Invalid value: abc for setting: font_scale
+	at com.android.providers.settings.SettingsProvider.validateSystemSettingValue(SettingsProvider.java:2160)
+	at com.android.providers.settings.SettingsProvider.mutateSystemSetting(SettingsProvider.java:2042)
+	at com.android.providers.settings.SettingsProvider.insertSystemSetting(SettingsProvider.java:1955)
+	at com.android.providers.settings.SettingsProvider.call(SettingsProvider.java:488)
+[exit 255]
+$ settings get system font_scale
+1.0
+[exit 0]
+$ settings get bogus x
+Invalid namespace 'bogus'
+[exit 255]
+$ settings put secure bluetooth_address zz
+
+[exit 0]
+$ device_config get activity_manager bee_probe
+null
+[exit 0]
+$ device_config put activity_manager bee_probe 'a b'
+
+Exception occurred while executing 'put':
+java.lang.SecurityException: Permission denial for flag 'activity_manager/bee_probe'; allowlist permission granted, but must add flag to the allowlist
+	at com.android.providers.settings.SettingsProvider.enforceDeviceConfigWritePermission(SettingsProvider.java:2523)
+	at com.android.providers.settings.SettingsProvider.mutateConfigSetting(SettingsProvider.java:1336)
+	at com.android.providers.settings.SettingsProvider.insertConfigSetting(SettingsProvider.java:1198)
+	at com.android.providers.settings.SettingsProvider.call(SettingsProvider.java:467)
+[exit 255]
+$ device_config get activity_manager bee_probe
+null
+[exit 0]
+$ device_config delete activity_manager bee_probe
+
+Exception occurred while executing 'delete':
+java.lang.SecurityException: Permission denial for flag 'activity_manager/bee_probe'; allowlist permission granted, but must add flag to the allowlist
+	at com.android.providers.settings.SettingsProvider.enforceDeviceConfigWritePermission(SettingsProvider.java:2523)
+	at com.android.providers.settings.SettingsProvider.mutateConfigSetting(SettingsProvider.java:1343)
+	at com.android.providers.settings.SettingsProvider.deleteConfigSetting(SettingsProvider.java:1316)
+	at com.android.providers.settings.SettingsProvider.call(SettingsProvider.java:529)
+[exit 255]
+$ device_config delete activity_manager bee_probe
+
+Exception occurred while executing 'delete':
+java.lang.SecurityException: Permission denial for flag 'activity_manager/bee_probe'; allowlist permission granted, but must add flag to the allowlist
+	at com.android.providers.settings.SettingsProvider.enforceDeviceConfigWritePermission(SettingsProvider.java:2523)
+	at com.android.providers.settings.SettingsProvider.mutateConfigSetting(SettingsProvider.java:1343)
+	at com.android.providers.settings.SettingsProvider.deleteConfigSetting(SettingsProvider.java:1316)
+	at com.android.providers.settings.SettingsProvider.call(SettingsProvider.java:529)
+[exit 255]
+$ wm size
+Physical size: 1080x2400
+[exit 0]
+$ wm density
+Physical density: 420
+[exit 0]
+$ wm density 440
+
+[exit 0]
+$ wm density
+Physical density: 420
+Override density: 440
+[exit 0]
+$ wm density reset
+
+[exit 0]
+$ wm size 5x5
+
+[exit 0]
+$ wm size
+Physical size: 1080x2400
+Override size: 200x200
+[exit 0]
+$ wm size reset
+
+[exit 0]
+$ wm density abc
+Error: bad number java.lang.NumberFormatException: For input string: "abc"
+[exit 255]
+$ cmd overlay list | head -5
+com.google.android.networkstack.tethering
+[x] com.google.android.networkstack.tethering.emulator
+
+com.android.providers.telephony
+--- com.android.providers.telephony.auto_generated_characteristics_rro
+[exit 0]
+$ cmd overlay list android
+android
+[x] android.auto_generated_rro_vendor__
+[x] com.google.android.overlay.googleconfig
+[x] com.google.android.overlay.googlewebview
+--- android.auto_generated_characteristics_rro
+[x] com.google.android.overlay.largescreenconfig
+[x] com.google.android.overlay.pixelconfigcommon
+[exit 0]
+$ cmd overlay enable no.such
+
+Exception occurred while executing 'enable':
+java.lang.SecurityException: commit failed
+	at com.android.server.om.OverlayManagerService$1.commit(OverlayManagerService.java:947)
+	at com.android.server.om.OverlayManagerShellCommand.runEnableDisable(OverlayManagerShellCommand.java:252)
+	at com.android.server.om.OverlayManagerShellCommand.onCommand(OverlayManagerShellCommand.java:90)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+[exit 255]
+$ cmd overlay
+Overlay manager (overlay) commands:
+  help
+    Print this help text.
+  dump [--verbose] [--user USER_ID] [[FIELD] PACKAGE[:NAME]]
+    Print debugging information about the overlay manager.
+    With optional parameters PACKAGE and NAME, limit output to the specified
+    overlay or target. With optional parameter FIELD, limit output to
+[exit 255]
+$ settings --user current get global adb_enabled
+1
+[exit 0]
+$ am get-current-user
+0
+[exit 0]
+$ cmd overlay list | grep -E 'navbar|theme|corner|cutout'
+[ ] com.android.internal.display.cutout.emulation.corner
+[ ] com.android.internal.display.cutout.emulation.double
+[ ] com.android.internal.display.cutout.emulation.hole
+[ ] com.android.internal.display.cutout.emulation.tall
+[ ] com.android.internal.systemui.navbar.threebutton
+[ ] com.android.internal.systemui.navbar.twobutton
+[ ] com.android.internal.display.cutout.emulation.emu01
+[exit 0]
+$ cmd overlay list | grep -F com.android.internal.display.cutout.emulation.corner
+[ ] com.android.internal.display.cutout.emulation.corner
+[exit 0]
+$ cmd overlay enable com.android.internal.display.cutout.emulation.corner
+
+[exit 0]
+$ cmd overlay list | grep -F com.android.internal.display.cutout.emulation.corner
+[x] com.android.internal.display.cutout.emulation.corner
+[exit 0]
+$ cmd overlay disable com.android.internal.display.cutout.emulation.corner
+
+[exit 0]
+$ cmd overlay list | grep -F com.android.internal.display.cutout.emulation.corner
+[ ] com.android.internal.display.cutout.emulation.corner
+[exit 0]
+$ cmd overlay disable android.auto_generated_rro_vendor__
+
+Exception occurred while executing 'disable':
+java.lang.SecurityException: commit failed
+	at com.android.server.om.OverlayManagerService$1.commit(OverlayManagerService.java:947)
+	at com.android.server.om.OverlayManagerShellCommand.runEnableDisable(OverlayManagerShellCommand.java:252)
+	at com.android.server.om.OverlayManagerShellCommand.onCommand(OverlayManagerShellCommand.java:92)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+[exit 255]
+$ cmd overlay list | grep -F no.such.overlay
+
+[exit 1]
+$ device_config put activity_manager max_phantom_processes 2147483647
+
+[exit 0]
+$ device_config get activity_manager max_phantom_processes
+2147483647
+[exit 0]
+$ device_config delete activity_manager max_phantom_processes
+Successfully deleted max_phantom_processes from activity_manager
+[exit 0]
+$ device_config get activity_manager max_phantom_processes
+null
+[exit 0]
+$ settings list global | grep -Fx bee_probe=null
+
+[exit 1]
+$ settings put global bee_probe null
+
+[exit 0]
+$ settings list global | grep -Fx bee_probe=null
+bee_probe=null
+[exit 0]
+$ settings delete global bee_probe
+Deleted 1 rows
+[exit 0]
+$ settings put secure long_press_timeout 400; settings delete secure long_press_timeout; settings get secure long_press_timeout
+Deleted 1 rows
+null
+[exit 0]

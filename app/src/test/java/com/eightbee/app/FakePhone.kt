@@ -1,0 +1,114 @@
+package com.eightbee.app
+
+import com.eightbee.app.features.PhoneSetting
+import com.eightbee.app.features.SavedTweak
+import com.eightbee.app.features.TweakStore
+import java.io.IOException
+
+internal data class Reply(val output: String = "", val exitCode: Int = 0)
+
+/** Output captured on an emulator (resources/tweaks), written as "$ command", its output, then "[exit N]". */
+internal class Capture(sdk: Int) {
+    private val text = checkNotNull(javaClass.getResource("/tweaks/sdk$sdk.txt")).readText().replace("\r\n", "\n")
+
+    fun reply(command: String): Reply {
+        val start = text.indexOf("$ $command\n")
+        check(start >= 0) { "\"$command\" isn't in the capture" }
+        val (output, exitCode) = checkNotNull(Regex("\\n(.*?)\\n\\[exit (\\d+)]", RegexOption.DOT_MATCHES_ALL).find(text, start)).destructured
+        return Reply(output, exitCode.toInt())
+    }
+}
+
+internal val android16 = Capture(36)
+internal val android8 = Capture(26)
+
+/**
+ * A phone for tests that change settings. It keeps real state for `settings`, `device_config` and `wm density`,
+ * by the ids of [PhoneSetting].
+ */
+internal class FakePhone(vararg values: Pair<String, String>) {
+    val values = mutableMapOf(*values)
+    val commands = mutableListOf<String>()
+    val writes get() = commands.filter { Regex(" (put|delete) |^wm \\w+ .").containsMatchIn(it) }
+    var serial = "SERIAL-A"
+    var sdk = 36
+    var syncPause = "none"
+    var connected = true
+
+    /** Returns a reply to replace the real one, or null. */
+    var intercept: (String) -> Reply? = { null }
+
+    val connection = FakeConnectionManager(shellResponder = ::respond)
+
+    private fun respond(raw: String): String {
+        if (!connected) throw IOException("Not connected")
+        val command = raw.removeSurrounding("echo 80bee-start; { ", "; } 2>&1; echo \"80bee-exit:$?\"")
+        commands += command
+        val reply = intercept(command) ?: answer(command)
+        if (!connected) throw IOException("The device was disconnected.")
+        if (command == raw) return reply.output.trim()
+        val lineBreak = if (reply.output.isEmpty()) "" else "\n"
+        return "80bee-start\n${reply.output}${lineBreak}80bee-exit:${reply.exitCode}"
+    }
+
+    fun answer(command: String): Reply {
+        LIST.matchEntire(command)?.destructured?.let { (tool, namespace, quoted) ->
+            val (key, value) = unquote(quoted).split('=')
+            return if (values["$tool/$namespace/$key"] == value) Reply("$key=$value") else Reply(exitCode = 1)
+        }
+        KEY_VALUE.matchEntire(command)?.destructured?.let { (tool, verb, namespace, key, value) ->
+            val id = "$tool/$namespace/$key"
+            when (verb) {
+                "get" -> return Reply(values[id] ?: "null")
+                "put" -> values[id] = unquote(value)
+                "delete" -> values -= id
+            }
+            return Reply()
+        }
+        return when (command) {
+            "getprop ro.serialno" -> Reply(serial)
+            "getprop ro.build.version.sdk" -> Reply(sdk.toString())
+            "wm density" -> Reply("Physical density: 420" + values[DENSITY]?.let { "\nOverride density: $it" }.orEmpty())
+            "wm density reset", "wm density 420" -> Reply().also { values -= DENSITY }
+            else -> when {
+                command.startsWith("wm density ") -> Reply().also { values[DENSITY] = command.substringAfterLast(' ') }
+                "_sync_disabled_for_tests" in command -> answerConfigSync(command.removePrefix("device_config "))
+                else -> Reply()
+            }
+        }
+    }
+
+    /** Android 12 has `is_`, newer ones have `get_`, older ones have none of these (from its source: no emulator here runs it). */
+    private fun answerConfigSync(command: String): Reply {
+        val verb = command.substringBefore('_')
+        if (sdk < 31 || (verb == "get" && sdk < 33) || (verb == "is" && sdk >= 33)) return Reply("Invalid command: $command", 255)
+        when (verb) {
+            "get" -> return Reply(syncPause)
+            "is" -> return Reply((syncPause != "none").toString())
+        }
+        syncPause = command.substringAfter(' ')
+        values["settings/global/device_config_sync_disabled"] = if (syncPause == "persistent") "1" else "0"
+        return Reply()
+    }
+
+    private fun unquote(text: String) = text.removeSurrounding("'").replace("'\\''", "'")
+
+    companion object {
+        const val DENSITY = "wm/density"
+        private val LIST = Regex("(settings|device_config) list (\\S+) \\| grep -Fx (.+)", RegexOption.DOT_MATCHES_ALL)
+        private val KEY_VALUE =
+            Regex("(settings|device_config) (get|put|delete) (\\S+) (\\S+)(?: (.+))?", RegexOption.DOT_MATCHES_ALL)
+    }
+}
+
+internal class FakeTweakStore : TweakStore {
+    val saved = mutableMapOf<String, List<SavedTweak>>()
+    var canSave = true // if false, saves fail but stay in memory, like SharedPreferences
+
+    override fun load(phoneKey: String) = saved[phoneKey].orEmpty()
+
+    override fun save(phoneKey: String, tweaks: List<SavedTweak>): Boolean {
+        if (tweaks.isEmpty()) saved -= phoneKey else saved[phoneKey] = tweaks
+        return canSave
+    }
+}

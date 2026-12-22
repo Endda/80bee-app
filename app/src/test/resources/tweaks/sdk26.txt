@@ -1,0 +1,191 @@
+$ settings get global bee_probe
+null
+[exit 0]
+$ settings put global bee_probe null
+
+[exit 0]
+$ settings get global bee_probe
+null
+[exit 0]
+$ settings list global | grep bee_probe
+bee_probe=null
+[exit 0]
+$ settings put global bee_probe ''
+
+[exit 0]
+$ settings get global bee_probe
+
+[exit 0]
+$ settings list global | grep bee_probe
+bee_probe=
+[exit 0]
+$ settings put global bee_probe 'a  b"c$d;e=f'
+
+[exit 0]
+$ settings get global bee_probe
+a  b"c$d;e=f
+[exit 0]
+$ settings put global bee_probe 'line1
+line2'
+
+[exit 0]
+$ settings get global bee_probe
+line1
+line2
+[exit 0]
+$ settings delete global bee_probe
+Deleted 1 rows
+[exit 0]
+$ settings delete global bee_probe
+Deleted 0 rows
+[exit 0]
+$ settings put global bee_probe -5
+
+[exit 0]
+$ settings get global bee_probe
+-5
+[exit 0]
+$ settings delete global bee_probe
+Deleted 1 rows
+[exit 0]
+$ settings put system bee_probe 1
+
+[exit 0]
+$ settings put system font_scale abc
+
+Exception occurred while executing:
+java.lang.IllegalArgumentException: Invalid value: abc for setting: font_scale
+	at com.android.providers.settings.SettingsProvider.validateSystemSettingValue(SettingsProvider.java:1457)
+	at com.android.providers.settings.SettingsProvider.mutateSystemSetting(SettingsProvider.java:1421)
+	at com.android.providers.settings.SettingsProvider.insertSystemSetting(SettingsProvider.java:1357)
+	at com.android.providers.settings.SettingsProvider.call(SettingsProvider.java:375)
+[exit 255]
+$ settings get system font_scale
+1.0
+[exit 0]
+$ settings get bogus x
+Invalid namespace 'bogus'
+[exit 255]
+$ settings put secure bluetooth_address zz
+
+[exit 0]
+$ device_config get activity_manager bee_probe
+/system/bin/sh: device_config: not found
+[exit 127]
+$ device_config put activity_manager bee_probe 'a b'
+/system/bin/sh: device_config: not found
+[exit 127]
+$ device_config get activity_manager bee_probe
+/system/bin/sh: device_config: not found
+[exit 127]
+$ device_config delete activity_manager bee_probe
+/system/bin/sh: device_config: not found
+[exit 127]
+$ device_config delete activity_manager bee_probe
+/system/bin/sh: device_config: not found
+[exit 127]
+$ wm size
+Physical size: 1080x2400
+[exit 0]
+$ wm density
+Physical density: 420
+[exit 0]
+$ wm density 440
+
+[exit 0]
+$ wm density
+Physical density: 420
+Override density: 440
+[exit 0]
+$ wm density reset
+
+[exit 0]
+$ wm size 5x5
+
+[exit 0]
+$ wm size
+Physical size: 1080x2400
+Override size: 200x200
+[exit 0]
+$ wm size reset
+
+[exit 0]
+$ wm density abc
+Error: bad number java.lang.NumberFormatException: For input string: "abc"
+[exit 0]
+$ cmd overlay list | head -5
+
+[exit 0]
+$ cmd overlay list android
+
+[exit 0]
+$ cmd overlay enable no.such
+
+[exit 1]
+$ cmd overlay
+Overlay manager (overlay) commands:
+  help
+    Print this help text.
+  dump [--verbose] [--user USER_ID] [PACKAGE [PACKAGE [...]]]
+    Print debugging information about the overlay manager.
+  list [--user USER_ID] [PACKAGE [PACKAGE [...]]]
+    Print information about target and overlay packages.
+[exit 255]
+$ settings --user current get global adb_enabled
+1
+[exit 0]
+$ am get-current-user
+0
+[exit 0]
+$ cmd overlay list | grep -E 'navbar|theme|corner|cutout'
+
+[exit 1]
+$ cmd overlay list | grep -F com.android.internal.display.cutout.emulation.corner
+
+[exit 1]
+$ cmd overlay enable com.android.internal.display.cutout.emulation.corner
+
+[exit 1]
+$ cmd overlay list | grep -F com.android.internal.display.cutout.emulation.corner
+
+[exit 1]
+$ cmd overlay disable com.android.internal.display.cutout.emulation.corner
+
+[exit 1]
+$ cmd overlay list | grep -F com.android.internal.display.cutout.emulation.corner
+
+[exit 1]
+$ cmd overlay disable android.auto_generated_rro_vendor__
+
+[exit 1]
+$ cmd overlay list | grep -F no.such.overlay
+
+[exit 1]
+$ device_config put activity_manager max_phantom_processes 2147483647
+/system/bin/sh: device_config: not found
+[exit 127]
+$ device_config get activity_manager max_phantom_processes
+/system/bin/sh: device_config: not found
+[exit 127]
+$ device_config delete activity_manager max_phantom_processes
+/system/bin/sh: device_config: not found
+[exit 127]
+$ device_config get activity_manager max_phantom_processes
+/system/bin/sh: device_config: not found
+[exit 127]
+$ settings list global | grep -Fx bee_probe=null
+
+[exit 1]
+$ settings put global bee_probe null
+
+[exit 0]
+$ settings list global | grep -Fx bee_probe=null
+bee_probe=null
+[exit 0]
+$ settings delete global bee_probe
+Deleted 1 rows
+[exit 0]
+$ settings put secure long_press_timeout 400; settings delete secure long_press_timeout; settings get secure long_press_timeout
+Deleted 1 rows
+null
+[exit 0]
