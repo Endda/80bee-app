@@ -14,13 +14,18 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsToggleable
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -32,9 +37,16 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.eightbee.app.connection.ConnectionState
 import com.eightbee.app.features.BackgroundOperationCoordinator
 import com.eightbee.app.features.BootloaderWizardController
+import com.eightbee.app.features.ConfigSyncPause
 import com.eightbee.app.features.DebloaterController
 import com.eightbee.app.features.FastbootCommandPolicy
 import com.eightbee.app.features.NoUndoQuestion
+import com.eightbee.app.features.PhoneSetting
+import com.eightbee.app.features.SavedTweak
+import com.eightbee.app.features.ScreenDensity
+import com.eightbee.app.features.SettingValue
+import com.eightbee.app.features.UndoState
+import com.eightbee.app.features.UndoStep
 import com.eightbee.app.ui.AboutTab
 import com.eightbee.app.ui.AudioModsScreen
 import com.eightbee.app.ui.BatteryDiagnosticScreen
@@ -53,19 +65,21 @@ import com.eightbee.app.ui.NoUndoDialog
 import com.eightbee.app.ui.PixelMagiskPatcherContent
 import com.eightbee.app.ui.SideloadSheetContent
 import com.eightbee.app.ui.UiAdjustmentsScreen
+import com.eightbee.app.ui.UndoListContent
 import com.eightbee.app.ui.WorkingIndicator
 import com.eightbee.app.ui.theme.EightBeeAppTheme
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.AfterClass
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
+import java.io.File
 
 /** Every screen, at normal and at the largest font size, in light and dark. */
 @RunWith(Parameterized::class)
@@ -93,6 +107,39 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
         showDashboard()
         compose.onNodeWithText(string(R.string.nav_activity)).performClick()
         compose.assertAccessible()
+        compose.onNodeWithText(string(R.string.activity_undo)).performClick()
+        compose.assertAccessible()
+    }
+
+    @Test
+    fun undoList() {
+        fun tweak(setting: PhoneSetting, old: SettingValue?, value: String?, time: Long) =
+            SavedTweak(setting, old, value, pending = time == 3L, Tool.PRIVATE_DNS, "Private DNS: dns.quad9.net", time)
+
+        fun step(vararg tweaks: SavedTweak) = UndoStep(tweaks[0].time, tweaks[0].label, tweaks[0].tool, tweaks.toList())
+        val state = UndoState(
+            steps = listOf(
+                step(
+                    tweak(PhoneSetting.global("private_dns_specifier"), SettingValue(null), "dns.quad9.net", 3),
+                    tweak(PhoneSetting.global("private_dns_mode"), SettingValue(""), "hostname", 3)
+                ),
+                step(tweak(ScreenDensity, SettingValue("450"), null, 2)),
+                step(tweak(ConfigSyncPause, null, "persistent", 1))
+            ),
+            result = "Put back: Animation speed: 0.5x"
+        )
+        val undone = mutableListOf<Long>()
+        show { UndoListContent(state, enabled = true, onUndo = { steps -> undone += steps.map { it.time } }) }
+        compose.assertAccessibleToBottom()
+        compose.onNodeWithText(state.result!!).assert(isPoliteLiveRegion)
+        // The last one's old value is unknown, so it has no button.
+        compose.onAllNodesWithText(string(R.string.undo_step)).assertCountEquals(2)[1].performScrollTo().performClick()
+        assertEquals(listOf(2L), undone)
+
+        compose.onNodeWithText(string(R.string.undo_all)).performScrollTo().performClick()
+        compose.assertAccessible()
+        compose.onNode(hasText(string(R.string.undo_all)) and hasAnyAncestor(isDialog())).performClick()
+        assertEquals(listOf(2L, 3L, 2L), undone)
     }
 
     @Test

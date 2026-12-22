@@ -197,18 +197,8 @@ class DeviceTweaksControllerTest {
     }
 
     /** Runs [action] against [phone] and returns the console text it ends with. */
-    private fun FakePhone.tweak(engine: TweakEngine, action: DeviceTweaksController.() -> Unit): String = runBlocking {
-        lateinit var runner: CommandRunner
-        coroutineScope {
-            runner = eagerRunner(this, connection)
-            DeviceTweaksController(Application(), this, { connection }, runner, engine).action()
-        }
-        runner.output.value
-    }
-
-    private fun FakePhone.undoAll(engine: TweakEngine) = runBlocking {
-        assertEquals(emptyList<Any>(), engine.undo(connection, engine.list(connection).map { it.setting }.toSet()).failed)
-    }
+    private fun FakePhone.tweak(engine: TweakEngine, action: DeviceTweaksController.() -> Unit): String =
+        runJobs { scope, runner -> DeviceTweaksController(Application(), scope, { connection }, runner, engine).action() }
 
     @Test
     fun everySettingTheToolsChangeCanBeUndone() {

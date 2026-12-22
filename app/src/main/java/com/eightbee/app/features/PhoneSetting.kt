@@ -27,6 +27,9 @@ class TweakException(val error: TweakError, message: String = error.text) : Exce
 sealed class PhoneSetting(val id: String) {
     open fun accepts(value: String?): Boolean = true
 
+    /** Prints the value in some form, for reading many settings at once. Only [read] gives the exact value. */
+    abstract val readCommand: String
+
     abstract suspend fun read(conn: ConnectionManager): String?
 
     /** The form in which [read] will report [value]. */
@@ -36,6 +39,10 @@ sealed class PhoneSetting(val id: String) {
 
     companion object {
         fun global(key: String): PhoneSetting = KeyValueSetting("settings", "global", key)
+
+        fun system(key: String): PhoneSetting = KeyValueSetting("settings", "system", key)
+
+        fun secure(key: String): PhoneSetting = KeyValueSetting("settings", "secure", key)
 
         fun deviceConfig(namespace: String, key: String): PhoneSetting = KeyValueSetting("device_config", namespace, key)
 
@@ -60,8 +67,10 @@ private data class KeyValueSetting(val tool: String, val namespace: String, val 
         require(isSafe(tool, namespace, key)) { "Unsafe setting: $id" }
     }
 
+    override val readCommand = "$tool get $namespace $key"
+
     override suspend fun read(conn: ConnectionManager): String? {
-        val result = conn.runForTweak("$tool get $namespace $key")
+        val result = conn.runForTweak(readCommand)
         if (result.hasFailed) throw result.explain()
         if (result.output != "null") return result.output
         // "null" is printed for a key that was never set, and also for one that holds the word "null".
@@ -87,17 +96,19 @@ data object ScreenDensity : PhoneSetting("wm/density") {
     private val PHYSICAL = Regex("^Physical density: (\\S+)", RegexOption.MULTILINE)
     private val OVERRIDE = Regex("^Override density: (\\S+)", RegexOption.MULTILINE)
 
+    override val readCommand = "wm density"
+
     override fun accepts(value: String?): Boolean = value == null || VALUE.matches(value)
 
     override suspend fun read(conn: ConnectionManager): String? {
-        val result = conn.runForTweak("wm density")
+        val result = conn.runForTweak(readCommand)
         if (!PHYSICAL.containsMatchIn(result.output)) throw result.explain()
         return OVERRIDE.find(result.output)?.groupValues?.get(1)
     }
 
     /** The screen's own density counts as "not set": `wm` doesn't list it as an override. */
     override suspend fun normalize(value: String?, conn: ConnectionManager): String? =
-        value.takeIf { it != PHYSICAL.find(conn.runForTweak("wm density").output)?.groupValues?.get(1) }
+        value.takeIf { it != PHYSICAL.find(conn.runForTweak(readCommand).output)?.groupValues?.get(1) }
 
     override fun writeCommand(value: String?): String = "wm density ${value ?: "reset"}"
 }
@@ -106,10 +117,12 @@ data object ScreenDensity : PhoneSetting("wm/density") {
 data object ConfigSyncPause : PhoneSetting("config_sync/config_sync_pause") {
     private val MODES = setOf("none", "persistent", "until_reboot")
 
+    override val readCommand = "device_config get_sync_disabled_for_tests"
+
     override fun accepts(value: String?): Boolean = value in MODES
 
     override suspend fun read(conn: ConnectionManager): String? {
-        val mode = conn.runForTweak("device_config get_sync_disabled_for_tests").output
+        val mode = conn.runForTweak(readCommand).output
         if (mode in MODES) return mode
         // Android 12 only says whether it's paused. It keeps a lasting pause in a setting.
         val paused = conn.runForTweak("device_config is_sync_disabled_for_tests")

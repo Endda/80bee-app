@@ -102,7 +102,7 @@ class DeviceTweaksController(
     /** Makes a change that can be undone, then shows what the phone has now. */
     private fun applyTweak(status: String, step: TweakStep, doneMessage: String) {
         runner.run(status, afterSuccess = ::refreshSettingsInternal) { conn ->
-            if (engine.apply(conn, step)) doneMessage else NOT_CHANGED
+            if (engine.apply(conn, step)) doneMessage else TweakEngine.NOT_CHANGED
         }
     }
 
@@ -285,7 +285,7 @@ class DeviceTweaksController(
             if (engine.apply(conn, TweakStep(Tool.AUDIO_MODS, "Volume safety limit: off", changes))) {
                 "Bypass applied successfully! Rebooting the device is highly recommended."
             } else {
-                NOT_CHANGED
+                TweakEngine.NOT_CHANGED
             }
         }
     }
@@ -296,7 +296,7 @@ class DeviceTweaksController(
             if (engine.restore(conn, TweakStep(Tool.AUDIO_MODS, "Volume safety limit: reset", defaults))) {
                 "Volume safety settings restored! Reboot recommended."
             } else {
-                NOT_CHANGED
+                TweakEngine.NOT_CHANGED
             }
         }
     }
@@ -427,8 +427,6 @@ class DeviceTweaksController(
     }
 
     companion object {
-        private const val NOT_CHANGED = "Nothing was changed."
-
         private val DNS_MODE = PhoneSetting.global("private_dns_mode")
 
         private val ANIMATION_SCALES =

@@ -24,6 +24,23 @@
     <string name="no_undo_cannot_save_format">80bee can\'t save the current setting. If you continue, it won\'t be able to put \"%1$s\" back the way it was.</string>
     <string name="no_undo_confirm">Change it anyway</string>
 
+    <!-- Activity -->
+    <string name="activity_log">Log</string>
+    <string name="activity_undo">Undo</string>
+    <string name="undo_note">80bee saves the old value before it changes a setting. The list is kept in this app, separately for each phone. It covers settings, not apps, permissions, or one-time actions.</string>
+    <string name="undo_empty">Nothing to undo on this phone.</string>
+    <string name="undo_step">Undo</string>
+    <string name="undo_step_format">Undo %1$s</string>
+    <string name="undo_all">Undo all</string>
+    <string name="undo_all_title_format">Undo all %1$d changes?</string>
+    <string name="undo_all_body">Every setting in the list goes back to its old value.</string>
+    <string name="undo_setting_format">%1$s: was %2$s, changed to %3$s</string>
+    <string name="undo_value_default">the default</string>
+    <string name="undo_value_empty">empty</string>
+    <string name="undo_value_unknown">unknown</string>
+    <string name="undo_interrupted">This was interrupted, so the change may or may not be in place.</string>
+    <string name="undo_unknown_old_value">80bee couldn\'t read the old value, so it can\'t put it back.</string>
+
     <!-- Background Service -->
     <string name="bg_service_channel_name">Background Operations Channel</string>
     <string name="bg_service_notification_title">80bee Background Service</string>

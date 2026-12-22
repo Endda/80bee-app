@@ -1,8 +1,14 @@
 package com.eightbee.app
 
+import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.PhoneSetting
 import com.eightbee.app.features.SavedTweak
+import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.TweakStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import java.io.IOException
 
 internal data class Reply(val output: String = "", val exitCode: Int = 0)
@@ -51,7 +57,23 @@ internal class FakePhone(vararg values: Pair<String, String>) {
         return "80bee-start\n${reply.output}${lineBreak}80bee-exit:${reply.exitCode}"
     }
 
+    /** Runs [action], waits for the jobs it starts, and returns the console text they end with. */
+    fun runJobs(action: suspend (CoroutineScope, CommandRunner) -> Unit): String = runBlocking {
+        lateinit var runner: CommandRunner
+        coroutineScope {
+            runner = eagerRunner(this, connection)
+            action(this, runner)
+        }
+        runner.output.value
+    }
+
+    fun undoAll(engine: TweakEngine) = runBlocking {
+        assertEquals(emptyList<Any>(), engine.undo(connection, engine.list(connection).map { it.setting }.toSet()).failed)
+    }
+
     fun answer(command: String): Reply {
+        val queries = QUERY.findAll(command).map { it.destructured }.toList() // queryKeyValues
+        if (queries.isNotEmpty()) return Reply(queries.joinToString("\n") { (marker, query) -> marker + answer(query).output })
         LIST.matchEntire(command)?.destructured?.let { (tool, namespace, quoted) ->
             val (key, value) = unquote(quoted).split('=')
             return if (values["$tool/$namespace/$key"] == value) Reply("$key=$value") else Reply(exitCode = 1)
@@ -95,6 +117,7 @@ internal class FakePhone(vararg values: Pair<String, String>) {
 
     companion object {
         const val DENSITY = "wm/density"
+        private val QUERY = Regex("echo \"(__K_\\S+?__=)\\$\\((.+?) 2>/dev/null\\)\"")
         private val LIST = Regex("(settings|device_config) list (\\S+) \\| grep -Fx (.+)", RegexOption.DOT_MATCHES_ALL)
         private val KEY_VALUE =
             Regex("(settings|device_config) (get|put|delete) (\\S+) (\\S+)(?: (.+))?", RegexOption.DOT_MATCHES_ALL)

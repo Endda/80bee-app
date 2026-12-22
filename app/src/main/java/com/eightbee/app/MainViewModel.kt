@@ -22,6 +22,7 @@ import com.eightbee.app.features.PrefsTweakStore
 import com.eightbee.app.features.PrefsWirelessTargetStore
 import com.eightbee.app.features.SideloadController
 import com.eightbee.app.features.TweakEngine
+import com.eightbee.app.features.UndoController
 import com.eightbee.app.features.WirelessController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -73,7 +74,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val batteryOptimizerController = BatteryOptimizerController(
         scope = viewModelScope,
         connectionProvider = { _activeConnection.value },
-        runner = commandRunner
+        runner = commandRunner,
+        engine = tweakEngine
+    )
+
+    val undoController = UndoController(
+        scope = viewModelScope,
+        connectionProvider = { _activeConnection.value },
+        runner = commandRunner,
+        engine = tweakEngine,
+        onUndone = deviceTweaksController::refreshSettings
     )
 
     val bootloaderWizardController = BootloaderWizardController(
@@ -110,9 +120,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             activeConnection.collectLatest { conn ->
                 deviceTweaksController.forgetDevice()
+                undoController.onConnectionChanged()
                 conn?.connectionState?.collect { state ->
                     magiskPatcherController.onConnectionStateChanged(state)
                     deviceTweaksController.onConnectionStateChanged(state)
+                    undoController.onConnectionChanged()
                     // A dropped wireless link can't come back by itself (unlike OTG), so leave the dashboard.
                     if (conn === wirelessManager && state == ConnectionState.Disconnected) {
                         setActiveConnection(null)

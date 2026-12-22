@@ -435,8 +435,7 @@ class TweakEngineTest {
         val write = Regex("\\b(settings (put|delete|reset)|device_config (put|delete|reset|set_\\w+)|wm (size|density) \\S)")
         val files = File("src/main/java").walk().filter { it.extension == "kt" }.toList()
         assertTrue(files.size > 30)
-        // OptimizerTweak.kt moves to the engine next.
-        val writers = files.filter { it.name !in setOf("PhoneSetting.kt", "OptimizerTweak.kt") && write.containsMatchIn(it.readText()) }
+        val writers = files.filter { it.name != "PhoneSetting.kt" && write.containsMatchIn(it.readText()) }
         assertEquals(emptyList<File>(), writers)
     }
 }

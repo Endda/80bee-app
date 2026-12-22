@@ -8,14 +8,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Reads and switches the [OptimizerTweak]s; [state] holds the ones currently on. */
 class BatteryOptimizerController(
     private val scope: CoroutineScope,
     private val connectionProvider: () -> ConnectionManager?,
-    private val runner: CommandRunner
+    private val runner: CommandRunner,
+    private val engine: TweakEngine
 ) {
     private val _state = MutableStateFlow<Set<OptimizerTweak>>(emptySet())
     val state: StateFlow<Set<OptimizerTweak>> = _state.asStateFlow()
@@ -27,8 +27,7 @@ class BatteryOptimizerController(
         refreshJob?.cancel()
         refreshJob = scope.launch(Dispatchers.IO) {
             try {
-                val values = conn.queryKeyValues(REFRESH_QUERIES)
-                _state.value = OptimizerTweak.entries.filter { it.isActive(values) }.toSet()
+                readState(conn)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -36,23 +35,26 @@ class BatteryOptimizerController(
         }
     }
 
-    /** Runs [tweak]'s on or off batch as one job and records the new state only if the whole batch succeeds. */
+    private suspend fun readState(conn: ConnectionManager) {
+        val read = conn.queryKeyValues(REFRESH_QUERIES)
+        _state.value = OptimizerTweak.entries.filter { tweak -> tweak.values.all { it.isIn(read[it.setting.id]) } }.toSet()
+    }
+
+    /** Turning a switch off puts back the values from before 80bee turned it on, or Android's defaults if none are saved. */
     fun setTweak(tweak: OptimizerTweak, active: Boolean) {
-        val change = if (active) tweak.on else tweak.off
-        val commands = if (active) {
-            change.commands
-        } else {
-            val stillShared = (_state.value - tweak).flatMap { it.sharedRestore }
-            change.commands + (tweak.sharedRestore - stillShared.toSet())
-        }
-        runner.run(change.status) { conn ->
-            conn.runShellBatch(commands)
-            _state.update { if (active) it + tweak else it - tweak }
-            change.message
+        runner.run("Changing battery settings...", afterSuccess = ::readState) { conn ->
+            val step = if (active) tweak.turnOn() else tweak.turnOff(stillOn = _state.value)
+            val changed = try {
+                if (active) engine.apply(conn, step) else engine.restore(conn, step)
+            } catch (e: TweakException) {
+                refreshState() // part of the change may be in place
+                throw e
+            }
+            if (changed) "${step.label}." else TweakEngine.NOT_CHANGED
         }
     }
 
     private companion object {
-        val REFRESH_QUERIES = buildMap { OptimizerTweak.entries.forEach { putAll(it.queries) } }
+        val REFRESH_QUERIES = OptimizerTweak.entries.flatMap { it.values }.associate { it.setting.id to it.setting.readCommand }
     }
 }

@@ -5,6 +5,7 @@ import android.os.Build
 import androidx.core.content.edit
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eightbee.app.features.ConfigSyncPause
+import com.eightbee.app.features.OptimizerTweak
 import com.eightbee.app.features.PhoneSetting
 import com.eightbee.app.features.PrefsTweakStore
 import com.eightbee.app.features.SavedTweak
@@ -87,6 +88,25 @@ class TweakEngineDeviceTest {
     fun configUpdatesPauseAndResume() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
         changesAndGoesBack(ConfigSyncPause, "until_reboot")
+    }
+
+    @Test
+    fun batterySwitchesChangeAndGoBackUnlessAndroidLocksThem() {
+        for (tweak in OptimizerTweak.entries) {
+            val settings = tweak.turnOn().changes.map { it.setting }
+            fun values() = settings.map { runCatching { read(it) }.getOrNull() } // Android 8 has no device_config to read
+            val old = values()
+            val error = failure { runBlocking { engine.apply(connection, tweak.turnOn()) } }
+            if (settings.any { it.id.startsWith("device_config/") }) {
+                val locked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) TweakError.LOCKED else TweakError.UNSUPPORTED
+                assertEquals("$tweak", locked, error)
+            } else {
+                assertEquals("$tweak", null, error)
+                assertEquals("$tweak", tweak.turnOn().changes.map { it.value }, values())
+                undoAll()
+            }
+            assertEquals("$tweak", old, values())
+        }
     }
 
     @Test

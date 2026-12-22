@@ -32,7 +32,8 @@ class NoUndoQuestion(val label: String, val canRead: Boolean) {
  * Before each change it reads the current value and saves it in [store], then writes the new value and reads it back
  * to confirm the phone took it. Saved values are kept per phone, under a hash of its serial number.
  *
- * Failures are thrown as [TweakException]. Call it from a [CommandRunner] job, so only one change runs at a time.
+ * Failures are thrown as [TweakException]. Except for [list], call it from a [CommandRunner] job, so only one change
+ * runs at a time.
  */
 class TweakEngine(private val store: TweakStore, private val now: () -> Long = System::currentTimeMillis) {
     private val _question = MutableStateFlow<NoUndoQuestion?>(null)
@@ -99,7 +100,7 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
             val canUndo = stored && left.any { it.entry.old != null }
             throw TweakException(
                 e.error,
-                "${e.message} Part of the change may still be in place." + if (canUndo) " If so, you can undo it." else ""
+                "${e.message} Part of the change may still be in place." + if (canUndo) " If so, you can undo it in the Activity tab." else ""
             )
         }
         // Back to how it was, so nothing to undo. Only now: a failed step still needs these old values.
@@ -214,4 +215,9 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
                 true // its saved entry stays, so it can still be undone later
             }
         }
+
+    companion object {
+        /** What tools say when [apply] or [restore] returns false. */
+        const val NOT_CHANGED = "Nothing was changed."
+    }
 }

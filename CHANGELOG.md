@@ -9,7 +9,7 @@ All notable changes to **80bee** are documented in this file.
 - You can search for a tool with everyday words, such as "block ads" or "phone is slow".
 - Tools that can't work on the connected phone now stay on the list and say why, instead of disappearing.
 - Debloater and Sideload each have their own card.
-- The Log tab is now called **Activity**.
+- The Log tab is now called **Activity**, and it has a new **Undo** list. It shows the settings 80bee changed on the connected phone, what they were before, and lets you put them back one at a time or all at once. Each phone gets its own list.
 - Screen readers can jump between headings on every screen. They also tell you when 80bee is working, when it's ready again, and when Sideload, the Bootloader wizard, or the Magisk Patcher moves to its next step.
 - Checkboxes and switches now read out what they're for, and you can tap anywhere on the row to change them.
 - The Magisk Patcher shows its progress in plain words instead of codes like READY_FOR_IMAGE.
@@ -19,6 +19,7 @@ All notable changes to **80bee** are documented in this file.
 - With your phone's text set to its largest size, buttons, titles, and pairing steps no longer get squeezed or cut off.
 - Plugging in a phone over OTG now loads its current settings as soon as it's connected.
 - Private DNS, UI Adjustments, Adaptive Battery, Audio Mods, and the Home Assistant setup now check that the phone really made the change. If it didn't, you get the reason in plain words. They used to say it worked either way.
+- Turning off a Battery Optimizer switch now puts back the settings you had before you turned it on. It uses Android's defaults only if nothing was saved. If your phone blocks a switch, 80bee tells you why (newer Android versions block Maximum Hibernation, Zero Maintenance Standby, and Background Drain Monitor).
 - **Restore Stock Safety Limits** in Audio Mods now puts back the settings you had before the bypass. It uses Android's defaults only if nothing was saved.
 - The Home Assistant setup no longer pauses Google's settings updates on every phone. Only Android 12 needs that. It also works on Android 11 and older now, where it used to stop with an error.
 
