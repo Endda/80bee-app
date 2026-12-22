@@ -58,6 +58,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.R
+import com.eightbee.app.TextRes
+
+/** The text itself, in the app's language. */
+@Composable
+fun TextRes.text(): String {
+    val shown = args.map { if (it is TextRes) it.text() else it }
+    return stringResource(messageRes, *shown.toTypedArray())
+}
 
 /** Lets screen reader users jump to this text as a heading. */
 fun Modifier.heading(): Modifier = semantics { heading() }

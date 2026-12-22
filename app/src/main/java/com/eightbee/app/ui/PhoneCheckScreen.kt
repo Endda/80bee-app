@@ -1,0 +1,105 @@
+package com.eightbee.app.ui
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.eightbee.app.R
+import com.eightbee.app.connection.ConnectionManager
+import com.eightbee.app.features.CheckFinding
+import com.eightbee.app.features.CheckResult
+import com.eightbee.app.features.PhoneCheck
+import com.eightbee.app.features.PhoneCheckController
+import com.eightbee.app.features.PhoneCheckState
+import com.eightbee.app.features.isShellReady
+
+@Composable
+fun UsedPhoneCheckScreen(
+    controller: PhoneCheckController,
+    activeConnection: ConnectionManager?,
+    isExecuting: Boolean,
+    onBack: () -> Unit
+) {
+    val state by controller.state.collectAsState()
+    // Read again whenever the connection changes
+    val isConnected = activeConnection?.connectionState?.collectAsState()?.value.let { activeConnection?.isShellReady == true }
+
+    PhoneCheckContent(
+        title = stringResource(R.string.tool_used_phone_check_name),
+        introTitle = stringResource(R.string.used_phone_card_title),
+        intro = stringResource(R.string.used_phone_card_desc),
+        state = state,
+        enabled = isConnected && !isExecuting,
+        onStart = controller::start,
+        onBack = onBack
+    )
+}
+
+/** A page of read-only checks: what it does, a button to run them, and a card for each result. */
+@Composable
+fun PhoneCheckContent(
+    title: String,
+    introTitle: String,
+    intro: String,
+    state: PhoneCheckState,
+    enabled: Boolean,
+    onStart: () -> Unit,
+    onBack: () -> Unit
+) {
+    ToolScreenScaffold(title = title, onBack = onBack) {
+        ToolIntroCard(title = introTitle, description = intro)
+        Spacer(modifier = Modifier.height(12.dp))
+        Button(onClick = onStart, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
+            Text(stringResource(R.string.check_run))
+        }
+        // Always here, because screen readers announce a change to existing text more reliably than new text.
+        Text(
+            state.status,
+            modifier = Modifier.padding(vertical = 12.dp).announceChanges(),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        if (state.findings.isNotEmpty()) {
+            ToolSectionHeader(stringResource(R.string.check_results_header))
+            Spacer(modifier = Modifier.height(8.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                state.findings.forEach { (check, finding) -> FindingCard(check, finding) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FindingCard(check: PhoneCheck, finding: CheckFinding) {
+    val colors = MaterialTheme.colorScheme
+    val (icon, color) = when (finding.result) {
+        CheckResult.BAD -> Icons.Filled.Warning to colors.error
+        CheckResult.WARN -> Icons.Filled.Warning to colors.tertiary
+        CheckResult.UNKNOWN -> Icons.Filled.Info to colors.onSurfaceVariant
+        CheckResult.GOOD -> Icons.Filled.CheckCircle to colors.primary
+    }
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(icon, contentDescription = null, tint = color)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(check.titleRes), modifier = Modifier.heading(), style = MaterialTheme.typography.titleMedium)
+                Text(
+                    stringResource(finding.result.labelRes),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = color
+                )
+                Text(finding.summary.text(), style = MaterialTheme.typography.bodyMedium)
+                finding.details.forEach {
+                    Text(it.text(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}

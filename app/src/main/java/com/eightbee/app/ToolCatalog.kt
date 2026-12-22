@@ -55,6 +55,10 @@ enum class Tool(
         ToolGroup.CHECK, R.string.tool_bluetooth_repair_name, R.string.tool_bluetooth_repair_desc,
         R.string.tool_bluetooth_repair_words, ToolState.BETA, Screen.BluetoothRepair
     ),
+    USED_PHONE_CHECK(
+        ToolGroup.CHECK, R.string.tool_used_phone_check_name, R.string.tool_used_phone_check_desc,
+        R.string.tool_used_phone_check_words, ToolState.BETA, Screen.UsedPhoneCheck
+    ),
     DEBLOATER(
         ToolGroup.APPS, R.string.tool_debloater_name, R.string.tool_debloater_desc,
         R.string.tool_debloater_words, ToolState.STABLE, Screen.Debloater
@@ -112,8 +116,8 @@ data class ConnectedPhone(
     val sdk: Int = 0
 )
 
-/** A string resource and its arguments. */
-data class UnavailableReason(@param:StringRes val messageRes: Int, val args: List<String> = emptyList())
+/** A string resource and its arguments, which can be other [TextRes]es. Shown with `text()`. */
+data class TextRes(@param:StringRes val messageRes: Int, val args: List<Any> = emptyList())
 
 object ToolCatalog {
     // Left out of searches, so "make my phone faster" finds the same as "faster"
@@ -144,13 +148,13 @@ object ToolCatalog {
         text.lowercase().replace(IGNORED_MARKS, "").split(WORD_BREAK).filter { it.isNotEmpty() }
 
     /** Why a tool with these [needs] can't run on [phone], or null if it can. */
-    fun unavailableReason(needs: ToolNeeds, phone: ConnectedPhone): UnavailableReason? = when {
-        needs.usbFastboot && !phone.supportsFastboot -> UnavailableReason(R.string.reason_needs_usb)
+    fun unavailableReason(needs: ToolNeeds, phone: ConnectedPhone): TextRes? = when {
+        needs.usbFastboot && !phone.supportsFastboot -> TextRes(R.string.reason_needs_usb)
         // Brand and version can't be read in Fastboot mode, so any we have may be from another phone.
-        phone.inFastboot -> if (needs.usbFastboot) null else UnavailableReason(R.string.reason_in_fastboot)
+        phone.inFastboot -> if (needs.usbFastboot) null else TextRes(R.string.reason_in_fastboot)
         needs.brand != null && phone.brand.isNotBlank() && !phone.brand.equals(needs.brand, ignoreCase = true) ->
-            UnavailableReason(R.string.reason_brand, listOf(needs.brand, phone.brand.replaceFirstChar(Char::uppercase)))
-        phone.sdk in 1 until needs.minSdk -> UnavailableReason(R.string.reason_android, listOf(needs.minAndroid))
+            TextRes(R.string.reason_brand, listOf(needs.brand, phone.brand.replaceFirstChar(Char::uppercase)))
+        phone.sdk in 1 until needs.minSdk -> TextRes(R.string.reason_android, listOf(needs.minAndroid))
         else -> null
     }
 }

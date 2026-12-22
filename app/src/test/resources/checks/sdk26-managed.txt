@@ -1,0 +1,37 @@
+$ getprop ro.product.manufacturer; getprop ro.build.version.sdk
+unknown
+26
+[exit 0]
+$ dumpsys account --checkin | sed 's/^User UserInfo{\([0-9]*\).*/User \1/'
+User 0
+  t.dummy.type,2
+  
+[exit 0]
+$ settings get global secure_frp_mode
+null
+[exit 0]
+$ dumpsys device_policy | grep -E '^Current Device Policy|^ *(Device|Profile) Owner ?(\(.*\))?: *$|^ *Enabled Device Admins|^    package=|^    [^ ]+/[^ ]+:$'
+Current Device Policy Manager state:
+  Device Owner: 
+    package=t.dummy
+  Enabled Device Admins (User 0, provisioningState: 3):
+    com.google.android.gms/.mdm.receivers.MdmDeviceAdminReceiver:
+    t.dummy/.Admin:
+[exit 0]
+$ pm list packages | grep -E '^package:(android|com.google.android.apps.devicelock|com.trustonic.telecoms.standard.dlc|com.trustonic.telecoms.standard.dpc|com.payjoy.access)$'
+package:android
+[exit 0]
+$ for p in ro.boot.verifiedbootstate ro.boot.flash.locked ro.boot.vbmeta.device_state ro.boot.warranty_bit ro.build.tags ro.build.type; do echo "$p=$(getprop $p)"; done
+ro.boot.verifiedbootstate=
+ro.boot.flash.locked=
+ro.boot.vbmeta.device_state=
+ro.boot.warranty_bit=
+ro.build.tags=dev-keys
+ro.build.type=userdebug
+[exit 0]
+$ command -v su
+/system/xbin/su
+[exit 0]
+$ pm list packages | grep -E '^package:(android|com.topjohnwu.magisk|me.weishu.kernelsu|com.rifsxd.ksunext|com.sukisu.nova|me.bmax.apatch)$'
+package:android
+[exit 0]

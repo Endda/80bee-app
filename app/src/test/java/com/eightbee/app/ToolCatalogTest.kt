@@ -50,6 +50,7 @@ class ToolCatalogTest {
         assertTrue("group name", Tool.AUDIO_MODS in find("accessibility"))
         assertEquals(listOf(Tool.MAGISK_PATCHER), find("root pixel"))
         assertEquals(listOf(Tool.SIDELOAD), find("install apk"))
+        assertEquals(listOf(Tool.USED_PHONE_CHECK), find("buying a second-hand phone"))
         assertEquals(emptyList<Tool>(), find("zzzz"))
         assertEquals("only the start of a word counts", emptyList<Tool>(), find("attery"))
     }
@@ -69,19 +70,19 @@ class ToolCatalogTest {
 
         Tool.entries.forEach { assertNull(it.name, why(it, pixel)) }
         assertEquals(
-            UnavailableReason(R.string.reason_brand, listOf("Google", "Samsung")),
+            TextRes(R.string.reason_brand, listOf("Google", "Samsung")),
             why(Tool.MAGISK_PATCHER, galaxy)
         )
-        assertEquals(UnavailableReason(R.string.reason_android, listOf("9")), why(Tool.PRIVATE_DNS, galaxy))
+        assertEquals(TextRes(R.string.reason_android, listOf("9")), why(Tool.PRIVATE_DNS, galaxy))
         assertNull("not read yet", why(Tool.PRIVATE_DNS, ConnectedPhone()))
         assertNull("not read yet", why(Tool.MAGISK_PATCHER, ConnectedPhone(supportsFastboot = true)))
 
         val local = pixel.copy(supportsFastboot = false)
-        assertEquals(UnavailableReason(R.string.reason_needs_usb), why(Tool.BOOTLOADER, local))
+        assertEquals(TextRes(R.string.reason_needs_usb), why(Tool.BOOTLOADER, local))
         assertNull(why(Tool.BOOT_MANAGER, local))
 
         val fastboot = galaxy.copy(inFastboot = true)
-        assertEquals(UnavailableReason(R.string.reason_in_fastboot), why(Tool.BOOT_MANAGER, fastboot))
+        assertEquals(TextRes(R.string.reason_in_fastboot), why(Tool.BOOT_MANAGER, fastboot))
         assertNotNull(why(Tool.PRIVATE_DNS, fastboot))
         assertNull(why(Tool.BOOTLOADER, fastboot))
         assertNull("brand may be another phone's", why(Tool.MAGISK_PATCHER, fastboot))

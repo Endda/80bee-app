@@ -18,11 +18,13 @@ import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.DebloaterController
 import com.eightbee.app.features.DeviceTweaksController
 import com.eightbee.app.features.MagiskPatcherController
+import com.eightbee.app.features.PhoneCheckController
 import com.eightbee.app.features.PrefsTweakStore
 import com.eightbee.app.features.PrefsWirelessTargetStore
 import com.eightbee.app.features.SideloadController
 import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.UndoController
+import com.eightbee.app.features.USED_PHONE_CHECKS
 import com.eightbee.app.features.VisionComfortController
 import com.eightbee.app.features.WirelessController
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,6 +88,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         engine = tweakEngine
     )
 
+    val usedPhoneCheck = PhoneCheckController(
+        connectionProvider = { _activeConnection.value },
+        runner = commandRunner,
+        checks = USED_PHONE_CHECKS
+    )
+
     val undoController = UndoController(
         scope = viewModelScope,
         connectionProvider = { _activeConnection.value },
@@ -129,10 +137,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             activeConnection.collectLatest { conn ->
                 deviceTweaksController.forgetDevice()
                 undoController.onConnectionChanged()
+                usedPhoneCheck.onConnectionChanged()
                 conn?.connectionState?.collect { state ->
                     magiskPatcherController.onConnectionStateChanged(state)
                     deviceTweaksController.onConnectionStateChanged(state)
                     undoController.onConnectionChanged()
+                    usedPhoneCheck.onConnectionChanged()
                     // A dropped wireless link can't come back by itself (unlike OTG), so leave the dashboard.
                     if (conn === wirelessManager && state == ConnectionState.Disconnected) {
                         setActiveConnection(null)

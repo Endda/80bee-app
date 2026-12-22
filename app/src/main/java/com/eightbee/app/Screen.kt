@@ -7,6 +7,7 @@ enum class Screen {
     BatteryOptimizer,
     AudioMods,
     BluetoothRepair,
+    UsedPhoneCheck,
     HaInstaller,
     BootManager,
     UiAdjustments,

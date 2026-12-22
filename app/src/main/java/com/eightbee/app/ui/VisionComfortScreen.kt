@@ -110,7 +110,7 @@ fun VisionComfortContent(
 private fun VisionControlRow(row: VisionRow, state: VisionState, onChange: (String) -> Unit) {
     val title = stringResource(row.titleRes)
     val description = stringResource(row.descriptionRes)
-    val note = state.problem?.let { stringResource(it.messageRes, *it.args.toTypedArray()) }
+    val note = state.problem?.text()
     if (row.control.isSwitch) {
         SwitchRow(
             title = title,

@@ -3,7 +3,7 @@ package com.eightbee.app.features
 import com.eightbee.app.R
 import com.eightbee.app.Tool
 import com.eightbee.app.ToolState
-import com.eightbee.app.UnavailableReason
+import com.eightbee.app.TextRes
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -18,7 +18,7 @@ data class VisionState(
     val value: String? = null,
     val valueLabel: String = "",
     val options: List<VisionOption>? = null,
-    val problem: UnavailableReason? = null
+    val problem: TextRes? = null
 ) {
     val isOn: Boolean get() = value == VisionControl.ON
 }
@@ -311,8 +311,8 @@ enum class VisionControl(
 
     fun stateOn(reading: VisionReading): VisionState {
         if (reading.sdk == 0) return UNREADABLE
-        if (reading.sdk < minSdk) return VisionState(problem = UnavailableReason(R.string.reason_android, listOf(minAndroid)))
-        missing(reading)?.let { return VisionState(problem = UnavailableReason(it)) }
+        if (reading.sdk < minSdk) return VisionState(problem = TextRes(R.string.reason_android, listOf(minAndroid)))
+        missing(reading)?.let { return VisionState(problem = TextRes(it)) }
         val value = spec.read(reading) ?: return UNREADABLE
         val options = spec.options?.invoke(reading)
         return VisionState(value, describe(value, options), options)
@@ -337,7 +337,7 @@ enum class VisionControl(
     companion object {
         const val ON = "1"
         const val OFF = "0"
-        private val UNREADABLE = VisionState(problem = UnavailableReason(R.string.vision_unreadable))
+        private val UNREADABLE = VisionState(problem = TextRes(R.string.vision_unreadable))
 
         internal val QUERIES: Map<String, String> =
             VisionReading.QUERIES + entries.flatMap { it.spec.settings }.associate { it.id to it.readCommand }

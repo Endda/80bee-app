@@ -122,6 +122,12 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                         controller = viewModel.deviceTweaksController,
                         onBack = onBack
                     )
+                    Screen.UsedPhoneCheck -> UsedPhoneCheckScreen(
+                        controller = viewModel.usedPhoneCheck,
+                        activeConnection = activeConnection,
+                        isExecuting = isExecuting,
+                        onBack = onBack
+                    )
                     Screen.HaInstaller -> HaInstallerScreen(
                         controller = viewModel.deviceTweaksController,
                         onBack = onBack

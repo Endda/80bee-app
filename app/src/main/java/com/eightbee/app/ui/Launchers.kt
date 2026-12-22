@@ -16,13 +16,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.R
+import com.eightbee.app.TextRes
 import com.eightbee.app.Tool
 import com.eightbee.app.ToolState
-import com.eightbee.app.UnavailableReason
 
 /** A tool's card on Home. With an [unavailable] reason it's dimmed but still opens, so people can look around. */
 @Composable
-fun ToolCard(tool: Tool, unavailable: UnavailableReason?, onClick: () -> Unit) {
+fun ToolCard(tool: Tool, unavailable: TextRes?, onClick: () -> Unit) {
     val dimmed = MaterialTheme.colorScheme.onSurfaceVariant
     ElevatedCard(modifier = Modifier.fillMaxWidth(), onClick = onClick) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -57,7 +57,7 @@ fun ToolCard(tool: Tool, unavailable: UnavailableReason?, onClick: () -> Unit) {
             )
             if (unavailable != null) {
                 Text(
-                    text = stringResource(unavailable.messageRes, *unavailable.args.toTypedArray()),
+                    text = unavailable.text(),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.error

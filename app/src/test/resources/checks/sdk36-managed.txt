@@ -1,0 +1,40 @@
+$ getprop ro.product.manufacturer; getprop ro.build.version.sdk
+Google
+36
+[exit 0]
+$ dumpsys account --checkin | sed 's/^User UserInfo{\([0-9]*\).*/User \1/'
+User 0
+  t.dummy.type,2
+  
+[exit 0]
+$ settings get global secure_frp_mode
+null
+[exit 0]
+$ dumpsys device_policy | grep -E '^Current Device Policy|^ *(Device|Profile) Owner ?(\(.*\))?: *$|^ *Enabled Device Admins|^    package=|^    [^ ]+/[^ ]+:$'
+Current Device Policy Manager state:
+  Device Owner: 
+    package=t.dummy
+  Enabled Device Admins (User 0, provisioningState: 3):
+    t.dummy/.Admin:
+  Enabled Device Admins (User 10, provisioningState: 0):
+[exit 0]
+$ cmd role get-role-holders android.app.role.FINANCED_DEVICE_KIOSK
+t.dummy
+[exit 0]
+$ for p in ro.boot.verifiedbootstate ro.boot.flash.locked ro.boot.vbmeta.device_state ro.boot.warranty_bit ro.build.tags ro.build.type; do echo "$p=$(getprop $p)"; done
+ro.boot.verifiedbootstate=
+ro.boot.flash.locked=
+ro.boot.vbmeta.device_state=
+ro.boot.warranty_bit=
+ro.build.tags=release-keys
+ro.build.type=user
+[exit 0]
+$ command -v su
+
+[exit 1]
+$ pm list packages | grep -E '^package:(android|com.topjohnwu.magisk|me.weishu.kernelsu|com.rifsxd.ksunext|com.sukisu.nova|me.bmax.apatch)$'
+package:android
+[exit 0]
+$ tradeinmode getstatus
+Error: java.lang.Exception: Command not available.
+[exit 1]

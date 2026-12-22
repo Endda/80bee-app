@@ -38,15 +38,20 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.eightbee.app.connection.ConnectionState
 import com.eightbee.app.features.BackgroundOperationCoordinator
 import com.eightbee.app.features.BootloaderWizardController
+import com.eightbee.app.features.CheckFinding
+import com.eightbee.app.features.CheckResult
 import com.eightbee.app.features.ConfigSyncPause
 import com.eightbee.app.features.DebloaterController
 import com.eightbee.app.features.FastbootCommandPolicy
 import com.eightbee.app.features.KeepQuestion
 import com.eightbee.app.features.NoUndoQuestion
+import com.eightbee.app.features.PhoneCheckController
+import com.eightbee.app.features.PhoneCheckState
 import com.eightbee.app.features.PhoneSetting
 import com.eightbee.app.features.SavedTweak
 import com.eightbee.app.features.ScreenDensity
 import com.eightbee.app.features.SettingValue
+import com.eightbee.app.features.USED_PHONE_CHECKS
 import com.eightbee.app.features.UndoState
 import com.eightbee.app.features.UndoStep
 import com.eightbee.app.features.VisionControl
@@ -70,6 +75,7 @@ import com.eightbee.app.ui.HaInstallerScreen
 import com.eightbee.app.ui.KeepChangeDialog
 import com.eightbee.app.ui.MainScaffold
 import com.eightbee.app.ui.NoUndoDialog
+import com.eightbee.app.ui.PhoneCheckContent
 import com.eightbee.app.ui.PixelMagiskPatcherContent
 import com.eightbee.app.ui.SideloadSheetContent
 import com.eightbee.app.ui.UiAdjustmentsScreen
@@ -77,6 +83,7 @@ import com.eightbee.app.ui.UndoListContent
 import com.eightbee.app.ui.VisionComfortContent
 import com.eightbee.app.ui.WorkingIndicator
 import com.eightbee.app.ui.theme.EightBeeAppTheme
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -89,7 +96,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
-import java.io.File
 
 /** Every screen, at normal and at the largest font size, in light and dark. */
 @RunWith(Parameterized::class)
@@ -226,6 +232,38 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
         compose.onNodeWithText("Red-green, green is weak").performClick()
         compose.onNodeWithText(string(R.string.vision_grayscale_title)).performScrollTo().assertIsOn().performClick()
         assertEquals(listOf(VisionControl.COLOR_CORRECTION to "12", VisionControl.GRAYSCALE to "0"), changes)
+    }
+
+    @Test
+    fun usedPhoneCheck() {
+        val connection = FakeConnectionManager(shellResponder = ::deviceShell)
+        val controller = PhoneCheckController({ connection }, eagerRunner(scope, connection), USED_PHONE_CHECKS, showUntested = true)
+        controller.start()
+        val onThisPhone = controller.state.value
+        val oneOfEach = PhoneCheckState(
+            "Done: 1 problem, 1 to look into, 1 couldn't be checked, 1 with nothing found.",
+            USED_PHONE_CHECKS.zip(
+                listOf(
+                    CheckFinding(CheckResult.BAD, R.string.used_phone_accounts_locking, listOf(TextRes(R.string.check_named_format, listOf("Google", "1")))),
+                    CheckFinding(CheckResult.WARN, R.string.used_phone_owner_profile, listOf(TextRes(R.string.used_phone_owner_profile_format, listOf(TextRes(R.string.used_phone_owner_unnamed))))),
+                    CheckFinding(CheckResult.UNKNOWN, R.string.used_phone_payment_samsung),
+                    CheckFinding(CheckResult.GOOD, R.string.used_phone_root_none)
+                )
+            )
+        )
+        checkEach(PhoneCheckState(), onThisPhone, oneOfEach) { state ->
+            PhoneCheckContent(
+                title = string(R.string.tool_used_phone_check_name),
+                introTitle = string(R.string.used_phone_card_title),
+                intro = string(R.string.used_phone_card_desc),
+                state = state,
+                enabled = true,
+                onStart = {},
+                onBack = {}
+            )
+        }
+        compose.onNodeWithText("Controls a profile: an unnamed app").assertExists()
+        compose.onNodeWithText(oneOfEach.status).assert(isPoliteLiveRegion)
     }
 
     @Test

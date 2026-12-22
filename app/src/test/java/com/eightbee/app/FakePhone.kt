@@ -17,9 +17,9 @@ import java.io.IOException
 
 internal data class Reply(val output: String = "", val exitCode: Int = 0)
 
-/** Output captured on an emulator (resources/tweaks), written as "$ command", its output, then "[exit N]". */
-internal class Capture(sdk: Int) {
-    private val text = checkNotNull(javaClass.getResource("/tweaks/sdk$sdk.txt")).readText().replace("\r\n", "\n")
+/** Output captured on an emulator (a file in test/resources), written as "$ command", its output, then "[exit N]". */
+internal class Capture(name: String) {
+    private val text = checkNotNull(javaClass.getResource("/$name.txt")).readText().replace("\r\n", "\n")
 
     fun reply(command: String): Reply {
         val start = text.indexOf("$ $command\n")
@@ -29,8 +29,8 @@ internal class Capture(sdk: Int) {
     }
 }
 
-internal val android16 = Capture(36)
-internal val android8 = Capture(26)
+internal val android16 = Capture("tweaks/sdk36")
+internal val android8 = Capture("tweaks/sdk26")
 
 /**
  * A phone for tests that change settings. It keeps real state for `settings`, `device_config` and `wm density`,
