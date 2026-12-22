@@ -305,6 +305,22 @@ class DeviceTweaksControllerTest {
     }
 
     @Test
+    fun resumeConfigUpdates_endsAPauseLeftByOlderVersions() {
+        for (sdk in listOf(31, 33, 36)) {
+            val phone = FakePhone().apply { this.sdk = sdk }
+            phone.answer("device_config set_sync_disabled_for_tests persistent")
+            val engine = TweakEngine(FakeTweakStore())
+            repeat(2) { assertEquals("Google's settings updates are on.", phone.tweak(engine) { resumeConfigUpdates() }) }
+            assertEquals("none", phone.syncPause)
+            phone.undoAll(engine)
+            assertEquals("persistent", phone.syncPause)
+        }
+        val android11 = FakePhone().apply { sdk = 30 }
+        android11.tweak(TweakEngine(FakeTweakStore())) { resumeConfigUpdates() }
+        assertEquals(listOf("getprop ro.build.version.sdk"), android11.commands)
+    }
+
+    @Test
     fun prepareHaSystem_whitelistsTermuxEvenIfThePhantomLimitIsRefused() {
         val phone = FakePhone()
         phone.intercept = { if (it.startsWith("device_config put")) android16.reply("device_config put activity_manager bee_probe 'a b'") else null }

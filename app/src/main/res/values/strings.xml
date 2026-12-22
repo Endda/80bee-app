@@ -530,6 +530,9 @@
     <string name="ha_step2_title">Step 2: Start Deploy in Termux</string>
     <string name="ha_step2_desc">Launches Termux and automatically injects python setup scripts. Note: Requires Termux installed on the device. On local connections, ensure USB Debugging (Security Settings) is enabled if text input injection fails.</string>
     <string name="ha_step2_button">Deploy Home Assistant</string>
+    <string name="ha_updates_title">Google\'s settings updates</string>
+    <string name="ha_updates_desc">Google sends small settings changes to Android in the background. 80bee 1.6.1 and older paused them during Step 1, and they stayed paused. On Android 12, Step 1 still pauses them, and turning them back on may let Android close Termux again.</string>
+    <string name="ha_updates_button">Turn updates back on</string>
 
     <!-- Pixel Magisk Patcher -->
     <string name="patcher_step1_title">Connection &amp; Recon</string>

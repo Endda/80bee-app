@@ -23,6 +23,7 @@ All notable changes to **80bee** are documented in this file.
 - Private DNS, UI Adjustments, Adaptive Battery, Audio Mods, and the Home Assistant setup now check that the phone really made the change. If it didn't, you get the reason in plain words. They used to say it worked either way.
 - Turning off a Battery Optimizer switch now puts back the settings you had before you turned it on. It uses Android's defaults only if nothing was saved. If your phone blocks a switch, 80bee tells you why (newer Android versions block Maximum Hibernation, Zero Maintenance Standby, and Background Drain Monitor).
 - **Restore Stock Safety Limits** in Audio Mods now puts back the settings you had before the bypass. It uses Android's defaults only if nothing was saved.
+- The Home Assistant tool can now turn Google's settings updates back on. Versions up to 1.6.1 paused them and left them that way.
 - The Home Assistant setup no longer pauses Google's settings updates on every phone. Only Android 12 needs that. It also works on Android 11 and older now, where it used to stop with an error.
 
 ## [1.6.1] - 2026-12-21 (`versionCode 119`)

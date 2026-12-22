@@ -38,6 +38,13 @@ fun HaInstallerScreen(controller: DeviceTweaksController, onBack: () -> Unit) {
                     R.string.ha_step2_button,
                     ActionEmphasis.Tonal,
                     onClick = { controller.deployHomeAssistant() }
+                ),
+                ToolAction(
+                    R.string.ha_updates_title,
+                    R.string.ha_updates_desc,
+                    R.string.ha_updates_button,
+                    ActionEmphasis.Tonal,
+                    onClick = { controller.resumeConfigUpdates() }
                 )
             )
         )

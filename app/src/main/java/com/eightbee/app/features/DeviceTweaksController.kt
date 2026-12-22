@@ -375,6 +375,15 @@ class DeviceTweaksController(
         }
     }
 
+    /** Ends a pause of Google's config updates. Versions up to 1.6.1 left one behind on every Android version that has it. */
+    fun resumeConfigUpdates() {
+        runner.run("Turning Google's settings updates back on...") { conn ->
+            if (conn.sdkInt() < Build.VERSION_CODES.S) return@run "Nothing to turn back on: 80bee can only pause these on Android 12 or newer."
+            val step = TweakStep(Tool.HOME_ASSISTANT, "Google's settings updates: on", listOf(SettingChange(ConfigSyncPause, "none")))
+            if (engine.apply(conn, step)) "Google's settings updates are on." else TweakEngine.NOT_CHANGED
+        }
+    }
+
     fun deployHomeAssistant() {
         runner.run("Checking Termux installation...") { conn ->
             val termuxPath = conn.runShellCommand("pm path com.termux").trim()
