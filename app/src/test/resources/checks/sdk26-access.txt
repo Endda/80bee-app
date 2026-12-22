@@ -1,0 +1,40 @@
+$ getprop ro.product.manufacturer; getprop ro.build.version.sdk
+unknown
+26
+[exit 0]
+$ am get-current-user
+0
+[exit 0]
+$ pm list packages -3 -e -i --user 0 && echo done
+package:t.spy  installer=null
+done
+[exit 0]
+$ settings --user 0 get secure enabled_accessibility_services
+t.spy/t.spy.Acc:t.spy/.Inner$Acc2
+[exit 0]
+$ settings --user 0 get secure enabled_notification_listeners
+:com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener:t.spy/t.spy.Notif
+[exit 0]
+$ dumpsys connectivity | grep -E '^Active default network|NetworkAgentInfo' | grep -oE '^Active default network|Transports: [A-Z_|]+|HttpProxy: (\[[^]]*\] [0-9]+|PAC Script: [^ ]+)' | sort -u
+Active default network
+Transports: CELLULAR
+Transports: VPN
+Transports: WIFI
+[exit 0]
+$ dumpsys vpn_management 2>/dev/null | grep 'Active package name:'
+
+[exit 1]
+$ settings --user 0 get secure always_on_vpn_app
+null
+[exit 0]
+$ appops query-op --user 0 ACTIVATE_VPN allow && echo listed
+t.spy
+listed
+[exit 0]
+$ settings list global | grep -E '^(adb_enabled|http_proxy|global_http_proxy_host|global_http_proxy_port|global_proxy_pac_url)='
+adb_enabled=1
+global_http_proxy_host=1.2.3.4
+global_http_proxy_port=8080
+global_proxy_pac_url=
+http_proxy=1.2.3.4:8080
+[exit 0]

@@ -15,7 +15,8 @@ import org.junit.Test
  * and t.store.addon (no icon, from Google Play).
  */
 class PrivacyCheckTest {
-    private fun check(capture: String, vararg replies: Pair<String, String>) = capturedPhone(capture, *replies).runChecks(PRIVACY_CHECKS)
+    /** Only the first four cards, about apps. The others are in PrivacyAccessCheckTest. */
+    private fun check(capture: String, vararg replies: Pair<String, String>) = capturedPhone(capture, *replies).runChecks(PRIVACY_CHECKS.take(4))
 
     /** Usage output with these app and screen pairs, a minute apart. */
     private fun usage(vararg screens: Pair<String, String>) = "user=0 \n" + screens.withIndex().joinToString("\n") { (i, opened) ->
@@ -53,8 +54,9 @@ class PrivacyCheckTest {
 
     @Test
     fun onlyReads() {
-        val reads = Regex("(echo|getprop|am get-current-user$|pm list packages|cmd package query-activities|dumpsys (package|usagestats)|appops query-op) ?.*")
-        for (capture in CAPTURES) {
+        val reads = Regex("(echo|getprop|am get-current-user$|pm list packages|cmd package query-activities|" +
+            "dumpsys (package|usagestats|connectivity|vpn_management)|appops query-op|settings (--user 0 )?(get|list)) ?.*")
+        for (capture in CAPTURES + listOf("sdk36-access", "sdk26-access")) {
             val phone = capturedPhone(capture).also { it.runChecks(PRIVACY_CHECKS) }
             phone.commands.forEach { assertTrue(it, reads.matches(it)) }
         }

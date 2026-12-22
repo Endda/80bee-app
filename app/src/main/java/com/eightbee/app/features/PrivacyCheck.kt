@@ -6,7 +6,9 @@ import com.eightbee.app.connection.ConnectionManager
 
 /**
  * Apps without an icon, apps that didn't come from an app store, apps behind pop-up ads, and apps that can appear on top.
- * Reads only, and covers the phone user on screen, not a work profile or Secure Folder.
+ * Who can read the screen, notifications and traffic is in PrivacyAccessCheck.kt and PrivacyNetworkCheck.kt.
+ * The checks only read; turning something off is a button on the card.
+ * They cover the phone user on screen, not a work profile or Secure Folder.
  * The commands, rules and wording match the site's (80bee-web/src/js/features/privacy-check.js).
  */
 val PRIVACY_CHECKS = listOf(
@@ -14,7 +16,7 @@ val PRIVACY_CHECKS = listOf(
     PhoneCheck(R.string.privacy_sideloaded_title) { conn, _ -> checkSideloaded(conn) },
     PhoneCheck(R.string.privacy_popups_title) { conn, _ -> checkPopups(conn) },
     PhoneCheck(R.string.privacy_overlays_title) { conn, _ -> checkOverlays(conn) }
-)
+) + PRIVACY_ACCESS_CHECKS + PRIVACY_NETWORK_CHECKS
 
 private val STORES = mapOf(
     "com.android.vending" to "Google Play",
@@ -64,7 +66,7 @@ private val INSTALL_TIME = Regex("^firstInstallTime=(\\d{4}-\\d\\d-\\d\\d \\d\\d
 private val USAGE_HEADING = Regex("^\\s*user=", RegexOption.MULTILINE)
 private val OPENED_SCREEN = Regex("time=\"([^\"]*)\" type=\\w+ package=(\\S+) class=(\\S+)")
 
-private class AddedApp(val name: String, val installer: String) {
+internal class AddedApp(val name: String, val installer: String) {
     val isFromStore get() = installer in STORES
 
     val source: TextRes
@@ -77,13 +79,13 @@ private class OpenedScreen(val time: String, val app: String, val screen: String
     val isAd get() = AD_SCREENS.any(screen::startsWith)
 }
 
-private suspend fun ConnectionManager.readLines(command: String) = read(command).lines().map { it.trim() }
+internal suspend fun ConnectionManager.readLines(command: String) = read(command).lines().map { it.trim() }
 
-private suspend fun readCurrentUser(conn: ConnectionManager): String =
+internal suspend fun readCurrentUser(conn: ConnectionManager): String =
     conn.read("am get-current-user").takeIf(USER_ID::matches) ?: throw UnusableAnswerException(R.string.check_no_current_user)
 
 /** Apps that didn't come with the phone and aren't disabled. */
-private suspend fun readAddedApps(conn: ConnectionManager, user: String): List<AddedApp> {
+internal suspend fun readAddedApps(conn: ConnectionManager, user: String): List<AddedApp> {
     val lines = conn.readLines("pm list packages -3 -e -i --user $user && echo $DONE")
     if (DONE !in lines) throw UnusableAnswerException(R.string.check_no_app_list)
     return lines.mapNotNull { line -> APP_LINE.matchEntire(line)?.destructured?.let { (name, installer) -> AddedApp(name, installer) } }

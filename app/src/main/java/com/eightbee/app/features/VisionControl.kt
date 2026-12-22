@@ -29,7 +29,7 @@ class VisionReading(private val answers: Map<String, String>) {
 
     /** The TalkBack service, or null. Samsung ships its own copy under another name. */
     val talkback: String?
-        get() = answer(SERVICES).split(' ').firstOrNull(TALKBACK::matches)?.let(::fullServiceName)
+        get() = answer(SERVICES).split(' ').firstOrNull(TALKBACK::matches)?.let(AppAccess::fullName)
 
     val hasExtraDim: Boolean get() = !NO_EXTRA_DIM.containsMatchIn(answer(COLOR_DISPLAY))
     val hasCameraLight: Boolean get() = answer(CAMERA_LIGHT).isNotEmpty()
@@ -127,11 +127,8 @@ private val SHORTCUT_ON = PhoneSetting.secure("accessibility_shortcut_enabled")
 /** Up to Android 10 the volume key shortcut starts only one app, and has a switch of its own. */
 private val VisionReading.hasSingleShortcut get() = sdk < 30
 
-/** "app/.Service" in full, as Android's settings write it: "app/app.Service". */
-private fun fullServiceName(service: String) = service.replace("/.", "/${service.substringBefore('/')}.")
-
 private fun shortcutApps(reading: VisionReading) =
-    reading.text(SHORTCUT_APPS).split(':').filter { it.isNotEmpty() }.map(::fullServiceName)
+    reading.text(SHORTCUT_APPS).split(':').filter { it.isNotEmpty() }.map(AppAccess::fullName)
 
 private fun talkbackShortcutChanges(value: String, reading: VisionReading): List<SettingChange> {
     val added = listOfNotNull(reading.talkback.takeIf { value == VisionControl.ON })

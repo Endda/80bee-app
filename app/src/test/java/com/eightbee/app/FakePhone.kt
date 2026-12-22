@@ -46,6 +46,11 @@ internal class FakePhone(vararg values: Pair<String, String>) {
     var connected = true
     var size = "1080x2400"
     var sizeOverride: String? = null
+    val missingApps = mutableSetOf<String>()
+
+    /** How often the old list of apps with access is still read after a change. */
+    var slowReads = 0
+    private var oldList: String? = null
 
     /** Returns a reply to replace the real one, or null. */
     var intercept: (String) -> Reply? = { null }
@@ -80,6 +85,11 @@ internal class FakePhone(vararg values: Pair<String, String>) {
     fun answer(command: String): Reply {
         val queries = QUERY.findAll(command).map { it.destructured }.toList() // queryKeyValues
         if (queries.isNotEmpty()) return Reply(queries.joinToString("\n") { (marker, query) -> marker + answerQuery(query) })
+        ACCESS_LIST.matchEntire(command)?.destructured?.let { (key) ->
+            val outdated = oldList?.takeIf { slowReads > 0 }?.also { slowReads-- }
+            return Reply(outdated ?: values["settings/secure/$key"] ?: "null")
+        }
+        ACCESS_CHANGE.find(command)?.destructured?.let { (key) -> return answerAccess(command, "settings/secure/$key") }
         LIST.matchEntire(command)?.destructured?.let { (tool, namespace, quoted) ->
             val (key, value) = unquote(quoted).split('=')
             return if (values["$tool/$namespace/$key"] == value) Reply("$key=$value") else Reply(exitCode = 1)
@@ -113,6 +123,17 @@ internal class FakePhone(vararg values: Pair<String, String>) {
         return if (command == query) output else output.replace('\n', ' ')
     }
 
+    /** Takes both spellings of a service off the list, and adds it back at the end if it's turned on. */
+    private fun answerAccess(command: String, id: String): Reply {
+        if (Regex("^pm path (\\S+) ").find(command)?.groupValues?.get(1) in missingApps) return Reply(exitCode = 1)
+        val names = Regex(" -e '([^']+)'").findAll(command).map { it.groupValues[1] }.toSet()
+        val added = Regex("; echo '([^']+)'; \\} \\| paste").find(command)?.groupValues?.get(1)
+        val old = values[id] ?: "null"
+        oldList = old
+        values[id] = (old.split(':').filter { it != "null" && it.isNotEmpty() && it !in names } + listOfNotNull(added)).joinToString(":")
+        return Reply()
+    }
+
     /** Android 12 has `is_`, newer ones have `get_`, older ones have none of these (from its source: no emulator here runs it). */
     private fun answerConfigSync(command: String): Reply {
         val verb = command.substringBefore('_')
@@ -132,6 +153,8 @@ internal class FakePhone(vararg values: Pair<String, String>) {
         const val DENSITY = "wm/density"
         private const val ON_ONE_LINE = " | tr '\\n' ' '"
         private val QUERY = Regex("echo \"(__K_\\S+?__=)\\$\\((.+?) 2>/dev/null\\)\"")
+        private val ACCESS_LIST = Regex("settings --user 0 get secure (enabled_\\w+)")
+        private val ACCESS_CHANGE = Regex("settings --user 0 put secure (enabled_\\w+)")
         private val LIST = Regex("(settings|device_config) list (\\S+) \\| grep -Fx (.+)", RegexOption.DOT_MATCHES_ALL)
         private val KEY_VALUE =
             Regex("(settings|device_config) (get|put|delete) (\\S+) (\\S+)(?: (.+))?", RegexOption.DOT_MATCHES_ALL)

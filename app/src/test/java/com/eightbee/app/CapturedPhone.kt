@@ -5,6 +5,7 @@ import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.PhoneCheck
 import com.eightbee.app.features.PhoneCheckController
 import com.eightbee.app.features.PhoneCheckState
+import com.eightbee.app.features.TweakEngine
 import org.junit.Assert.assertEquals
 
 private const val READ_BOOT_PROPS = "for p in ro.boot.verifiedbootstate ro.boot.flash.locked ro.boot.vbmeta.device_state " +
@@ -34,8 +35,11 @@ internal fun capturedPhone(name: String, vararg replies: Pair<String, String>) =
     }
 }
 
-internal fun FakePhone.checkController(checks: List<PhoneCheck>, runner: CommandRunner) =
-    PhoneCheckController({ connection }, runner, checks, showUntested = false)
+internal fun FakePhone.checkController(
+    checks: List<PhoneCheck>,
+    runner: CommandRunner,
+    engine: TweakEngine = TweakEngine(FakeTweakStore())
+) = PhoneCheckController({ connection }, runner, engine, checks, showUntested = false)
 
 internal fun FakePhone.runChecks(checks: List<PhoneCheck>): PhoneCheckState {
     lateinit var state: PhoneCheckState

@@ -5,6 +5,7 @@ import com.eightbee.app.connection.ConnectionManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -257,7 +258,12 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
     /** Writes a value and reads it back. Returns the value the phone now has, which can differ from the one asked for. */
     private suspend fun write(conn: ConnectionManager, setting: PhoneSetting, value: String?, before: SettingValue?): String? {
         val result = conn.runForTweak(setting.writeCommand(value))
-        val after = readIfPossible(conn, setting)
+        var after = readIfPossible(conn, setting)
+        var reads = 1
+        while (setting.isSlow && after == before && !result.hasFailed && reads++ < SLOW_READS) {
+            delay(SLOW_READ_MS)
+            after = readIfPossible(conn, setting)
+        }
         if (if (after == null) result.hasFailed else after == before) throw result.explain()
         return if (after == null) value else after.text
     }
@@ -287,5 +293,7 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
     companion object {
         /** What tools say when [apply] or [restore] returns false. */
         const val NOT_CHANGED = "Nothing was changed."
+        private const val SLOW_READS = 10
+        private const val SLOW_READ_MS = 500L
     }
 }

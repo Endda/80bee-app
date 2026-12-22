@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.R
 import com.eightbee.app.features.DeviceTweaksController
+import com.eightbee.app.features.PrivateDnsServer
 
 @Composable
 fun DnsToggleScreen(controller: DeviceTweaksController, onBack: () -> Unit) {
@@ -65,26 +66,18 @@ fun DnsToggleScreen(controller: DeviceTweaksController, onBack: () -> Unit) {
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        ButtonRow(
+        val serverButtons = PrivateDnsServer.entries.map<PrivateDnsServer, @Composable (Modifier) -> Unit> { server ->
             { modifier ->
                 FilledTonalButton(
-                    onClick = { controller.setPrivateDnsHostname("dns.adguard.com") },
+                    onClick = { controller.setPrivateDnsHostname(server.host) },
                     modifier = modifier,
-                    enabled = settings.privateDnsHostname != "dns.adguard.com" || settings.privateDnsMode != "hostname"
+                    enabled = settings.privateDnsHostname != server.host || settings.privateDnsMode != "hostname"
                 ) {
-                    Text(stringResource(R.string.dns_adguard))
-                }
-            },
-            { modifier ->
-                FilledTonalButton(
-                    onClick = { controller.setPrivateDnsHostname("1dot1dot1dot1.cloudflare-dns.com") },
-                    modifier = modifier,
-                    enabled = settings.privateDnsHostname != "1dot1dot1dot1.cloudflare-dns.com" || settings.privateDnsMode != "hostname"
-                ) {
-                    Text(stringResource(R.string.dns_cloudflare))
+                    Text(stringResource(server.labelRes))
                 }
             }
-        )
+        }
+        ButtonRow(*serverButtons.toTypedArray())
 
         Spacer(modifier = Modifier.height(24.dp))
         HorizontalDivider()

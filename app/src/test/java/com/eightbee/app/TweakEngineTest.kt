@@ -1,5 +1,7 @@
 package com.eightbee.app
 
+import com.eightbee.app.features.AccessKind
+import com.eightbee.app.features.AppAccess
 import com.eightbee.app.features.ConfigSyncPause
 import com.eightbee.app.features.PhoneSetting
 import com.eightbee.app.features.SavedTweak
@@ -425,10 +427,19 @@ class TweakEngineTest {
 
     @Test
     fun onlySafeIdsBecomeSettings() {
-        for (id in listOf("settings/global/x", "device_config/activity_manager/x", "wm/density", "config_sync/config_sync_pause")) {
+        val good = listOf(
+            "settings/global/x", "device_config/activity_manager/x", "wm/density", "config_sync/config_sync_pause",
+            "app_access/accessibility/t.spy/t.spy.Inner\$Acc", "app_access/notifications/t.spy/.Notif"
+        )
+        for (id in good) {
             assertEquals(id, PhoneSetting.fromId(id)?.id)
         }
-        for (id in listOf("", "settings/global", "settings/global/x; reboot", "settings/a b/x", "wm/size", "reboot/a/b", "settings/global/x/y")) {
+        val bad = listOf(
+            "", "settings/global", "settings/global/x; reboot", "settings/a b/x", "wm/size", "reboot/a/b", "settings/global/x/y",
+            "app_access", "app_access/accessibility", "app_access/accessibility/a.b", "app_access/other/a.b/a.b.C",
+            "app_access/accessibility/a.b/c'; reboot", "app_access/accessibility/a.b/c/d", "app_access/accessibility/.b/c"
+        )
+        for (id in bad) {
             assertNull(id, PhoneSetting.fromId(id))
         }
         assertNotNull(runCatching { PhoneSetting.global("x y") }.exceptionOrNull())
@@ -441,6 +452,38 @@ class TweakEngineTest {
         assertTrue(files.size > 30)
         val writers = files.filter { it.name != "PhoneSetting.kt" && write.containsMatchIn(it.readText()) }
         assertEquals(emptyList<File>(), writers)
+    }
+
+    private fun access(value: String?, service: String = "t.spy/t.spy.Notif") =
+        SettingChange(AppAccess(AccessKind.NOTIFICATIONS, service), value)
+
+    @Test
+    fun onlyTheNamedServiceLosesItsAccessInEitherSpelling() = runTest {
+        val phone = FakePhone(LISTENERS to "a.b/.One:t.spy/.Notif:t.spy/.Notif2")
+        phone.slowReads = 2 // Android updates the list a moment later
+        assertTrue(engine.apply(phone.connection, TweakStep(Tool.PRIVACY_CHECK, "Off", listOf(access(AppAccess.OFF)))))
+        assertEquals("a.b/.One:t.spy/.Notif2", phone.values[LISTENERS])
+        assertEquals(listOf("on" to "off"), engine.list(phone.connection).map { it.old?.text to it.value })
+        assertEquals(1, engine.undo(phone.connection, setOf(access(null).setting)).undone)
+        assertEquals("a.b/.One:t.spy/.Notif2:t.spy/t.spy.Notif", phone.values[LISTENERS])
+        assertEquals(emptyList<SavedTweak>(), engine.list(phone.connection))
+    }
+
+    @Test
+    fun aRemovedAppDoesNotGetItsAccessBack() {
+        val phone = FakePhone(LISTENERS to "t.spy/.Notif")
+        phone.apply(access(AppAccess.OFF))
+        phone.missingApps += "t.spy"
+        assertEquals(listOf(TweakError.REFUSED), phone.undoAll().failed.map { (_, error) -> error.error })
+        assertEquals("", phone.values[LISTENERS])
+    }
+
+    @Test
+    fun accessIsOnlyOnOrOffAndOnlyForAService() {
+        val phone = FakePhone()
+        assertEquals(TweakError.INVALID, failure { phone.apply(access(null)) }.error)
+        assertEquals(emptyList<String>(), phone.commands)
+        for (bad in listOf("a.b/c'; reboot", "a.b", "")) assertNotNull(bad, runCatching { access(AppAccess.OFF, bad) }.exceptionOrNull())
     }
 
     private fun toKeep(density: String?) =
@@ -497,5 +540,9 @@ class TweakEngineTest {
         )
         phone.connected = true
         assertEquals(SettingValue("450"), phone.list().single().old)
+    }
+
+    private companion object {
+        const val LISTENERS = "settings/secure/enabled_notification_listeners"
     }
 }

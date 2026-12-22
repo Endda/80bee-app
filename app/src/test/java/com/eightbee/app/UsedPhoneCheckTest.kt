@@ -9,6 +9,7 @@ import com.eightbee.app.features.CheckResult.UNKNOWN
 import com.eightbee.app.features.CheckResult.WARN
 import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.PhoneCheckController
+import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.USED_PHONE_CHECKS
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -128,7 +129,9 @@ class UsedPhoneCheckTest {
             val connection = FakeConnectionManager(shellResponder = { runBlocking { phone.connection.runShellCommand(it) } }, isLocal = isLocal)
             phone.commands.clear()
             runBlocking {
-                val controller = PhoneCheckController({ connection }, eagerRunner(this, connection), USED_PHONE_CHECKS, showUntested = true)
+                val controller = PhoneCheckController(
+                    { connection }, eagerRunner(this, connection), TweakEngine(FakeTweakStore()), USED_PHONE_CHECKS, showUntested = true
+                )
                 controller.start()
                 val finding = controller.state.value.finding(R.string.used_phone_trade_title)
                 assertEquals(CheckFinding(UNKNOWN, R.string.used_phone_trade_not_reset), finding)

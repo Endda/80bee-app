@@ -34,7 +34,7 @@
     <!-- Activity -->
     <string name="activity_log">Log</string>
     <string name="activity_undo">Undo</string>
-    <string name="undo_note">80bee saves the old value before it changes a setting. The list is kept in this app, separately for each phone. It covers settings, not apps, permissions, or one-time actions.</string>
+    <string name="undo_note">80bee saves the old value before it changes a setting. The list is kept in this app, separately for each phone. It covers settings and the access you turn off in Privacy Check, not apps, other permissions, or one-time actions.</string>
     <string name="undo_empty">Nothing to undo on this phone.</string>
     <string name="undo_step">Undo</string>
     <string name="undo_step_format">Undo %1$s</string>
@@ -170,8 +170,8 @@
     <string name="tool_audio_mods_desc">Turn off Android\'s volume limits and loud volume warnings.</string>
     <string name="tool_audio_mods_words">sound loud louder quiet headphones warning</string>
     <string name="tool_privacy_check_name">Privacy Check</string>
-    <string name="tool_privacy_check_desc">Find apps without an icon, apps from outside a store, and what\'s behind pop-up ads.</string>
-    <string name="tool_privacy_check_words">spy spyware stalkerware tracking hidden secret sideloaded popup popups adware virus malware partner watching overlay</string>
+    <string name="tool_privacy_check_desc">Find hidden apps, pop-up ads, and who can read your screen, notifications, or traffic.</string>
+    <string name="tool_privacy_check_words">spy spyware stalkerware tracking hidden secret sideloaded popup popups adware virus malware partner watching overlay accessibility notification access vpn proxy certificate snooping</string>
     <string name="tool_private_dns_name">Private DNS</string>
     <string name="tool_private_dns_desc">Encrypt DNS lookups and block ads and trackers without installing an app.</string>
     <string name="tool_private_dns_words">adblock adblocker blocker internet web malware security</string>
@@ -255,14 +255,15 @@
     <string name="check_no_answer_format">The phone didn\'t give a usable answer. %1$s</string>
     <string name="check_name_only" translatable="false">%1$s</string>
     <string name="check_named_format">%1$s: %2$s</string>
+    <string name="check_turn_off">Turn off</string>
     <string name="check_no_app_list">The app list couldn\'t be read.</string>
     <string name="check_no_current_user">The phone\'s current user couldn\'t be read.</string>
 
     <!-- Privacy Check: the wording matches the site's (80bee-web/src/js/features/privacy-check.js) -->
-    <string name="privacy_card_title">Look for apps that hide or show pop-ups</string>
-    <string name="privacy_card_desc">This only reads the phone and changes nothing. A listed app isn\'t proof that something is wrong, and a clean result isn\'t proof that nothing is. Apps in a work profile or Secure Folder aren\'t checked. To remove an app, open Settings -> Apps on that phone.</string>
-    <string name="privacy_safety_title">Before you remove an app</string>
-    <string name="privacy_safety_desc">If a partner or someone else may have put an app on this phone to watch you, they may notice when it\'s gone. That can put you at risk. Think about your safety first, and use a phone they can\'t reach to get advice. The Coalition Against Stalkerware (stopstalkerware.org) lists people who can help.</string>
+    <string name="privacy_card_title">See what\'s hiding on a phone and who can watch it</string>
+    <string name="privacy_card_desc">The check only reads the phone. Nothing changes unless you press a button on a result. A listed app isn\'t proof that something is wrong, and a clean result isn\'t proof that nothing is. Apps in a work profile or Secure Folder aren\'t checked. To remove an app, open Settings -> Apps on that phone.</string>
+    <string name="privacy_safety_title">Before you remove an app or turn off its access</string>
+    <string name="privacy_safety_desc">If a partner or someone else may have put an app on this phone to watch you, they may notice. That can put you at risk. Think about your safety first, and use a phone they can\'t reach to get advice. The Coalition Against Stalkerware (stopstalkerware.org) lists people who can help.</string>
     <string name="privacy_safety_help">Open stopstalkerware.org</string>
     <string name="privacy_app_format" translatable="false">%1$s, %2$s</string>
     <string name="privacy_dated_app_format" translatable="false">%1$s: %2$s, %3$s</string>
@@ -290,6 +291,49 @@
     <string name="privacy_overlays_title">Apps that can appear on top</string>
     <string name="privacy_overlays_none">No added app is allowed to show things on top of other apps.</string>
     <string name="privacy_overlays_found">These added apps are allowed to show things on top of other apps. Chat bubbles and screen filters need this, but ads can use it too.</string>
+    <string name="privacy_access_unreadable">The list of apps with this access couldn\'t be read.</string>
+    <string name="privacy_access_other_format">%1$s, part of the phone or turned off</string>
+    <string name="privacy_access_off_format">Turn off for %1$s</string>
+    <string name="privacy_access_off_message_format">%1$s If someone else may have put this app here to watch you, they may notice. Read the safety note on this page first. You can put the access back in the Activity tab.</string>
+    <string name="privacy_screen_title">Apps that can read the screen</string>
+    <string name="privacy_screen_none">No app can read the screen.</string>
+    <string name="privacy_screen_none_added">No added app can read the screen.</string>
+    <string name="privacy_screen_found">These added apps can read the screen. They can see what is on the screen and tap or type for you. Screen readers, password managers, and automation apps need this, but so does spyware. Look up any you don\'t recognize.</string>
+    <string name="privacy_screen_off_title_format">Stop %1$s from being able to read the screen?</string>
+    <string name="privacy_screen_off_warning">If you rely on it to use the phone, such as a screen reader or switch access, don\'t turn it off: you may not be able to use the phone without it.</string>
+    <string name="privacy_notifications_title">Apps that can read notifications</string>
+    <string name="privacy_notifications_none">No app can read notifications.</string>
+    <string name="privacy_notifications_none_added">No added app can read notifications.</string>
+    <string name="privacy_notifications_found">These added apps can read notifications. They can read every notification, including messages and sign-in codes. Watches, cars, and launchers need this, but so does spyware. Look up any you don\'t recognize.</string>
+    <string name="privacy_notifications_off_title_format">Stop %1$s from being able to read notifications?</string>
+    <string name="privacy_notifications_off_warning">A watch, car, or launcher app may stop showing notifications.</string>
+    <!-- From the site's privacy-network-checks.js -->
+    <string name="privacy_networks_unreadable">The list of networks couldn\'t be read.</string>
+    <string name="privacy_vpn_title">VPN</string>
+    <string name="privacy_vpn_unreadable">The list of VPN apps couldn\'t be read.</string>
+    <string name="privacy_vpn_none">No VPN is running, and no app is allowed to start one.</string>
+    <string name="privacy_vpn_running">A VPN is running.</string>
+    <string name="privacy_vpn_allowed">No VPN is running right now, but these apps are allowed to start one.</string>
+    <string name="privacy_vpn_found_format">%1$s A VPN app can see which sites and services the phone uses. That\'s normal for a VPN, ad blocker, or firewall you chose yourself. To remove one, open Settings on the phone and search for VPN.</string>
+    <string name="privacy_vpn_app_running">running now</string>
+    <string name="privacy_vpn_app_always_on">always on</string>
+    <string name="privacy_proxy_title">Proxy</string>
+    <string name="privacy_proxy_unreadable">The proxy settings couldn\'t be read.</string>
+    <string name="privacy_proxy_none">The networks the phone is on now send traffic straight to the internet.</string>
+    <string name="privacy_proxy_found">Traffic goes through another computer first, which can see which sites are visited. Workplaces and some ad blockers do this. If you didn\'t expect it, find out who set it up. A Wi-Fi network\'s proxy is in that network\'s settings on the phone.</string>
+    <string name="privacy_proxy_phone_format">Whole phone: %1$s</string>
+    <string name="privacy_proxy_network_format">Connected network: %1$s</string>
+    <string name="privacy_proxy_off">Turn off the phone-wide proxy</string>
+    <string name="privacy_proxy_off_title">Turn off the phone-wide proxy?</string>
+    <string name="privacy_proxy_off_message">Apps will connect directly again. If your work or school set this up, its network may stop working. You can put it back in the Activity tab.</string>
+    <string name="privacy_dns_off">Private DNS is off, so the network you\'re on looks up site names. No other server is set.</string>
+    <string name="privacy_dns_automatic">Private DNS is on automatic, so the network you\'re on looks up site names. No other server is set.</string>
+    <string name="privacy_dns_unreadable">The Private DNS setting couldn\'t be read.</string>
+    <string name="privacy_dns_known_format">Site names are looked up by %1$s, one of the services in our Private DNS tool.</string>
+    <string name="privacy_dns_found">This server looks up every site name the phone uses, so whoever runs it can see them. That\'s fine if you chose it. If not, change it with our Private DNS tool.</string>
+    <string name="privacy_certificates_title">Added certificates</string>
+    <string name="privacy_certificates_unknown">Only the phone\'s own settings can show this. A certificate someone added can let them read traffic that should be private, mostly in browsers. The User tab should be empty, unless your work, school, or an ad blocker added one.</string>
+    <string name="privacy_certificates_show">Show them on the phone</string>
 
     <!-- Used Phone Check: the wording matches the site's (80bee-web/src/js/features/used-phone-check.js) -->
     <string name="used_phone_card_title">See what\'s left on a phone before you buy or sell it</string>

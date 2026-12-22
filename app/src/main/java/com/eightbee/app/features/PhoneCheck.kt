@@ -24,9 +24,28 @@ enum class CheckResult(@param:StringRes val labelRes: Int, val count: (Int) -> S
     GOOD(R.string.check_result_good, { "$it with nothing found" })
 }
 
-data class CheckFinding(val result: CheckResult, val summary: TextRes, val details: List<TextRes> = emptyList()) {
-    constructor(result: CheckResult, @StringRes summaryRes: Int, details: List<TextRes> = emptyList()) :
-        this(result, TextRes(summaryRes), details)
+/** Asked before a [CheckAction] that changes something. */
+data class CheckQuestion(val title: TextRes, val message: TextRes)
+
+/** A button on a check's card. [run] returns how it went, then the check runs again. */
+class CheckAction(
+    val label: TextRes,
+    val question: CheckQuestion? = null,
+    val run: suspend (ConnectionManager, TweakEngine) -> String
+)
+
+data class CheckFinding(
+    val result: CheckResult,
+    val summary: TextRes,
+    val details: List<TextRes> = emptyList(),
+    val actions: List<CheckAction> = emptyList()
+) {
+    constructor(
+        result: CheckResult,
+        @StringRes summaryRes: Int,
+        details: List<TextRes> = emptyList(),
+        actions: List<CheckAction> = emptyList()
+    ) : this(result, TextRes(summaryRes), details, actions)
 }
 
 /** The phone's answer to a check made no sense. [reasonRes] is shown on the check's card. */
@@ -44,7 +63,7 @@ internal suspend fun installedNames(conn: ConnectionManager, apps: Map<String, S
     return found.mapNotNull(apps::get).distinct()
 }
 
-/** One read-only check. [run] can throw [UnusableAnswerException] when it can't tell. */
+/** One check. [run] only reads, and can throw [UnusableAnswerException] when it can't tell. */
 class PhoneCheck(
     @param:StringRes val titleRes: Int,
     /** It's left out on older versions. */
@@ -60,10 +79,11 @@ class PhoneCheckState(
     val findings: List<Pair<PhoneCheck, CheckFinding>> = emptyList()
 )
 
-/** Runs a page's [checks] on the connected phone, one after another. */
+/** Runs a page's [checks] on the connected phone, one after another, and the buttons on their results. */
 class PhoneCheckController(
     private val connectionProvider: () -> ConnectionManager?,
     private val runner: CommandRunner,
+    private val engine: TweakEngine,
     private val checks: List<PhoneCheck>,
     private val showUntested: Boolean = BuildConfig.DEBUG
 ) {
@@ -94,10 +114,37 @@ class PhoneCheckController(
         }
     }
 
-    private suspend fun runChecks(conn: ConnectionManager): List<Pair<PhoneCheck, CheckFinding>> {
+    /** Runs an [action] of [check]'s result, then the check again. The other results stay. */
+    fun perform(check: PhoneCheck, action: CheckAction) {
+        if (connectionProvider()?.isShellReady != true) return
+        val shown = _state.value
+        runner.run(WORKING) { conn ->
+            // The results, and so the action, may be another phone's by now.
+            if (_state.value !== shown) throw IOException(DISCONNECTED)
+            try {
+                val outcome = action.run(conn, engine)
+                val finding = runCheck(check, conn, readPhone(conn))
+                val findings = shown.findings.map { if (it.first === check) check to finding else it }
+                _state.compareAndSet(shown, PhoneCheckState(outcome, findings))
+                outcome
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.compareAndSet(shown, PhoneCheckState(e.message.orEmpty(), shown.findings))
+                throw e
+            }
+        }
+    }
+
+    private suspend fun readPhone(conn: ConnectionManager): ConnectedPhone {
         val values = conn.queryKeyValues(PHONE_QUERIES)
         val phone = ConnectedPhone(brand = values["brand"].orEmpty(), sdk = values["sdk"]?.toIntOrNull() ?: 0)
         if (phone.sdk == 0) throw IOException("Couldn't read the phone's Android version. Try again.")
+        return phone
+    }
+
+    private suspend fun runChecks(conn: ConnectionManager): List<Pair<PhoneCheck, CheckFinding>> {
+        val phone = readPhone(conn)
         return checks
             .filter { phone.sdk >= it.minSdk && ToolCatalog.isVisible(it.state, showUntested) }
             .map { it to runCheck(it, conn, phone) }
@@ -119,6 +166,7 @@ class PhoneCheckController(
 
     private companion object {
         const val CHECKING = "Checking..."
+        const val WORKING = "Working..."
         const val DISCONNECTED = "The phone was disconnected before the check finished."
         val PHONE_QUERIES = mapOf("brand" to "getprop ro.product.manufacturer", "sdk" to "getprop ro.build.version.sdk")
     }

@@ -38,7 +38,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.eightbee.app.connection.ConnectionState
 import com.eightbee.app.features.BackgroundOperationCoordinator
 import com.eightbee.app.features.BootloaderWizardController
+import com.eightbee.app.features.CheckAction
 import com.eightbee.app.features.CheckFinding
+import com.eightbee.app.features.CheckQuestion
 import com.eightbee.app.features.CheckResult
 import com.eightbee.app.features.ConfigSyncPause
 import com.eightbee.app.features.DebloaterController
@@ -49,9 +51,11 @@ import com.eightbee.app.features.PRIVACY_CHECKS
 import com.eightbee.app.features.PhoneCheckController
 import com.eightbee.app.features.PhoneCheckState
 import com.eightbee.app.features.PhoneSetting
+import com.eightbee.app.features.PrefsTweakStore
 import com.eightbee.app.features.SavedTweak
 import com.eightbee.app.features.ScreenDensity
 import com.eightbee.app.features.SettingValue
+import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.USED_PHONE_CHECKS
 import com.eightbee.app.features.UndoState
 import com.eightbee.app.features.UndoStep
@@ -110,6 +114,7 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
         InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
     private val viewModel by lazy { MainViewModel(application) }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val engine = TweakEngine(PrefsTweakStore(InstrumentationRegistry.getInstrumentation().targetContext, "tweak_undo_test"))
     private val tweaks get() = viewModel.deviceTweaksController
 
     @After
@@ -240,7 +245,7 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
     @Test
     fun usedPhoneCheck() {
         val connection = FakeConnectionManager(shellResponder = ::deviceShell)
-        val controller = PhoneCheckController({ connection }, eagerRunner(scope, connection), USED_PHONE_CHECKS, showUntested = true)
+        val controller = PhoneCheckController({ connection }, eagerRunner(scope, connection), engine, USED_PHONE_CHECKS, showUntested = true)
         controller.start()
         val onThisPhone = controller.state.value
         val oneOfEach = PhoneCheckState(
@@ -262,6 +267,7 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
                 state = state,
                 enabled = true,
                 onStart = {},
+                onAction = { _, _ -> },
                 onBack = {}
             )
         }
@@ -272,12 +278,34 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
     @Test
     fun privacyCheck() {
         val connection = FakeConnectionManager(shellResponder = ::deviceShell)
-        val controller = PhoneCheckController({ connection }, eagerRunner(scope, connection), PRIVACY_CHECKS)
+        val controller = PhoneCheckController({ connection }, eagerRunner(scope, connection), engine, PRIVACY_CHECKS)
         controller.start()
-        checkEach(PhoneCheckState(), controller.state.value) { state ->
-            PrivacyCheckContent(state, enabled = true, onStart = {}, onBack = {})
+        val pressed = mutableListOf<CheckAction>()
+        val screen = PRIVACY_CHECKS.single { it.titleRes == R.string.privacy_screen_title }
+        val app = "com.example.accessibility.screenreader"
+        val turnOff = CheckAction(
+            TextRes(R.string.privacy_access_off_format, listOf(app)),
+            CheckQuestion(
+                TextRes(R.string.privacy_screen_off_title_format, listOf(app)),
+                TextRes(R.string.privacy_access_off_message_format, listOf(TextRes(R.string.privacy_screen_off_warning)))
+            )
+        ) { _, _ -> "" }
+        val withButton = PhoneCheckState(
+            "Done", listOf(screen to CheckFinding(CheckResult.WARN, R.string.privacy_screen_found, actions = listOf(turnOff)))
+        )
+        checkEach(PhoneCheckState(), controller.state.value, withButton) { state ->
+            PrivacyCheckContent(state, enabled = true, onStart = {}, onAction = { _, action -> pressed += action }, onBack = {})
         }
-        compose.onNodeWithText("com.eightybee.app.test, source not recorded".wrapAfterDots()).assertExists()
+
+        // It asks first
+        fun pressTurnOff() = compose.onNodeWithText("Turn off for $app".wrapAfterDots()).performScrollTo().performClick()
+        pressTurnOff()
+        compose.assertAccessible()
+        compose.onNodeWithText(string(R.string.action_cancel)).performClick()
+        assertEquals(emptyList<CheckAction>(), pressed)
+        pressTurnOff()
+        compose.onNodeWithText(string(R.string.check_turn_off)).performClick()
+        assertEquals(listOf(turnOff), pressed)
     }
 
     @Test

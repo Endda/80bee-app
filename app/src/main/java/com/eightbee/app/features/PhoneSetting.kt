@@ -1,5 +1,6 @@
 package com.eightbee.app.features
 
+import com.eightbee.app.PackageDatabase
 import com.eightbee.app.connection.ConnectionManager
 import java.io.IOException
 
@@ -37,6 +38,9 @@ sealed class PhoneSetting(val id: String) {
 
     abstract fun writeCommand(value: String?): String
 
+    /** Whether the phone can take a moment to show a new value. */
+    open val isSlow: Boolean = false
+
     companion object {
         fun global(key: String): PhoneSetting = KeyValueSetting("settings", "global", key)
 
@@ -49,6 +53,7 @@ sealed class PhoneSetting(val id: String) {
         fun fromId(id: String): PhoneSetting? {
             if (id == ScreenDensity.id) return ScreenDensity
             if (id == ConfigSyncPause.id) return ConfigSyncPause
+            AppAccess.fromId(id)?.let { return it }
             val parts = id.split('/')
             return if (parts.size == 3 && KeyValueSetting.isSafe(parts[0], parts[1], parts[2])) {
                 KeyValueSetting(parts[0], parts[1], parts[2])
@@ -147,6 +152,71 @@ data object ConfigSyncPause : PhoneSetting("config_sync/config_sync_pause") {
     }
 
     override fun writeCommand(value: String?): String = "device_config set_sync_disabled_for_tests $value"
+}
+
+/** What an app was allowed to do, and the setting that lists the services with this access. */
+enum class AccessKind(val id: String, val setting: String) {
+    SCREEN("accessibility", "enabled_accessibility_services"),
+    NOTIFICATIONS("notifications", "enabled_notification_listeners")
+}
+
+/** Whether one app service ("com.example/com.example.Service") has this access, [ON] or [OFF]. Only for the phone's main user. */
+data class AppAccess(val kind: AccessKind, val service: String) : PhoneSetting("$PREFIX/${kind.id}/$service") {
+    private val app = service.substringBefore('/')
+
+    /** Both ways Android writes the name: "a.b/a.b.Service" and "a.b/.Service". */
+    private val names = listOf(service) +
+        listOfNotNull(service.substringAfter('/').takeIf { it.startsWith("$app.") }?.let { "$app/${it.removePrefix(app)}" })
+
+    init {
+        require(isSafe(service)) { "Unsafe service: $service" }
+    }
+
+    override val isSlow = true
+
+    override val readCommand = "settings --user 0 get secure ${kind.setting}"
+
+    override fun accepts(value: String?): Boolean = value == ON || value == OFF
+
+    override suspend fun read(conn: ConnectionManager): String? {
+        val result = conn.runForTweak(readCommand)
+        if (result.hasFailed) throw result.explain()
+        return if (result.output.trim().split(':').any(names::contains)) ON else OFF
+    }
+
+    override fun writeCommand(value: String?): String {
+        val turnOn = value == ON
+        val quoted = shellQuote(service)
+        val others = "$readCommand | tr ':' '\\n' | grep -vxF -e null " + names.joinToString(" ") { "-e ${shellQuote(it)}" }
+        val list = if (turnOn) "$others; echo $quoted" else others
+        val edit = "settings --user 0 put secure ${kind.setting} \"\$({ $list; } | paste -sd: -)\""
+        // An app that's gone must not get its access back if it's ever installed again.
+        val guard = if (turnOn) "pm path $app >/dev/null && " else ""
+        if (kind == AccessKind.SCREEN) return guard + edit
+        // Android 8.0 has no command for this and follows the setting. Newer versions only follow the command.
+        val verb = if (turnOn) "allow" else "disallow"
+        return "$guard{ out=\$(cmd notification ${verb}_listener $quoted 0 2>&1); " +
+            "case \"\$out\" in *\"No shell command\"*) $edit;; *) echo \"\$out\";; esac; }"
+    }
+
+    companion object {
+        const val ON = "on"
+        const val OFF = "off"
+        private const val PREFIX = "app_access"
+        private val SERVICE = Regex("[\\w.]+/[\\w.$]+")
+
+        /** The full form of a service name that may be written as "a.b/.Service". */
+        fun fullName(service: String): String = service.replace("/.", "/${service.substringBefore('/')}.")
+
+        fun isSafe(service: String): Boolean =
+            SERVICE.matches(service) && PackageDatabase.isValidPackageName(service.substringBefore('/'))
+
+        fun fromId(id: String): AppAccess? {
+            val parts = id.split('/', limit = 3)
+            val kind = AccessKind.entries.find { it.id == parts.getOrNull(1) }
+            return if (parts[0] == PREFIX && kind != null && parts.size == 3 && isSafe(parts[2])) AppAccess(kind, parts[2]) else null
+        }
+    }
 }
 
 /** [runShellExact], with a lost connection reported as a [TweakException]. */

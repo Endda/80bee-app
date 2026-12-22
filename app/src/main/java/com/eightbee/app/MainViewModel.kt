@@ -92,12 +92,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val usedPhoneCheck = PhoneCheckController(
         connectionProvider = { _activeConnection.value },
         runner = commandRunner,
+        engine = tweakEngine,
         checks = USED_PHONE_CHECKS
     )
 
     val privacyCheck = PhoneCheckController(
         connectionProvider = { _activeConnection.value },
         runner = commandRunner,
+        engine = tweakEngine,
         checks = PRIVACY_CHECKS
     )
 

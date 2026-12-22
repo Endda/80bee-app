@@ -1,9 +1,11 @@
 package com.eightbee.app.features
 
+import androidx.annotation.StringRes
 import android.app.Application
 import android.content.Intent
 import android.os.Build
 import com.eightbee.app.BackgroundOperationService
+import com.eightbee.app.R
 import com.eightbee.app.Tool
 import com.eightbee.app.connection.ConnectionManager
 import com.eightbee.app.connection.ConnectionState
@@ -35,6 +37,12 @@ enum class BootMode(val shellCommand: String, val label: String) {
     RECOVERY("reboot recovery", "Rebooting to recovery..."),
     BOOTLOADER("reboot bootloader", "Rebooting to bootloader..."),
     FASTBOOTD("reboot fastboot", "Rebooting to fastbootd...")
+}
+
+/** The servers with their own button in the Private DNS tool. */
+enum class PrivateDnsServer(val host: String, @param:StringRes val labelRes: Int) {
+    ADGUARD("dns.adguard.com", R.string.dns_adguard),
+    CLOUDFLARE("1dot1dot1dot1.cloudflare-dns.com", R.string.dns_cloudflare)
 }
 
 /** Handles device tweaks, settings refresh, service triggers, and Termux HA deployment. */
