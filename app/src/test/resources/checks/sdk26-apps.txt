@@ -1,0 +1,113 @@
+$ getprop ro.product.manufacturer; getprop ro.build.version.sdk
+unknown
+26
+[exit 0]
+$ am get-current-user
+0
+[exit 0]
+$ pm list packages -3 -e -i --user 0 && echo done
+package:t.store.addon  installer=com.android.vending
+package:t.game  installer=null
+package:t.hidden.service  installer=null
+done
+[exit 0]
+$ cmd package query-activities --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
+29 activities found:
+  Activity #1:
+    priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+    com.android.chrome/com.google.android.apps.chrome.Main
+  Activity #3:
+    priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+    com.android.settings/.Settings
+  Activity #10:
+    priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+    com.google.android.dialer/.extensions.GoogleDialtactsActivity
+  Activity #14:
+    priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+    com.google.android.youtube/.app.honeycomb.Shell$HomeActivity
+  Activity #28:
+    priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false
+    t.game/t.Main
+[exit 0]
+$ dumpsys package packages | grep -E '^  Package \[|^    User [0-9]+: ceDataInode|firstInstallTime='
+  Package [com.google.android.youtube] (b0999ba):
+    firstInstallTime=2020-08-06 08:46:21
+    User 0: ceDataInode=114792 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=1 instant=false
+  Package [t.store.addon] (17cf971):
+    firstInstallTime=2026-12-22 15:21:52
+    User 0: ceDataInode=123070 installed=true hidden=false suspended=false stopped=true notLaunched=true enabled=0 instant=false
+  Package [t.game] (616bbad):
+    firstInstallTime=2026-12-22 15:21:52
+    User 0: ceDataInode=123048 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+  Package [com.google.android.dialer] (faca254):
+    firstInstallTime=2020-08-06 08:46:32
+    User 0: ceDataInode=114735 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+  Package [com.android.chrome] (2b51252):
+    firstInstallTime=2020-08-06 08:54:07
+    User 0: ceDataInode=114918 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+  Package [com.google.android.apps.nexuslauncher] (b58c175):
+    firstInstallTime=2020-08-06 08:46:32
+    User 0: ceDataInode=114950 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+  Package [com.android.settings] (329cf5c):
+    firstInstallTime=2020-08-06 08:56:04
+    User 0: ceDataInode=114759 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+  Package [t.hidden.service] (43eb532):
+    firstInstallTime=2026-12-22 15:21:52
+    User 0: ceDataInode=123031 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+[exit 0]
+$ dumpsys usagestats | grep -E '^ *user=|type=(ACTIVITY_RESUMED|MOVE_TO_FOREGROUND) '
+user=0 
+      time="12/22/2026, 3:18 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:18 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:18 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:18 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:18 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:18 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:18 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:18 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:19 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:19 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:19 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:19 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:19 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:19 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:19 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:19 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:19 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:21 PM" type=MOVE_TO_FOREGROUND package=t.game class=t.Main flags=0x0 
+      time="12/22/2026, 3:21 PM" type=MOVE_TO_FOREGROUND package=t.game class=com.google.android.gms.ads.AdActivity flags=0x0 
+      time="12/22/2026, 3:21 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+      time="12/22/2026, 3:21 PM" type=MOVE_TO_FOREGROUND package=t.hidden.service class=com.google.android.gms.ads.AdActivity flags=0x0 
+      time="12/22/2026, 3:22 PM" type=MOVE_TO_FOREGROUND package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+[exit 0]
+$ appops query-op --user 0 SYSTEM_ALERT_WINDOW allow && echo done
+t.hidden.service
+done
+[exit 0]
+$ settings --user 0 get secure enabled_accessibility_services
+null
+[exit 0]
+$ settings --user 0 get secure enabled_notification_listeners
+:com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener
+[exit 0]
+$ dumpsys connectivity | grep -E '^Active default network|NetworkAgentInfo' | grep -oE '^Active default network|Transports: [A-Z_|]+|HttpProxy: (\[[^]]*\] [0-9]+|PAC Script: [^ ]+)' | sort -u
+Active default network
+Transports: CELLULAR
+Transports: WIFI
+[exit 0]
+$ dumpsys vpn_management 2>/dev/null | grep 'Active package name:'
+
+[exit 1]
+$ settings --user 0 get secure always_on_vpn_app
+null
+[exit 0]
+$ appops query-op --user 0 ACTIVATE_VPN allow && echo listed
+listed
+[exit 0]
+$ settings list global | grep -E '^(adb_enabled|http_proxy|global_http_proxy_host|global_http_proxy_port|global_proxy_pac_url)='
+adb_enabled=1
+global_http_proxy_host=
+global_http_proxy_port=0
+global_proxy_pac_url=
+http_proxy=:0
+[exit 0]

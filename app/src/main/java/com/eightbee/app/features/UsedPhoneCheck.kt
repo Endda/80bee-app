@@ -1,6 +1,5 @@
 package com.eightbee.app.features
 
-import androidx.annotation.StringRes
 import com.eightbee.app.ConnectedPhone
 import com.eightbee.app.R
 import com.eightbee.app.TextRes
@@ -56,18 +55,6 @@ private val USER_LINE = Regex("^User \\d+$", RegexOption.MULTILINE)
 private val ACCOUNT_LINE = Regex("^\\s*(\\S+),(\\d+)\\s*$", RegexOption.MULTILINE)
 private val OWNER_HEADING = Regex("^(?:(Device|Profile) Owner|Enabled Device Admins)")
 private val PACKAGE_NAME = Regex("[\\w.]+")
-
-private suspend fun ConnectionManager.read(command: String) = runShellExact(command).output.trim()
-
-private fun named(@StringRes format: Int, name: Any) = TextRes(format, listOf(name))
-
-/** The names of the listed [apps] that are installed. Also asks for `android`, which every phone has, to tell "none" from "no answer". */
-private suspend fun installedNames(conn: ConnectionManager, apps: Map<String, String>): List<String> {
-    val packages = (listOf("android") + apps.keys).joinToString("|")
-    val found = parsePmListPackages(conn.read("pm list packages | grep -E '^package:($packages)$'"))
-    if ("android" !in found) throw UnusableAnswerException(R.string.check_no_app_list)
-    return found.mapNotNull(apps::get).distinct()
-}
 
 private suspend fun checkAccounts(conn: ConnectionManager): CheckFinding {
     val output = conn.read(LIST_ACCOUNTS)

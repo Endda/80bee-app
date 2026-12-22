@@ -8,6 +8,7 @@ enum class Screen {
     AudioMods,
     BluetoothRepair,
     UsedPhoneCheck,
+    PrivacyCheck,
     HaInstaller,
     BootManager,
     UiAdjustments,

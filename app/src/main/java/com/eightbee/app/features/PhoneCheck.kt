@@ -32,6 +32,18 @@ data class CheckFinding(val result: CheckResult, val summary: TextRes, val detai
 /** The phone's answer to a check made no sense. [reasonRes] is shown on the check's card. */
 class UnusableAnswerException(@param:StringRes val reasonRes: Int) : IOException()
 
+internal suspend fun ConnectionManager.read(command: String) = runShellExact(command).output.trim()
+
+internal fun named(@StringRes format: Int, name: Any) = TextRes(format, listOf(name))
+
+/** The names of the listed [apps] that are installed. Also asks for `android`, which every phone has, to tell "none" from "no answer". */
+internal suspend fun installedNames(conn: ConnectionManager, apps: Map<String, String>): List<String> {
+    val packages = (listOf("android") + apps.keys).joinToString("|")
+    val found = parsePmListPackages(conn.read("pm list packages | grep -E '^package:($packages)$'"))
+    if ("android" !in found) throw UnusableAnswerException(R.string.check_no_app_list)
+    return found.mapNotNull(apps::get).distinct()
+}
+
 /** One read-only check. [run] can throw [UnusableAnswerException] when it can't tell. */
 class PhoneCheck(
     @param:StringRes val titleRes: Int,

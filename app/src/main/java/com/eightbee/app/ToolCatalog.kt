@@ -87,6 +87,10 @@ enum class Tool(
         ToolGroup.LOOK, R.string.tool_audio_mods_name, R.string.tool_audio_mods_desc,
         R.string.tool_audio_mods_words, ToolState.STABLE, Screen.AudioMods
     ),
+    PRIVACY_CHECK(
+        ToolGroup.NETWORK, R.string.tool_privacy_check_name, R.string.tool_privacy_check_desc,
+        R.string.tool_privacy_check_words, ToolState.BETA, Screen.PrivacyCheck
+    ),
     PRIVATE_DNS(
         ToolGroup.NETWORK, R.string.tool_private_dns_name, R.string.tool_private_dns_desc,
         R.string.tool_private_dns_words, ToolState.STABLE, Screen.DnsToggle,

@@ -18,6 +18,7 @@ import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.DebloaterController
 import com.eightbee.app.features.DeviceTweaksController
 import com.eightbee.app.features.MagiskPatcherController
+import com.eightbee.app.features.PRIVACY_CHECKS
 import com.eightbee.app.features.PhoneCheckController
 import com.eightbee.app.features.PrefsTweakStore
 import com.eightbee.app.features.PrefsWirelessTargetStore
@@ -94,6 +95,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         checks = USED_PHONE_CHECKS
     )
 
+    val privacyCheck = PhoneCheckController(
+        connectionProvider = { _activeConnection.value },
+        runner = commandRunner,
+        checks = PRIVACY_CHECKS
+    )
+
     val undoController = UndoController(
         scope = viewModelScope,
         connectionProvider = { _activeConnection.value },
@@ -138,11 +145,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 deviceTweaksController.forgetDevice()
                 undoController.onConnectionChanged()
                 usedPhoneCheck.onConnectionChanged()
+                privacyCheck.onConnectionChanged()
                 conn?.connectionState?.collect { state ->
                     magiskPatcherController.onConnectionStateChanged(state)
                     deviceTweaksController.onConnectionStateChanged(state)
                     undoController.onConnectionChanged()
                     usedPhoneCheck.onConnectionChanged()
+                    privacyCheck.onConnectionChanged()
                     // A dropped wireless link can't come back by itself (unlike OTG), so leave the dashboard.
                     if (conn === wirelessManager && state == ConnectionState.Disconnected) {
                         setActiveConnection(null)

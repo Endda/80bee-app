@@ -24,6 +24,7 @@ I research, test, and implement the features on the 80bee.com website. . .then t
 *   **📱 UI Adjustments:** Modify window/transition/animator scales or adjust display density (DPI) dynamically.
 *   **👓 Vision and Comfort:** Set up large text in one tap, change screen colors, add a TalkBack shortcut and zoom, and get help with hearing alerts.
 *   **🔎 Used Phone Check:** Before you buy or sell a phone, look for leftover accounts, company control, payment locks, and signs of root. It only reads the phone.
+*   **🛡️ Privacy Check:** Find apps without an icon, apps from outside a store, apps that can appear on top, and what's behind pop-up ads. It only reads the phone.
 *   **🔒 Private DNS Toggle:** Configure system-wide Private DNS settings (Automatic, Custom Hostnames, or Off).
 *   **🔋 Battery Optimizer & Diagnostics:** Manage Adaptive Battery, Doze policies, ART AOT speed compilation, live battery telemetry, and unplug/level simulation.
 *   **📦 Debloater Manager:** Scan, disable, or uninstall pre-installed system apps with snapshot backup/restore and OEM/safety filtering.

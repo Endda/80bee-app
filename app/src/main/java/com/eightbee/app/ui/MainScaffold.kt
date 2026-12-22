@@ -128,6 +128,12 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                         isExecuting = isExecuting,
                         onBack = onBack
                     )
+                    Screen.PrivacyCheck -> PrivacyCheckScreen(
+                        controller = viewModel.privacyCheck,
+                        activeConnection = activeConnection,
+                        isExecuting = isExecuting,
+                        onBack = onBack
+                    )
                     Screen.HaInstaller -> HaInstallerScreen(
                         controller = viewModel.deviceTweaksController,
                         onBack = onBack

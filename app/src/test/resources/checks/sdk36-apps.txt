@@ -1,0 +1,110 @@
+$ getprop ro.product.manufacturer; getprop ro.build.version.sdk
+Google
+36
+[exit 0]
+$ am get-current-user
+0
+[exit 0]
+$ pm list packages -3 -e -i --user 0 && echo done
+package:t.store.addon  installer=com.android.vending
+package:t.hidden.service  installer=null
+package:t.game  installer=null
+done
+[exit 0]
+$ cmd package query-activities --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.LAUNCHER
+34 activities found:
+  Activity #1:
+    priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+    com.android.chrome/com.google.android.apps.chrome.Main
+  Activity #2:
+    priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+    com.android.settings/.Settings
+  Activity #12:
+    priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+    com.google.android.dialer/.extensions.GoogleDialtactsActivity
+  Activity #14:
+    priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=true
+    com.google.android.youtube/.app.honeycomb.Shell$HomeActivity
+  Activity #33:
+    priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false
+    t.game/t.Main
+[exit 0]
+$ dumpsys package packages | grep -E '^  Package \[|^    User [0-9]+: ceDataInode|firstInstallTime='
+  Package [com.google.android.youtube] (8247aa9):
+    User 0: ceDataInode=999432 deDataInode=794714 installed=true hidden=false suspended=false distractionFlags=0 stopped=true notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      firstInstallTime=2026-10-26 16:09:46
+  Package [t.store.addon] (f194855):
+    User 0: ceDataInode=1024195 deDataInode=844107 installed=true hidden=false suspended=false distractionFlags=0 stopped=true notLaunched=true enabled=0 instant=false virtual=false quarantined=false
+      firstInstallTime=2026-12-22 15:21:53
+  Package [t.game] (5d54df3):
+    User 0: ceDataInode=1024090 deDataInode=844104 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      firstInstallTime=2026-12-22 15:21:52
+  Package [com.google.android.dialer] (4d91931):
+    User 0: ceDataInode=999744 deDataInode=794657 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      firstInstallTime=2026-10-26 16:09:45
+  Package [com.android.chrome] (78f2108):
+    User 0: ceDataInode=999831 deDataInode=795074 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      firstInstallTime=2026-10-26 16:09:46
+  Package [com.google.android.apps.nexuslauncher] (6db974c):
+    User 0: ceDataInode=999876 deDataInode=795119 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      firstInstallTime=2026-10-26 16:09:46
+  Package [com.android.settings] (9107d62):
+    User 0: ceDataInode=1007686 deDataInode=794684 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      firstInstallTime=2026-10-26 16:09:46
+  Package [t.hidden.service] (4b9d8b):
+    User 0: ceDataInode=1024024 deDataInode=843904 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      firstInstallTime=2026-12-22 15:21:52
+  Package [com.google.android.youtube] (b5e6d43):
+    User 0: ceDataInode=0 deDataInode=0 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      firstInstallTime=1969-12-31 18:59:59
+  Package [com.google.android.dialer] (9c5a9aa):
+    User 0: ceDataInode=0 deDataInode=0 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      firstInstallTime=1969-12-31 18:59:59
+  Package [com.android.chrome] (2f707c):
+    User 0: ceDataInode=0 deDataInode=0 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      firstInstallTime=1969-12-31 18:59:59
+[exit 0]
+$ dumpsys usagestats | grep -E '^ *user=|type=(ACTIVITY_RESUMED|MOVE_TO_FOREGROUND) '
+user=0 
+    time="2026-12-22 15:20:18" type=ACTIVITY_RESUMED package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity instanceId=191992915 taskRootPackage=com.google.android.apps.nexuslauncher taskRootClass=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+    time="2026-12-22 15:21:54" type=ACTIVITY_RESUMED package=t.game class=t.Main instanceId=65933941 taskRootPackage=t.game taskRootClass=t.Main flags=0x0 
+    time="2026-12-22 15:21:56" type=ACTIVITY_RESUMED package=t.game class=com.google.android.gms.ads.AdActivity instanceId=88136113 taskRootPackage=t.game taskRootClass=t.Main flags=0x0 
+    time="2026-12-22 15:21:58" type=ACTIVITY_RESUMED package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity instanceId=191992915 taskRootPackage=com.google.android.apps.nexuslauncher taskRootClass=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+    time="2026-12-22 15:22:00" type=ACTIVITY_RESUMED package=t.hidden.service class=com.google.android.gms.ads.AdActivity instanceId=224450927 taskRootPackage=t.hidden.service taskRootClass=com.google.android.gms.ads.AdActivity flags=0x0 
+    time="2026-12-22 15:22:03" type=ACTIVITY_RESUMED package=com.google.android.apps.nexuslauncher class=com.google.android.apps.nexuslauncher.NexusLauncherActivity instanceId=191992915 taskRootPackage=com.google.android.apps.nexuslauncher taskRootClass=com.google.android.apps.nexuslauncher.NexusLauncherActivity flags=0x0 
+[exit 0]
+$ appops query-op --user 0 SYSTEM_ALERT_WINDOW allow && echo done
+com.google.android.dialer
+t.hidden.service
+done
+[exit 0]
+$ settings --user 0 get secure enabled_accessibility_services
+null
+[exit 0]
+$ settings --user 0 get secure enabled_notification_listeners
+com.google.android.as/com.google.android.apps.miphone.aiai.common.notification.service.AiAiNotificationListenerService:com.google.android.apps.nexuslauncher/com.android.launcher3.notification.NotificationListener
+[exit 0]
+$ dumpsys connectivity | grep -E '^Active default network|NetworkAgentInfo' | grep -oE '^Active default network|Transports: [A-Z_|]+|HttpProxy: (\[[^]]*\] [0-9]+|PAC Script: [^ ]+)' | sort -u
+Active default network
+Transports: CELLULAR
+Transports: WIFI
+[exit 0]
+$ dumpsys vpn_management 2>/dev/null | grep 'Active package name:'
+    Active package name: t.spy
+[exit 0]
+$ settings --user 0 get secure always_on_vpn_app
+null
+[exit 0]
+$ appops query-op --user 0 ACTIVATE_VPN allow && echo listed
+listed
+[exit 0]
+$ settings list global | grep -E '^(adb_enabled|http_proxy|global_http_proxy_host|global_http_proxy_port|global_proxy_pac_url)='
+adb_enabled=1
+global_http_proxy_host=
+global_http_proxy_port=0
+global_proxy_pac_url=
+http_proxy=:0
+[exit 0]
+$ settings get global private_dns_mode
+null
+[exit 0]

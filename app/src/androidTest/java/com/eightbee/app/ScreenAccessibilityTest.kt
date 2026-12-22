@@ -45,6 +45,7 @@ import com.eightbee.app.features.DebloaterController
 import com.eightbee.app.features.FastbootCommandPolicy
 import com.eightbee.app.features.KeepQuestion
 import com.eightbee.app.features.NoUndoQuestion
+import com.eightbee.app.features.PRIVACY_CHECKS
 import com.eightbee.app.features.PhoneCheckController
 import com.eightbee.app.features.PhoneCheckState
 import com.eightbee.app.features.PhoneSetting
@@ -76,6 +77,8 @@ import com.eightbee.app.ui.KeepChangeDialog
 import com.eightbee.app.ui.MainScaffold
 import com.eightbee.app.ui.NoUndoDialog
 import com.eightbee.app.ui.PhoneCheckContent
+import com.eightbee.app.ui.PrivacyCheckContent
+import com.eightbee.app.ui.wrapAfterDots
 import com.eightbee.app.ui.PixelMagiskPatcherContent
 import com.eightbee.app.ui.SideloadSheetContent
 import com.eightbee.app.ui.UiAdjustmentsScreen
@@ -264,6 +267,17 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
         }
         compose.onNodeWithText("Controls a profile: an unnamed app").assertExists()
         compose.onNodeWithText(oneOfEach.status).assert(isPoliteLiveRegion)
+    }
+
+    @Test
+    fun privacyCheck() {
+        val connection = FakeConnectionManager(shellResponder = ::deviceShell)
+        val controller = PhoneCheckController({ connection }, eagerRunner(scope, connection), PRIVACY_CHECKS)
+        controller.start()
+        checkEach(PhoneCheckState(), controller.state.value) { state ->
+            PrivacyCheckContent(state, enabled = true, onStart = {}, onBack = {})
+        }
+        compose.onNodeWithText("com.eightybee.app.test, source not recorded".wrapAfterDots()).assertExists()
     }
 
     @Test

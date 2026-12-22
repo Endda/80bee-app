@@ -169,6 +169,9 @@
     <string name="tool_audio_mods_name">Audio Mods</string>
     <string name="tool_audio_mods_desc">Turn off Android\'s volume limits and loud volume warnings.</string>
     <string name="tool_audio_mods_words">sound loud louder quiet headphones warning</string>
+    <string name="tool_privacy_check_name">Privacy Check</string>
+    <string name="tool_privacy_check_desc">Find apps without an icon, apps from outside a store, and what\'s behind pop-up ads.</string>
+    <string name="tool_privacy_check_words">spy spyware stalkerware tracking hidden secret sideloaded popup popups adware virus malware partner watching overlay</string>
     <string name="tool_private_dns_name">Private DNS</string>
     <string name="tool_private_dns_desc">Encrypt DNS lookups and block ads and trackers without installing an app.</string>
     <string name="tool_private_dns_words">adblock adblocker blocker internet web malware security</string>
@@ -253,6 +256,40 @@
     <string name="check_name_only" translatable="false">%1$s</string>
     <string name="check_named_format">%1$s: %2$s</string>
     <string name="check_no_app_list">The app list couldn\'t be read.</string>
+    <string name="check_no_current_user">The phone\'s current user couldn\'t be read.</string>
+
+    <!-- Privacy Check: the wording matches the site's (80bee-web/src/js/features/privacy-check.js) -->
+    <string name="privacy_card_title">Look for apps that hide or show pop-ups</string>
+    <string name="privacy_card_desc">This only reads the phone and changes nothing. A listed app isn\'t proof that something is wrong, and a clean result isn\'t proof that nothing is. Apps in a work profile or Secure Folder aren\'t checked. To remove an app, open Settings -> Apps on that phone.</string>
+    <string name="privacy_safety_title">Before you remove an app</string>
+    <string name="privacy_safety_desc">If a partner or someone else may have put an app on this phone to watch you, they may notice when it\'s gone. That can put you at risk. Think about your safety first, and use a phone they can\'t reach to get advice. The Coalition Against Stalkerware (stopstalkerware.org) lists people who can help.</string>
+    <string name="privacy_safety_help">Open stopstalkerware.org</string>
+    <string name="privacy_app_format" translatable="false">%1$s, %2$s</string>
+    <string name="privacy_dated_app_format" translatable="false">%1$s: %2$s, %3$s</string>
+    <string name="privacy_date_unknown">Date unknown</string>
+    <string name="privacy_source_store_format">from %1$s</string>
+    <string name="privacy_source_file">from a file on the phone</string>
+    <string name="privacy_source_smart_switch">moved from an old phone with Smart Switch</string>
+    <string name="privacy_source_unknown">source not recorded</string>
+    <string name="privacy_source_other_format">installed by %1$s</string>
+    <string name="privacy_hidden_title">Apps without an icon</string>
+    <string name="privacy_hidden_unreadable">The list of app icons couldn\'t be read.</string>
+    <string name="privacy_hidden_none">Every app added to this phone has an icon.</string>
+    <string name="privacy_hidden_found">These added apps have no icon in the app list. Many are harmless, such as keyboards, widgets, and add-ons. Look up any you don\'t recognize, most of all those that aren\'t from an app store.</string>
+    <string name="privacy_sideloaded_title">Apps from outside an app store</string>
+    <string name="privacy_sideloaded_none">The phone says every added app came from an app store.</string>
+    <string name="privacy_sideloaded_found">These apps didn\'t come from an app store we know, newest first. That\'s normal for apps you installed yourself. Look for dates when someone else had the phone.</string>
+    <string name="privacy_popups_title">Pop-up ads</string>
+    <string name="privacy_popups_unreadable">The list of opened apps couldn\'t be read.</string>
+    <string name="privacy_popups_not_recorded">The phone hasn\'t recorded any opened apps yet. Run this again right after a pop-up.</string>
+    <string name="privacy_popups_found">These apps opened a full-screen ad while another app or the home screen was showing. If you see pop-ups at those times, this is the likely source.</string>
+    <string name="privacy_popups_inside">Full-screen ads only opened inside the app you were using. If you just saw a pop-up, it may belong to one of the last opened apps below.</string>
+    <string name="privacy_popups_none">No full-screen ads that we recognize. If you just saw a pop-up, it may belong to one of the last opened apps below.</string>
+    <string name="privacy_popup_format">%1$s, last at %2$s</string>
+    <string name="privacy_app_with_ad_format">%1$s, %2$s, showed an ad</string>
+    <string name="privacy_overlays_title">Apps that can appear on top</string>
+    <string name="privacy_overlays_none">No added app is allowed to show things on top of other apps.</string>
+    <string name="privacy_overlays_found">These added apps are allowed to show things on top of other apps. Chat bubbles and screen filters need this, but ads can use it too.</string>
 
     <!-- Used Phone Check: the wording matches the site's (80bee-web/src/js/features/used-phone-check.js) -->
     <string name="used_phone_card_title">See what\'s left on a phone before you buy or sell it</string>

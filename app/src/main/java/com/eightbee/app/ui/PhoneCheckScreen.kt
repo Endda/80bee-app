@@ -27,22 +27,34 @@ fun UsedPhoneCheckScreen(
     isExecuting: Boolean,
     onBack: () -> Unit
 ) {
+    PhoneCheckScreen(controller, activeConnection, isExecuting) { state, enabled ->
+        PhoneCheckContent(
+            title = stringResource(R.string.tool_used_phone_check_name),
+            introTitle = stringResource(R.string.used_phone_card_title),
+            intro = stringResource(R.string.used_phone_card_desc),
+            state = state,
+            enabled = enabled,
+            onStart = controller::start,
+            onBack = onBack
+        )
+    }
+}
+
+/** Gives [content] the page's results, and whether its checks can run now. */
+@Composable
+internal fun PhoneCheckScreen(
+    controller: PhoneCheckController,
+    activeConnection: ConnectionManager?,
+    isExecuting: Boolean,
+    content: @Composable (PhoneCheckState, Boolean) -> Unit
+) {
     val state by controller.state.collectAsState()
     // Read again whenever the connection changes
     val isConnected = activeConnection?.connectionState?.collectAsState()?.value.let { activeConnection?.isShellReady == true }
-
-    PhoneCheckContent(
-        title = stringResource(R.string.tool_used_phone_check_name),
-        introTitle = stringResource(R.string.used_phone_card_title),
-        intro = stringResource(R.string.used_phone_card_desc),
-        state = state,
-        enabled = isConnected && !isExecuting,
-        onStart = controller::start,
-        onBack = onBack
-    )
+    content(state, isConnected && !isExecuting)
 }
 
-/** A page of read-only checks: what it does, a button to run them, and a card for each result. */
+/** A page of read-only checks: what it does, a button to run them, and a card for each result. [note] goes above the button. */
 @Composable
 fun PhoneCheckContent(
     title: String,
@@ -51,10 +63,12 @@ fun PhoneCheckContent(
     state: PhoneCheckState,
     enabled: Boolean,
     onStart: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    note: @Composable () -> Unit = {}
 ) {
     ToolScreenScaffold(title = title, onBack = onBack) {
         ToolIntroCard(title = introTitle, description = intro)
+        note()
         Spacer(modifier = Modifier.height(12.dp))
         Button(onClick = onStart, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
             Text(stringResource(R.string.check_run))
@@ -74,6 +88,11 @@ fun PhoneCheckContent(
         }
     }
 }
+
+private val INNER_DOT = Regex("(?<=\\w)\\.(?=\\w)")
+
+/** Lets a long package name wrap after a dot (with an invisible zero-width space) instead of in the middle of a word. */
+internal fun String.wrapAfterDots(): String = replace(INNER_DOT, ".\u200B")
 
 @Composable
 private fun FindingCard(check: PhoneCheck, finding: CheckFinding) {
@@ -97,7 +116,7 @@ private fun FindingCard(check: PhoneCheck, finding: CheckFinding) {
                 )
                 Text(finding.summary.text(), style = MaterialTheme.typography.bodyMedium)
                 finding.details.forEach {
-                    Text(it.text(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(it.text().wrapAfterDots(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
             }
         }

@@ -9,7 +9,6 @@ import com.eightbee.app.features.CheckResult.UNKNOWN
 import com.eightbee.app.features.CheckResult.WARN
 import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.PhoneCheckController
-import com.eightbee.app.features.PhoneCheckState
 import com.eightbee.app.features.USED_PHONE_CHECKS
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -23,43 +22,14 @@ import org.junit.Test
  * The trade-in report needs Android's JSON reader, so it's in UsedPhoneCheckDeviceTest.
  */
 class UsedPhoneCheckTest {
-    /** A captured phone. Commands that start with a key of [replies] get that reply instead of the capture's. */
-    private fun phone(name: String, vararg replies: Pair<String, String>) = FakePhone().also { phone ->
-        val capture = Capture("checks/$name")
-        // The site reads these several at a time
-        val identity = capture.reply("getprop ro.product.manufacturer; getprop ro.build.version.sdk").output.lines()
-        val props = capture.reply(BOOT_PROPS).output.lines().associate { it.substringBefore('=') to it.substringAfter('=') }
-        phone.intercept = { command ->
-            val reply = replies.firstOrNull { (start) -> command.startsWith(start) }?.second
-            when {
-                reply != null -> Reply(reply)
-                command.startsWith("echo ") -> null // queryKeyValues, which asks for each value again
-                command == "getprop ro.product.manufacturer" -> Reply(identity[0])
-                command == "getprop ro.build.version.sdk" -> Reply(identity[1])
-                command.startsWith("getprop ") -> Reply(props.getValue(command.removePrefix("getprop ")))
-                else -> capture.reply(command)
-            }
-        }
-    }
+    private fun phone(name: String, vararg replies: Pair<String, String>) = capturedPhone(name, *replies)
 
-    private fun controller(phone: FakePhone, runner: CommandRunner) =
-        PhoneCheckController({ phone.connection }, runner, USED_PHONE_CHECKS, showUntested = false)
+    private fun controller(phone: FakePhone, runner: CommandRunner) = phone.checkController(USED_PHONE_CHECKS, runner)
 
-    private fun FakePhone.check(): PhoneCheckState {
-        lateinit var state: PhoneCheckState
-        val output = runJobs { _, runner -> state = controller(this, runner).also { it.start() }.state.value }
-        if (state.findings.isNotEmpty()) assertEquals(state.status, output)
-        return state
-    }
-
-    private fun PhoneCheckState.results() = findings.map { it.second.result }
-
-    private fun PhoneCheckState.finding(titleRes: Int): CheckFinding = findings.single { it.first.titleRes == titleRes }.second
+    private fun FakePhone.check() = runChecks(USED_PHONE_CHECKS)
 
     private fun result(titleRes: Int, vararg replies: Pair<String, String>): CheckResult =
         phone(CLEAN, *replies).check().finding(titleRes).result
-
-    private fun line(res: Int, vararg args: Any) = TextRes(res, args.toList())
 
     @Test
     fun aCleanAndroid16Phone() {
@@ -207,8 +177,6 @@ class UsedPhoneCheckTest {
 
     private companion object {
         const val CLEAN = "sdk36"
-        const val BOOT_PROPS = "for p in ro.boot.verifiedbootstate ro.boot.flash.locked ro.boot.vbmeta.device_state " +
-            "ro.boot.warranty_bit ro.build.tags ro.build.type; do echo \"\$p=\$(getprop \$p)\"; done"
         val ACCOUNTS = R.string.used_phone_accounts_title
         val OWNER = R.string.used_phone_owner_title
         val PAYMENT = R.string.used_phone_payment_title
