@@ -10,6 +10,8 @@ All notable changes to **80bee** are documented in this file.
 - Tools that can't work on the connected phone now stay on the list and say why, instead of disappearing.
 - Debloater and Sideload each have their own card.
 - The Log tab is now called **Activity**, and it has a new **Undo** list. It shows the settings 80bee changed on the connected phone, what they were before, and lets you put them back one at a time or all at once. Each phone gets its own list.
+- New **Vision and Comfort** tool (Beta), the same as on 80bee.com. It has a one-tap large-text setup, font and display size, bold and high contrast text, a TalkBack shortcut, triple-tap to zoom, grayscale, color correction, mono sound, sound balance, a screen flash for alerts, and screen timeout. You can undo every change.
+- Changing the display size, there or in UI Adjustments, now asks if your phone still looks right. If you don't tap **Keep** within 15 seconds, the old size comes back.
 - Screen readers can jump between headings on every screen. They also tell you when 80bee is working, when it's ready again, and when Sideload, the Bootloader wizard, or the Magisk Patcher moves to its next step.
 - Checkboxes and switches now read out what they're for, and you can tap anywhere on the row to change them.
 - The Magisk Patcher shows its progress in plain words instead of codes like READY_FOR_IMAGE.

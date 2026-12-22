@@ -2,14 +2,10 @@ package com.eightbee.app.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.R
 import com.eightbee.app.connection.ConnectionManager
@@ -225,42 +221,11 @@ private fun OptimizerToggleGroup(
     controller: BatteryOptimizerController
 ) {
     toggles.forEach { spec ->
-        OptimizerToggleRow(
-            titleRes = spec.titleRes,
-            descriptionRes = spec.descriptionRes,
+        SwitchRow(
+            title = stringResource(spec.titleRes),
+            description = stringResource(spec.descriptionRes),
             checked = spec.tweak in state,
             onCheckedChange = { controller.setTweak(spec.tweak, it) }
         )
-    }
-}
-
-@Composable
-private fun OptimizerToggleRow(
-    @StringRes titleRes: Int,
-    @StringRes descriptionRes: Int,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-            .padding(vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                stringResource(titleRes),
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                stringResource(descriptionRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Switch(checked = checked, onCheckedChange = null)
     }
 }

@@ -61,7 +61,7 @@ class DeviceTweaksController(
     /** Clears the brand and Android version, so the next phone isn't mistaken for this one. */
     fun forgetDevice() {
         refreshSettingsJob?.cancel()
-        engine.question.value?.answer(changeAnyway = false)
+        engine.dismissQuestions()
         _settings.update { it.copy(brand = "", sdk = 0) }
     }
 
@@ -155,7 +155,7 @@ class DeviceTweaksController(
         }
         applyTweak(
             "Applying display density $dpi...",
-            TweakStep(Tool.UI_ADJUSTMENTS, "Display density: $dpi", listOf(SettingChange(ScreenDensity, dpi.toString()))),
+            TweakStep(Tool.UI_ADJUSTMENTS, "Display density: $dpi", listOf(SettingChange(ScreenDensity, dpi.toString())), askToKeep = true),
             "Display density set to $dpi."
         )
     }

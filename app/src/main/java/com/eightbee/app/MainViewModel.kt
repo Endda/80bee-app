@@ -23,6 +23,7 @@ import com.eightbee.app.features.PrefsWirelessTargetStore
 import com.eightbee.app.features.SideloadController
 import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.UndoController
+import com.eightbee.app.features.VisionComfortController
 import com.eightbee.app.features.WirelessController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -72,6 +73,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     val batteryOptimizerController = BatteryOptimizerController(
+        scope = viewModelScope,
+        connectionProvider = { _activeConnection.value },
+        runner = commandRunner,
+        engine = tweakEngine
+    )
+
+    val visionComfortController = VisionComfortController(
         scope = viewModelScope,
         connectionProvider = { _activeConnection.value },
         runner = commandRunner,

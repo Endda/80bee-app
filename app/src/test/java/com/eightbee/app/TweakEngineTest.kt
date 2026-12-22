@@ -13,8 +13,12 @@ import com.eightbee.app.features.TweakStep
 import com.eightbee.app.features.UndoResult
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -437,5 +441,61 @@ class TweakEngineTest {
         assertTrue(files.size > 30)
         val writers = files.filter { it.name != "PhoneSetting.kt" && write.containsMatchIn(it.readText()) }
         assertEquals(emptyList<File>(), writers)
+    }
+
+    private fun toKeep(density: String?) =
+        TweakStep(Tool.UI_ADJUSTMENTS, "Test change", listOf(SettingChange(ScreenDensity, density)), askToKeep = true)
+
+    @Test
+    fun aChangeGoesBackUnlessKeptInTime() = runTest {
+        val phone = FakePhone(FakePhone.DENSITY to "450")
+        engine.apply(phone.connection, toKeep("440").copy(askToKeep = false))
+        val saved = phone.list()
+
+        var kept: Boolean? = null
+        launch { kept = engine.apply(phone.connection, toKeep("300")) }
+        advanceTimeBy(14_500)
+        assertEquals("300", phone.values[FakePhone.DENSITY])
+        assertEquals(1, engine.keepQuestion.value?.secondsLeft?.value)
+        advanceTimeBy(1_000)
+        assertEquals(false, kept)
+        assertNull(engine.keepQuestion.value)
+        assertEquals("440", phone.values[FakePhone.DENSITY])
+        assertEquals("the undo entry from before is back too", saved, phone.list())
+
+        launch { kept = engine.apply(phone.connection, toKeep("300")) }
+        advanceTimeBy(5_000)
+        engine.keepQuestion.value?.answer(keep = true)
+        advanceUntilIdle()
+        assertEquals(true, kept)
+        assertEquals("300", phone.values[FakePhone.DENSITY])
+        assertEquals(SettingValue("450"), phone.list().single().old)
+    }
+
+    @Test
+    fun closingTheAppWhileAskingPutsTheChangeBack() = runTest {
+        val phone = FakePhone()
+        val job = launch { engine.apply(phone.connection, toKeep("300")) }
+        advanceTimeBy(3_000)
+        job.cancelAndJoin()
+        assertEquals(emptyMap<String, String>(), phone.values)
+        assertEquals(emptyList<SavedTweak>(), phone.list())
+    }
+
+    @Test
+    fun aChangeThatCantGoBackIsReportedAndStaysInTheUndoList() = runTest {
+        val phone = FakePhone(FakePhone.DENSITY to "450")
+        var error: TweakException? = null
+        launch { error = runCatching { engine.apply(phone.connection, toKeep("300")) }.exceptionOrNull() as? TweakException }
+        advanceTimeBy(3_000)
+        phone.connected = false
+        engine.dismissQuestions()
+        advanceUntilIdle()
+        assertEquals(
+            "80bee couldn't put this back. Part of the change may still be in place. If so, you can undo it in the Activity tab.",
+            error?.message
+        )
+        phone.connected = true
+        assertEquals(SettingValue("450"), phone.list().single().old)
     }
 }

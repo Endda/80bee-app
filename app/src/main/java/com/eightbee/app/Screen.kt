@@ -10,6 +10,7 @@ enum class Screen {
     HaInstaller,
     BootManager,
     UiAdjustments,
+    VisionComfort,
     DnsToggle,
     BootloaderUtilities
 }

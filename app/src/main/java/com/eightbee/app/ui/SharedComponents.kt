@@ -36,6 +36,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -153,6 +154,37 @@ fun CheckboxRow(
         Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.padding(12.dp), enabled = enabled)
         Spacer(modifier = Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f), content = label)
+    }
+}
+
+/** The words of a setting's row. [note] says why it can't be changed. */
+@Composable
+fun SettingText(title: String, description: String, note: String? = null) {
+    Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+    Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (note != null) Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+}
+
+/** A setting that is on or off. The whole row is one switch. */
+@Composable
+fun SwitchRow(
+    title: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+    note: String? = null
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) { SettingText(title, description, note) }
+        Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 

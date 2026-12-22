@@ -197,8 +197,19 @@ class DeviceTweaksControllerTest {
     }
 
     /** Runs [action] against [phone] and returns the console text it ends with. */
-    private fun FakePhone.tweak(engine: TweakEngine, action: DeviceTweaksController.() -> Unit): String =
-        runJobs { scope, runner -> DeviceTweaksController(Application(), scope, { connection }, runner, engine).action() }
+    private fun FakePhone.tweak(engine: TweakEngine, keep: Boolean = true, action: DeviceTweaksController.() -> Unit): String =
+        runJobs { scope, runner ->
+            val answers = scope.answerKeepQuestions(engine, keep = keep)
+            DeviceTweaksController(Application(), scope, { connection }, runner, engine).action()
+            answers.cancel()
+        }
+
+    @Test
+    fun aDisplayDensityThatIsntKeptGoesBack() {
+        val phone = FakePhone(FakePhone.DENSITY to "450")
+        assertEquals(TweakEngine.NOT_CHANGED, phone.tweak(TweakEngine(FakeTweakStore()), keep = false) { setDisplayDensity(200) })
+        assertEquals(listOf("wm density 200", "wm density 450"), phone.writes)
+    }
 
     @Test
     fun everySettingTheToolsChangeCanBeUndone() {
@@ -223,7 +234,7 @@ class DeviceTweaksControllerTest {
         for ((message, action) in actions) {
             val phone = FakePhone(*original.toList().toTypedArray())
             val engine = TweakEngine(FakeTweakStore())
-            assertEquals(message, phone.tweak(engine, action))
+            assertEquals(message, phone.tweak(engine, action = action))
             assertTrue(message, phone.values != original)
             phone.undoAll(engine)
             assertEquals(message, original, phone.values)

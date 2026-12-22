@@ -2,7 +2,6 @@ package com.eightbee.app.features
 
 import com.eightbee.app.Tool
 import com.eightbee.app.connection.ConnectionManager
-import com.eightbee.app.connection.ConnectionState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,13 +50,13 @@ class UndoController(
     fun refresh() {
         refreshJob?.cancel()
         val conn = connectionProvider()
-        if (conn?.connectionState?.value !in READY_STATES) {
+        if (conn?.isShellReady != true) {
             _state.value = UndoState(problem = "Connect your phone to see what 80bee changed on it.")
             return
         }
         refreshJob = scope.launch(dispatcher) {
             val read = try {
-                UndoState(steps = readSteps(checkNotNull(conn)))
+                UndoState(steps = readSteps(conn))
             } catch (e: TweakException) {
                 UndoState(problem = e.message)
             }
@@ -93,9 +92,5 @@ class UndoController(
         val labels = failed.map { (tweak, _) -> "\"${tweak.label}\"" }.distinct().joinToString()
         val reasons = failed.map { (_, error) -> error.message }.distinct().joinToString(" ")
         return "Couldn't put back $labels. $reasons"
-    }
-
-    private companion object {
-        val READY_STATES = setOf(ConnectionState.AdbConnected, ConnectionState.LocalConnected)
     }
 }

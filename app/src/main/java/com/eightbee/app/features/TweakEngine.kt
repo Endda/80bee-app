@@ -2,16 +2,23 @@ package com.eightbee.app.features
 
 import com.eightbee.app.Tool
 import com.eightbee.app.connection.ConnectionManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** One change to make. A null [value] means "not set": the key is deleted, or the density is reset. */
 data class SettingChange(val setting: PhoneSetting, val value: String?)
 
-/** Changes that belong together. [label] says what they do in plain words, for the undo list. */
-data class TweakStep(val tool: Tool, val label: String, val changes: List<SettingChange>)
+/**
+ * Changes that belong together. [label] says what they do in plain words, for the undo list.
+ * [askToKeep] is for changes that could make the screen unreadable: they go back unless the user keeps them.
+ */
+data class TweakStep(val tool: Tool, val label: String, val changes: List<SettingChange>, val askToKeep: Boolean = false)
 
 data class UndoResult(val undone: Int, val failed: List<Pair<SavedTweak, TweakException>>)
 
@@ -24,6 +31,29 @@ class NoUndoQuestion(val label: String, val canRead: Boolean) {
     }
 
     suspend fun await(): Boolean = reply.await()
+}
+
+/** Asks whether to keep a change that's already in place. No answer in time means no. */
+class KeepQuestion {
+    private val reply = CompletableDeferred<Boolean>()
+    private val _secondsLeft = MutableStateFlow(SECONDS)
+    val secondsLeft: StateFlow<Int> = _secondsLeft.asStateFlow()
+
+    fun answer(keep: Boolean) {
+        reply.complete(keep)
+    }
+
+    suspend fun await(): Boolean {
+        while (_secondsLeft.value > 0) {
+            withTimeoutOrNull(1000) { reply.await() }?.let { return it }
+            _secondsLeft.value--
+        }
+        return false
+    }
+
+    companion object {
+        const val SECONDS = 15
+    }
 }
 
 /**
@@ -41,9 +71,20 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
     /** The question the user has to answer before the current change goes on. */
     val question: StateFlow<NoUndoQuestion?> = _question.asStateFlow()
 
+    private val _keepQuestion = MutableStateFlow<KeepQuestion?>(null)
+
+    /** Set while a change is in place that goes back unless the user keeps it. */
+    val keepQuestion: StateFlow<KeepQuestion?> = _keepQuestion.asStateFlow()
+
+    /** Answers any open question with no, for when the phone is gone. */
+    fun dismissQuestions() {
+        _question.value?.answer(changeAnyway = false)
+        _keepQuestion.value?.answer(keep = false)
+    }
+
     /**
      * Makes all the changes of [step], or none: if one fails, the earlier ones are put back.
-     * Returns false if the user chose not to make a change that can't be undone.
+     * Returns false if the user chose not to make a change that can't be undone, or not to keep it.
      */
     suspend fun apply(conn: ConnectionManager, step: TweakStep): Boolean {
         if (step.changes.any { !it.setting.accepts(it.value) }) throw TweakException(TweakError.INVALID)
@@ -87,6 +128,16 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
         }
 
         val started = mutableListOf<Item>()
+
+        /** Puts everything back. Returns a sentence to add to an error, or "" if it worked. */
+        suspend fun cancel(): String {
+            for (item in items - started.toSet()) phone.replace(item.entry.setting, item.earlier)
+            val left = rollBack(conn, phone, started)
+            if (left.isEmpty()) return ""
+            val canUndo = stored && left.any { it.entry.old != null }
+            return " Part of the change may still be in place." + if (canUndo) " If so, you can undo it in the Activity tab." else ""
+        }
+
         try {
             for (item in items.filter { it.entry.pending }) {
                 started += item
@@ -94,14 +145,21 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
                 if (stored) phone.replace(item.entry.setting, item.entry.copy(value = value, pending = false))
             }
         } catch (e: TweakException) {
-            for (item in items - started.toSet()) phone.replace(item.entry.setting, item.earlier)
-            val left = rollBack(conn, phone, started)
-            if (left.isEmpty()) throw e
-            val canUndo = stored && left.any { it.entry.old != null }
-            throw TweakException(
-                e.error,
-                "${e.message} Part of the change may still be in place." + if (canUndo) " If so, you can undo it in the Activity tab." else ""
-            )
+            throw TweakException(e.error, e.message + cancel())
+        }
+        if (step.askToKeep) {
+            val kept = try {
+                askToKeep()
+            } catch (e: CancellationException) {
+                // The app is closing, perhaps because the screen can't be read.
+                withContext(NonCancellable) { cancel() }
+                throw e
+            }
+            if (!kept) {
+                val problem = cancel()
+                if (problem.isNotEmpty()) throw TweakException(TweakError.REFUSED, "80bee couldn't put this back.$problem")
+                return false
+            }
         }
         // Back to how it was, so nothing to undo. Only now: a failed step still needs these old values.
         if (stored) phone.save(phone.load().filter { it.setting !in touched || it.old != SettingValue(it.value) })
@@ -174,6 +232,16 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
             return question.await()
         } finally {
             _question.value = null
+        }
+    }
+
+    private suspend fun askToKeep(): Boolean {
+        val question = KeepQuestion()
+        _keepQuestion.value = question
+        try {
+            return question.await()
+        } finally {
+            _keepQuestion.value = null
         }
     }
 

@@ -75,6 +75,10 @@ enum class Tool(
         ToolGroup.LOOK, R.string.tool_ui_adjustments_name, R.string.tool_ui_adjustments_desc,
         R.string.tool_ui_adjustments_words, ToolState.STABLE, Screen.UiAdjustments
     ),
+    VISION_COMFORT(
+        ToolGroup.LOOK, R.string.tool_vision_comfort_name, R.string.tool_vision_comfort_desc,
+        R.string.tool_vision_comfort_words, ToolState.BETA, Screen.VisionComfort
+    ),
     AUDIO_MODS(
         ToolGroup.LOOK, R.string.tool_audio_mods_name, R.string.tool_audio_mods_desc,
         R.string.tool_audio_mods_words, ToolState.STABLE, Screen.AudioMods

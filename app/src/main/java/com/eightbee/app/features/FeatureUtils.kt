@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
 import com.eightbee.app.connection.ConnectionManager
+import com.eightbee.app.connection.ConnectionState
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -23,6 +24,10 @@ internal const val MAX_SNAPSHOT_BYTES = 5 * 1024 * 1024
 /** The target device's API level, or 0 when `ro.build.version.sdk` is missing or unparsable. */
 internal suspend fun ConnectionManager.sdkInt(): Int =
     runShellCommand("getprop ro.build.version.sdk").trim().toIntOrNull() ?: 0
+
+/** Whether Android is running on the phone and takes shell commands. */
+internal val ConnectionManager.isShellReady: Boolean
+    get() = connectionState.value.let { it == ConnectionState.AdbConnected || it == ConnectionState.LocalConnected }
 
 internal fun copyBounded(
     input: InputStream,

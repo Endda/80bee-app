@@ -24,6 +24,7 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -40,6 +41,7 @@ import com.eightbee.app.features.BootloaderWizardController
 import com.eightbee.app.features.ConfigSyncPause
 import com.eightbee.app.features.DebloaterController
 import com.eightbee.app.features.FastbootCommandPolicy
+import com.eightbee.app.features.KeepQuestion
 import com.eightbee.app.features.NoUndoQuestion
 import com.eightbee.app.features.PhoneSetting
 import com.eightbee.app.features.SavedTweak
@@ -47,6 +49,11 @@ import com.eightbee.app.features.ScreenDensity
 import com.eightbee.app.features.SettingValue
 import com.eightbee.app.features.UndoState
 import com.eightbee.app.features.UndoStep
+import com.eightbee.app.features.VisionControl
+import com.eightbee.app.features.VisionOption
+import com.eightbee.app.features.VisionReading
+import com.eightbee.app.features.VisionState
+import com.eightbee.app.features.queryKeyValues
 import com.eightbee.app.ui.AboutTab
 import com.eightbee.app.ui.AudioModsScreen
 import com.eightbee.app.ui.BatteryDiagnosticScreen
@@ -60,18 +67,21 @@ import com.eightbee.app.ui.DebloaterScreen
 import com.eightbee.app.ui.DeviceDetectionScreen
 import com.eightbee.app.ui.DnsToggleScreen
 import com.eightbee.app.ui.HaInstallerScreen
+import com.eightbee.app.ui.KeepChangeDialog
 import com.eightbee.app.ui.MainScaffold
 import com.eightbee.app.ui.NoUndoDialog
 import com.eightbee.app.ui.PixelMagiskPatcherContent
 import com.eightbee.app.ui.SideloadSheetContent
 import com.eightbee.app.ui.UiAdjustmentsScreen
 import com.eightbee.app.ui.UndoListContent
+import com.eightbee.app.ui.VisionComfortContent
 import com.eightbee.app.ui.WorkingIndicator
 import com.eightbee.app.ui.theme.EightBeeAppTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.AfterClass
 import org.junit.Assert.assertEquals
@@ -192,6 +202,37 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
 
     @Test
     fun uiAdjustments() = checkTool { UiAdjustmentsScreen(tweaks) {} }
+
+    @Test
+    fun visionComfort() {
+        val connection = FakeConnectionManager(shellResponder = ::deviceShell)
+        val state = runBlocking { VisionReading(connection.queryKeyValues(VisionControl.QUERIES)) }
+            .let { reading -> VisionControl.entries.associateWith { it.stateOn(reading) } }
+        checkEach(emptyMap(), state) { VisionComfortContent(it, { _, _ -> }, {}, {}) }
+    }
+
+    @Test
+    fun visionComfortControls() {
+        val options = listOf(VisionOption("0", "Off"), VisionOption("12", "Red-green, green is weak"))
+        val state = mapOf(
+            VisionControl.COLOR_CORRECTION to VisionState("0", "Off", options),
+            VisionControl.GRAYSCALE to VisionState("1", "On")
+        )
+        val changes = mutableListOf<Pair<VisionControl, String>>()
+        show { VisionComfortContent(state, { control, value -> changes += control to value }, {}, {}) }
+        compose.onNodeWithText(string(R.string.vision_correction_title)).performScrollTo().performClick()
+        compose.onNode(hasText("Off") and hasAnyAncestor(isPopup())).assertIsSelected()
+        compose.assertAccessible()
+        compose.onNodeWithText("Red-green, green is weak").performClick()
+        compose.onNodeWithText(string(R.string.vision_grayscale_title)).performScrollTo().assertIsOn().performClick()
+        assertEquals(listOf(VisionControl.COLOR_CORRECTION to "12", VisionControl.GRAYSCALE to "0"), changes)
+    }
+
+    @Test
+    fun keepChangeQuestion() {
+        show { KeepChangeDialog(KeepQuestion()) }
+        compose.assertAccessible()
+    }
 
     @Test
     fun debloater() {

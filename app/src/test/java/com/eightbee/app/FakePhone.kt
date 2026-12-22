@@ -6,7 +6,11 @@ import com.eightbee.app.features.SavedTweak
 import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.TweakStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import java.io.IOException
@@ -40,6 +44,8 @@ internal class FakePhone(vararg values: Pair<String, String>) {
     var sdk = 36
     var syncPause = "none"
     var connected = true
+    var size = "1080x2400"
+    var sizeOverride: String? = null
 
     /** Returns a reply to replace the real one, or null. */
     var intercept: (String) -> Reply? = { null }
@@ -73,7 +79,7 @@ internal class FakePhone(vararg values: Pair<String, String>) {
 
     fun answer(command: String): Reply {
         val queries = QUERY.findAll(command).map { it.destructured }.toList() // queryKeyValues
-        if (queries.isNotEmpty()) return Reply(queries.joinToString("\n") { (marker, query) -> marker + answer(query).output })
+        if (queries.isNotEmpty()) return Reply(queries.joinToString("\n") { (marker, query) -> marker + answerQuery(query) })
         LIST.matchEntire(command)?.destructured?.let { (tool, namespace, quoted) ->
             val (key, value) = unquote(quoted).split('=')
             return if (values["$tool/$namespace/$key"] == value) Reply("$key=$value") else Reply(exitCode = 1)
@@ -90,6 +96,7 @@ internal class FakePhone(vararg values: Pair<String, String>) {
         return when (command) {
             "getprop ro.serialno" -> Reply(serial)
             "getprop ro.build.version.sdk" -> Reply(sdk.toString())
+            "wm size" -> Reply("Physical size: $size" + sizeOverride?.let { "\nOverride size: $it" }.orEmpty())
             "wm density" -> Reply("Physical density: 420" + values[DENSITY]?.let { "\nOverride density: $it" }.orEmpty())
             "wm density reset", "wm density 420" -> Reply().also { values -= DENSITY }
             else -> when {
@@ -98,6 +105,12 @@ internal class FakePhone(vararg values: Pair<String, String>) {
                 else -> Reply()
             }
         }
+    }
+
+    private fun answerQuery(query: String): String {
+        val command = query.removeSuffix(ON_ONE_LINE)
+        val output = (intercept(command) ?: answer(command)).output
+        return if (command == query) output else output.replace('\n', ' ')
     }
 
     /** Android 12 has `is_`, newer ones have `get_`, older ones have none of these (from its source: no emulator here runs it). */
@@ -117,12 +130,22 @@ internal class FakePhone(vararg values: Pair<String, String>) {
 
     companion object {
         const val DENSITY = "wm/density"
+        private const val ON_ONE_LINE = " | tr '\\n' ' '"
         private val QUERY = Regex("echo \"(__K_\\S+?__=)\\$\\((.+?) 2>/dev/null\\)\"")
         private val LIST = Regex("(settings|device_config) list (\\S+) \\| grep -Fx (.+)", RegexOption.DOT_MATCHES_ALL)
         private val KEY_VALUE =
             Regex("(settings|device_config) (get|put|delete) (\\S+) (\\S+)(?: (.+))?", RegexOption.DOT_MATCHES_ALL)
     }
 }
+
+/** Gives [keep] as the answer each time [engine] asks whether to keep a change, until the returned job is cancelled. */
+internal fun CoroutineScope.answerKeepQuestions(engine: TweakEngine, keep: Boolean, onQuestion: () -> Unit = {}): Job =
+    launch(Dispatchers.Unconfined) {
+        engine.keepQuestion.filterNotNull().collect {
+            onQuestion()
+            it.answer(keep)
+        }
+    }
 
 internal class FakeTweakStore : TweakStore {
     val saved = mutableMapOf<String, List<SavedTweak>>()

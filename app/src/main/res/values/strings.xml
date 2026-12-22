@@ -23,6 +23,13 @@
     <string name="no_undo_cannot_read_format">80bee can\'t read the current setting. If you continue, it won\'t be able to put \"%1$s\" back the way it was.</string>
     <string name="no_undo_cannot_save_format">80bee can\'t save the current setting. If you continue, it won\'t be able to put \"%1$s\" back the way it was.</string>
     <string name="no_undo_confirm">Change it anyway</string>
+    <string name="keep_change_title">Does your phone look right?</string>
+    <plurals name="keep_change_message">
+        <item quantity="one">Check your phone\'s screen. If you do nothing, it goes back to how it was in %1$d second.</item>
+        <item quantity="other">Check your phone\'s screen. If you do nothing, it goes back to how it was in %1$d seconds.</item>
+    </plurals>
+    <string name="keep_change_confirm">Keep</string>
+    <string name="keep_change_undo">Undo now</string>
 
     <!-- Activity -->
     <string name="activity_log">Log</string>
@@ -153,6 +160,9 @@
     <string name="tool_ui_adjustments_name">UI Adjustments</string>
     <string name="tool_ui_adjustments_desc">Speed up animations and change how big everything looks on screen.</string>
     <string name="tool_ui_adjustments_words">slow faster lag screen size text bigger smaller zoom resolution touch</string>
+    <string name="tool_vision_comfort_name">Vision and Comfort</string>
+    <string name="tool_vision_comfort_desc">Make text bigger and bolder, change the screen colors, set up TalkBack and zoom, and get help with hearing alerts.</string>
+    <string name="tool_vision_comfort_words">font large small size read see eyes senior elderly parents grandparents contrast accessibility grayscale grey black white dark night dim bright timeout sleep awake off long press touch hold blind color correction talkback screen reader magnify zoom hearing deaf ear mono balance sound flash alerts</string>
     <string name="tool_audio_mods_name">Audio Mods</string>
     <string name="tool_audio_mods_desc">Turn off Android\'s volume limits and loud volume warnings.</string>
     <string name="tool_audio_mods_words">sound loud louder quiet headphones warning</string>
@@ -183,6 +193,52 @@
     </plurals>
 
     <!-- Audio Modifications -->
+    <string name="vision_card_title">Large-text setup</string>
+    <string name="vision_card_desc">Setting up a phone for someone who has trouble reading it? This turns on larger, bolder text with high contrast, makes everything on the screen a bit bigger, and gives you more time before a tap counts as a long press. Anything that\'s already larger stays as it is. You can undo every change on this page in the Activity tab.</string>
+    <string name="vision_large_button">Set up large text</string>
+    <string name="vision_text_header">Text and size</string>
+    <string name="vision_font_title">Font size</string>
+    <string name="vision_font_desc">Changes text in every app.</string>
+    <string name="vision_bold_title">Bold text</string>
+    <string name="vision_bold_desc">Makes text thicker in most apps.</string>
+    <string name="vision_contrast_title">High contrast text</string>
+    <string name="vision_contrast_desc">Puts a black or white edge around text so it stands out from what is behind it.</string>
+    <string name="vision_display_title">Display size</string>
+    <string name="vision_display_desc">Makes everything bigger, including buttons and icons. You get 15 seconds to check it, and then it goes back unless you keep it.</string>
+    <string name="vision_hold_title">Touch and hold delay</string>
+    <string name="vision_hold_desc">A longer delay helps if taps keep turning into long presses.</string>
+    <string name="vision_low_vision_header">Low vision</string>
+    <string name="vision_talkback_title">TalkBack shortcut</string>
+    <string name="vision_talkback_desc">TalkBack reads the screen aloud. With this on, holding both volume keys for about 3 seconds turns TalkBack on or off. The first time, the phone asks if you want to use the shortcut.</string>
+    <string name="vision_magnify_title">Triple-tap to zoom</string>
+    <string name="vision_magnify_desc">Tap the screen three times quickly to zoom in, and again to zoom out. Single taps react a little slower while this is on.</string>
+    <string name="vision_colors_header">Colors</string>
+    <string name="vision_grayscale_title">Grayscale</string>
+    <string name="vision_grayscale_desc">Turns the screen black and white. It replaces color correction, so only one of them can be on.</string>
+    <string name="vision_correction_title">Color correction</string>
+    <string name="vision_correction_desc">Shifts colors that are hard to tell apart if you are color blind. It replaces grayscale, so only one of them can be on.</string>
+    <string name="vision_invert_title">Invert colors</string>
+    <string name="vision_invert_desc">Light becomes dark, and dark becomes light. Photos and videos get inverted too.</string>
+    <string name="vision_dim_title">Extra dim</string>
+    <string name="vision_dim_desc">Goes darker than the lowest brightness, for reading at night.</string>
+    <string name="vision_hearing_header">Hearing</string>
+    <string name="vision_mono_title">Mono sound</string>
+    <string name="vision_mono_desc">Plays the same sound in both ears, so nothing is lost if you use one earbud or hear with one ear.</string>
+    <string name="vision_balance_title">Sound balance</string>
+    <string name="vision_balance_desc">Makes one side louder than the other.</string>
+    <string name="vision_flash_title">Screen flash for alerts</string>
+    <string name="vision_flash_desc">Flashes the screen for alarms and for notifications that make a sound. Leave it off if flashing lights can cause seizures or migraines for anyone using this phone.</string>
+    <string name="vision_light_title">Camera light flash for alerts</string>
+    <string name="vision_light_desc">Blinks the light next to the camera for alarms and for notifications that make a sound. Leave it off if flashing lights can cause seizures or migraines for anyone using this phone.</string>
+    <string name="vision_screen_header">Screen</string>
+    <string name="vision_timeout_title">Turn the screen off after</string>
+    <string name="vision_timeout_desc">A long wait uses more battery, and a picture that never changes can burn into an OLED screen.</string>
+    <string name="vision_awake_title">Stay awake while charging</string>
+    <string name="vision_awake_desc">The screen doesn\'t turn off while the phone is plugged in.</string>
+    <string name="vision_unreadable">80bee couldn\'t read this setting.</string>
+    <string name="vision_no_talkback">TalkBack isn\'t installed. It\'s part of Android Accessibility Suite on Google Play.</string>
+    <string name="vision_no_extra_dim">This phone\'s screen doesn\'t have it.</string>
+    <string name="vision_no_camera_light">This phone doesn\'t have a camera light.</string>
     <string name="audio_csd_title">Calculated Sound Dose (CSD) Bypass</string>
     <string name="audio_csd_desc">Android 14+ introduces strict Calculated Sound Dose monitoring which aggressively dampens headphone and Bluetooth playback volumes once rolling safety limits are exceeded. Bypassing this stops the system warnings and automatic volume throttling.</string>
     <string name="audio_actions_header">Audio Control Actions</string>

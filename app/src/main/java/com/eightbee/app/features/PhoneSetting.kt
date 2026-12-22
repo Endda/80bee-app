@@ -91,10 +91,21 @@ private data class KeyValueSetting(val tool: String, val namespace: String, val 
     }
 }
 
+/** A screen's [own] density or size, and the [override] in use instead, as `wm density` and `wm size` print them. */
+internal data class ScreenValue(val own: String, val override: String?) {
+    val current get() = override ?: own
+
+    companion object {
+        private val OWN = Regex("Physical \\w+: (\\S+)")
+        private val OVERRIDE = Regex("Override \\w+: (\\S+)")
+
+        fun parse(output: String): ScreenValue? =
+            OWN.find(output)?.let { ScreenValue(it.groupValues[1], OVERRIDE.find(output)?.groupValues?.get(1)) }
+    }
+}
+
 data object ScreenDensity : PhoneSetting("wm/density") {
     private val VALUE = Regex("\\d{2,4}")
-    private val PHYSICAL = Regex("^Physical density: (\\S+)", RegexOption.MULTILINE)
-    private val OVERRIDE = Regex("^Override density: (\\S+)", RegexOption.MULTILINE)
 
     override val readCommand = "wm density"
 
@@ -102,13 +113,12 @@ data object ScreenDensity : PhoneSetting("wm/density") {
 
     override suspend fun read(conn: ConnectionManager): String? {
         val result = conn.runForTweak(readCommand)
-        if (!PHYSICAL.containsMatchIn(result.output)) throw result.explain()
-        return OVERRIDE.find(result.output)?.groupValues?.get(1)
+        return (ScreenValue.parse(result.output) ?: throw result.explain()).override
     }
 
     /** The screen's own density counts as "not set": `wm` doesn't list it as an override. */
     override suspend fun normalize(value: String?, conn: ConnectionManager): String? =
-        value.takeIf { it != PHYSICAL.find(conn.runForTweak(readCommand).output)?.groupValues?.get(1) }
+        value.takeIf { it != ScreenValue.parse(conn.runForTweak(readCommand).output)?.own }
 
     override fun writeCommand(value: String?): String = "wm density ${value ?: "reset"}"
 }
