@@ -20,6 +20,10 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -115,40 +119,45 @@ fun SideloadBottomSheet(
                 dismissAndClear()
             }
         },
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // The default handle is narrower than a 48dp touch target.
+        dragHandle = { BottomSheetDefaults.DragHandle(width = 48.dp) }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            when (val state = sideloadState) {
-                is SideloadState.Idle -> {
-                    Text(stringResource(R.string.sideload_idle_prompt), style = MaterialTheme.typography.bodyLarge)
-                }
-                is SideloadState.CopyingAndParsing -> {
-                    ParsingView()
-                }
-                is SideloadState.ConfigReady -> {
-                    ConfigView(
-                        config = state,
-                        onInstall = { options -> controller.executeInstall(state, options) },
-                        onCancel = dismissAndClear
-                    )
-                }
-                is SideloadState.Installing -> {
-                    InstallingView(state = state)
-                }
-                is SideloadState.Success -> {
-                    SuccessView(appLabel = state.appLabel, onDismiss = dismissAndClear)
-                }
-                is SideloadState.Error -> {
-                    ErrorView(message = state.message, step = state.step, onDismiss = dismissAndClear)
-                }
+        SideloadSheetContent(
+            state = sideloadState,
+            onInstall = controller::executeInstall,
+            onDismiss = dismissAndClear
+        )
+    }
+}
+
+@Composable
+internal fun SideloadSheetContent(
+    state: SideloadState,
+    onInstall: (SideloadState.ConfigReady, SideloadInstallOptions) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(bottom = 32.dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        when (state) {
+            is SideloadState.Idle -> {
+                Text(stringResource(R.string.sideload_idle_prompt), style = MaterialTheme.typography.bodyLarge)
             }
+            is SideloadState.CopyingAndParsing -> ParsingView()
+            is SideloadState.ConfigReady -> ConfigView(
+                config = state,
+                onInstall = { options -> onInstall(state, options) },
+                onCancel = onDismiss
+            )
+            is SideloadState.Installing -> InstallingView(state = state)
+            is SideloadState.Success -> SuccessView(appLabel = state.appLabel, onDismiss = onDismiss)
+            is SideloadState.Error -> ErrorView(message = state.message, step = state.step, onDismiss = onDismiss)
         }
     }
 }
@@ -158,8 +167,10 @@ fun ParsingView() {
     Spacer(modifier = Modifier.height(16.dp))
     CircularProgressIndicator(modifier = Modifier.size(48.dp))
     Spacer(modifier = Modifier.height(16.dp))
+    val title = stringResource(R.string.sideload_preparing_title)
     Text(
-        text = stringResource(R.string.sideload_preparing_title),
+        text = title,
+        modifier = Modifier.heading().announceAs(title),
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold
     )
@@ -194,7 +205,7 @@ private fun ConfigView(
         if (config.appIcon != null) {
             Image(
                 bitmap = config.appIcon.asImageBitmap(),
-                contentDescription = stringResource(R.string.sideload_cd_app_icon),
+                contentDescription = null,
                 modifier = Modifier
                     .size(64.dp)
                     .clip(RoundedCornerShape(12.dp)),
@@ -209,7 +220,7 @@ private fun ConfigView(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         Icons.Filled.Build,
-                        contentDescription = stringResource(R.string.sideload_cd_app_icon_placeholder),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
@@ -219,6 +230,7 @@ private fun ConfigView(
         Column {
             Text(
                 text = config.appLabel,
+                modifier = Modifier.heading().announceAs(config.appLabel),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -227,19 +239,16 @@ private fun ConfigView(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Text(
+                text = stringResource(
+                    R.string.sideload_version_size_format,
+                    config.versionName,
+                    formatSize(config.totalSize)
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp)
-            ) {
-                SuggestionChip(
-                    onClick = {},
-                    label = { Text(stringResource(R.string.sideload_version_format, config.versionName)) }
-                )
-                SuggestionChip(
-                    onClick = {},
-                    label = { Text(formatSize(config.totalSize)) }
-                )
-            }
+            )
         }
     }
 
@@ -260,7 +269,7 @@ private fun ConfigView(
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.List,
-                    contentDescription = stringResource(R.string.sideload_cd_archive_info),
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSecondaryContainer
                 )
                 Spacer(modifier = Modifier.width(12.dp))
@@ -286,16 +295,17 @@ private fun ConfigView(
     )
 
     Spacer(modifier = Modifier.height(8.dp))
+    val expandedState = stringResource(if (advancedExpanded) R.string.state_expanded else R.string.state_collapsed)
     TextButton(
         onClick = { advancedExpanded = !advancedExpanded },
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().semantics { stateDescription = expandedState }
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.sideload_advanced_options))
             Spacer(modifier = Modifier.width(4.dp))
             Icon(
                 imageVector = Icons.Filled.ArrowDropDown,
-                contentDescription = stringResource(R.string.sideload_cd_expand_advanced),
+                contentDescription = null,
                 modifier = Modifier.rotate(if (advancedExpanded) 180f else 0f)
             )
         }
@@ -313,26 +323,27 @@ private fun ConfigView(
 
     Spacer(modifier = Modifier.height(24.dp))
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.action_cancel))
-        }
-        Button(
-            onClick = {
-                onInstall(
-                    options.copy(
-                        bypassLowTargetSdk = options.bypassLowTargetSdk && isTargetAndroid14OrHigher
+    ButtonRow(
+        { modifier ->
+            OutlinedButton(onClick = onCancel, modifier = modifier) {
+                Text(stringResource(R.string.action_cancel))
+            }
+        },
+        { modifier ->
+            Button(
+                onClick = {
+                    onInstall(
+                        options.copy(
+                            bypassLowTargetSdk = options.bypassLowTargetSdk && isTargetAndroid14OrHigher
+                        )
                     )
-                )
-            },
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(stringResource(R.string.sideload_install_button))
+                },
+                modifier = modifier
+            ) {
+                Text(stringResource(R.string.sideload_install_button))
+            }
         }
-    }
+    )
 }
 
 @Composable
@@ -345,49 +356,18 @@ private fun SideloadOptionGroup(
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         specs.forEach { spec ->
-            val enabled = spec.isEnabled(isTargetAndroid14OrHigher)
-            SideloadOptionRow(
-                title = stringResource(spec.titleRes),
-                description = stringResource(spec.descriptionRes(isTargetAndroid14OrHigher)),
+            CheckboxRow(
                 checked = spec.isChecked(options),
-                enabled = enabled,
-                onCheckedChange = spec.onCheckedChange?.let { update ->
-                    { checked ->
-                        if (enabled) onOptionsChange(update(options, checked))
-                    }
-                }
-            )
-        }
-    }
-}
-
-@Composable
-private fun SideloadOptionRow(
-    title: String,
-    description: String,
-    checked: Boolean,
-    enabled: Boolean,
-    onCheckedChange: ((Boolean) -> Unit)?
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Column {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+                onCheckedChange = { checked -> spec.onCheckedChange?.let { onOptionsChange(it(options, checked)) } },
+                enabled = spec.isEnabled(isTargetAndroid14OrHigher)
+            ) {
+                Text(stringResource(spec.titleRes), style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = stringResource(spec.descriptionRes(isTargetAndroid14OrHigher)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
@@ -395,11 +375,12 @@ private fun SideloadOptionRow(
 @Composable
 fun InstallingView(state: SideloadState.Installing) {
     Spacer(modifier = Modifier.height(16.dp))
+    val title = stringResource(R.string.sideload_installing_title)
     Text(
-        text = stringResource(R.string.sideload_installing_title),
+        text = title,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Bold,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().heading().announceAs(title),
         textAlign = TextAlign.Start
     )
     Spacer(modifier = Modifier.height(16.dp))
@@ -407,10 +388,12 @@ fun InstallingView(state: SideloadState.Installing) {
     InstallStep.entries.forEach { step ->
         val isCompleted = state.completedSteps.contains(step)
         val isCurrent = state.currentStep == step
+        val label = stringResource(step.labelResId())
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .semantics(mergeDescendants = true) { if (isCurrent) paneTitle = label }
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -421,7 +404,7 @@ fun InstallingView(state: SideloadState.Installing) {
                 if (isCompleted) {
                     Icon(
                         imageVector = Icons.Filled.CheckCircle,
-                        contentDescription = stringResource(R.string.sideload_cd_step_completed),
+                        contentDescription = stringResource(R.string.cd_step_completed),
                         tint = SuccessGreen
                     )
                 } else if (isCurrent) {
@@ -433,17 +416,21 @@ fun InstallingView(state: SideloadState.Installing) {
                     Icon(
                         imageVector = Icons.Filled.Info,
                         contentDescription = stringResource(R.string.sideload_cd_step_pending),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
             Spacer(modifier = Modifier.width(16.dp))
             Column {
                 Text(
-                    text = stringResource(step.labelResId()),
+                    text = label,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isCurrent) MaterialTheme.colorScheme.primary else if (isCompleted) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
+                    color = when {
+                        isCurrent -> MaterialTheme.colorScheme.primary
+                        isCompleted -> MaterialTheme.colorScheme.onSurface
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
                 if (isCurrent && step == InstallStep.STREAM_APKS && state.currentFileProgress.isNotEmpty()) {
                     Text(
@@ -463,13 +450,15 @@ fun SuccessView(appLabel: String, onDismiss: () -> Unit) {
     Spacer(modifier = Modifier.height(16.dp))
     Icon(
         imageVector = Icons.Filled.CheckCircle,
-        contentDescription = stringResource(R.string.cd_success),
+        contentDescription = null,
         tint = SuccessGreen,
         modifier = Modifier.size(64.dp)
     )
     Spacer(modifier = Modifier.height(16.dp))
+    val title = stringResource(R.string.sideload_success_title)
     Text(
-        text = stringResource(R.string.sideload_success_title),
+        text = title,
+        modifier = Modifier.heading().announceAs(title),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold
     )
@@ -494,13 +483,15 @@ fun ErrorView(message: String, step: InstallStep, onDismiss: () -> Unit) {
     Spacer(modifier = Modifier.height(16.dp))
     Icon(
         imageVector = Icons.Filled.Warning,
-        contentDescription = stringResource(R.string.cd_error),
+        contentDescription = null,
         tint = MaterialTheme.colorScheme.error,
         modifier = Modifier.size(64.dp)
     )
     Spacer(modifier = Modifier.height(16.dp))
+    val title = stringResource(R.string.sideload_failed_title)
     Text(
-        text = stringResource(R.string.sideload_failed_title),
+        text = title,
+        modifier = Modifier.heading().announceAs(title),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.error
@@ -536,6 +527,7 @@ fun ErrorView(message: String, step: InstallStep, onDismiss: () -> Unit) {
     ) {
         Text(
             text = stringResource(R.string.sideload_tips_header),
+            modifier = Modifier.heading(),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold
         )
@@ -558,10 +550,16 @@ fun BulletItem(text: String) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .semantics(mergeDescendants = true) {}
             .padding(vertical = 2.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Text("•", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+        Text(
+            text = "•",
+            modifier = Modifier.clearAndSetSemantics {},
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold
+        )
         Spacer(modifier = Modifier.width(8.dp))
         Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

@@ -5,6 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
@@ -13,30 +15,57 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsToggleable
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
+import com.eightbee.app.connection.ConnectionState
+import com.eightbee.app.features.BackgroundOperationCoordinator
+import com.eightbee.app.features.BootloaderWizardController
+import com.eightbee.app.features.DebloaterController
+import com.eightbee.app.features.FastbootCommandPolicy
 import com.eightbee.app.ui.AboutTab
 import com.eightbee.app.ui.AudioModsScreen
+import com.eightbee.app.ui.BatteryDiagnosticScreen
+import com.eightbee.app.ui.BatteryOptimizerScreen
 import com.eightbee.app.ui.BluetoothRepairScreen
 import com.eightbee.app.ui.BootManagerScreen
+import com.eightbee.app.ui.BootloaderUtilitiesScreen
+import com.eightbee.app.ui.BootloaderWizardBottomSheet
+import com.eightbee.app.ui.BootloaderWizardContent
+import com.eightbee.app.ui.DebloaterScreen
 import com.eightbee.app.ui.DeviceDetectionScreen
 import com.eightbee.app.ui.DnsToggleScreen
 import com.eightbee.app.ui.HaInstallerScreen
 import com.eightbee.app.ui.MainScaffold
+import com.eightbee.app.ui.PixelMagiskPatcherContent
+import com.eightbee.app.ui.SideloadSheetContent
 import com.eightbee.app.ui.UiAdjustmentsScreen
 import com.eightbee.app.ui.WorkingIndicator
 import com.eightbee.app.ui.theme.EightBeeAppTheme
+import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import org.junit.After
 import org.junit.AfterClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
-/** Every screen from phase 9, at normal and at the largest font size, in light and dark. */
+/** Every screen, at normal and at the largest font size, in light and dark. */
 @RunWith(Parameterized::class)
 class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Boolean) {
     @get:Rule
@@ -45,7 +74,11 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
     private val application =
         InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
     private val viewModel by lazy { MainViewModel(application) }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val tweaks get() = viewModel.deviceTweaksController
+
+    @After
+    fun stopFakes() = scope.cancel()
 
     @Test
     fun home() {
@@ -106,6 +139,191 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
     fun uiAdjustments() = checkTool { UiAdjustmentsScreen(tweaks) {} }
 
     @Test
+    fun debloater() {
+        val packages = listOf(
+            PresetPkg("com.example.mail", "Example Mail", 1, "Reads your mail.", ""),
+            PresetPkg("com.example.keyboard", "Example Keyboard", 1, "The default keyboard.", "You may be unable to type.")
+        )
+        val connection = FakeConnectionManager(shellResponder = { command ->
+            when (command) {
+                "pm list packages" -> packages.joinToString("\n") { "package:${it.id}" }
+                "pm list packages -d" -> "package:com.example.mail"
+                else -> ""
+            }
+        })
+        val controller = DebloaterController(
+            loadUltimateDb = { emptyMap() },
+            loadDegoogleDb = { packages },
+            loadSamsungDb = { emptyList() },
+            openOutputStream = { null },
+            readUriText = { "" },
+            runner = eagerRunner(scope, connection)
+        )
+        show { DebloaterScreen(controller, connection) {} }
+        compose.assertAccessibleToBottom()
+
+        openDebloaterTab(R.string.debloater_tab_google)
+        controller.scanDegoogle(1)
+        compose.assertAccessibleToBottom()
+
+        compose.onNodeWithText("Example Keyboard", substring = true).assertIsToggleable().performClick().assertIsOn()
+        compose.onNodeWithText(string(R.string.debloater_disable)).performClick()
+        compose.onNodeWithText(string(R.string.debloater_confirm_disable_title)).assertIsDisplayed()
+        compose.assertAccessible()
+        compose.onNodeWithText(string(R.string.action_cancel)).performClick()
+
+        openDebloaterTab(R.string.debloater_tab_restore)
+        controller.importSnapshot { "not a snapshot" }
+        compose.assertAccessibleToBottom()
+    }
+
+    @Test
+    fun sideloadSteps() {
+        val ready = SideloadState.ConfigReady(
+            appLabel = "Example Mail",
+            packageName = "com.example.mail",
+            versionName = "12.4.1",
+            appIcon = null,
+            totalSize = 48_000_000,
+            apkFiles = listOf(File("base.apk"), File("split.apk")),
+            isArchive = true,
+            archiveName = "mail.apks",
+            targetDeviceSdk = 36
+        )
+        checkEach(
+            SideloadState.CopyingAndParsing,
+            ready,
+            SideloadState.Installing(InstallStep.STREAM_APKS, setOf(InstallStep.CHECK_CONNECTION), "File 1 of 2"),
+            SideloadState.Success("Example Mail"),
+            SideloadState.Error("INSTALL_FAILED_VERSION_DOWNGRADE", InstallStep.COMMIT_INSTALL)
+        ) { SideloadSheetContent(it, { _, _ -> }, {}) }
+    }
+
+    @Test
+    fun sideloadAdvancedOptions() {
+        val ready = SideloadState.ConfigReady("Example", "com.example", "1.0", null, 1_000, emptyList(), false, "")
+        show { SideloadSheetContent(ready, { _, _ -> }, {}) }
+        val toggle = compose.onNodeWithText(string(R.string.sideload_advanced_options))
+        toggle.performScrollTo().assert(hasState(R.string.state_collapsed))
+        toggle.performClick().assert(hasState(R.string.state_expanded))
+        compose.assertAccessible()
+        compose.onNodeWithText(string(R.string.sideload_opt_downgrade_title), substring = true)
+            .performScrollTo().performClick().assertIsOn()
+        compose.assertAccessible()
+    }
+
+    @Test
+    fun batteryDiagnostic() {
+        val battery = BackgroundOperationCoordinator()
+        show { BatteryDiagnosticScreen(tweaks, battery) {} }
+        compose.assertAccessibleToBottom()
+        battery.connectionManager = FakeConnectionManager(shellResponder = {
+            "Current Battery Service state:\n  AC powered: true\n  health: 2\n  level: 87\n  voltage: 4231\n  temperature: 291"
+        })
+        battery.startBatteryMonitor(scope)
+        compose.waitUntil { battery.batteryTelemetry.value.contains("level") }
+        compose.assertAccessibleToBottom()
+        battery.stopBatteryMonitor()
+    }
+
+    @Test
+    fun batteryOptimizer() = checkTool {
+        BatteryOptimizerScreen(
+            tweaks, viewModel.batteryOptimizerController, BackgroundOperationCoordinator(), activeConnection = null
+        ) {}
+    }
+
+    @Test
+    fun bootloaderTools() {
+        val connection = FakeConnectionManager(initialConnectionState = ConnectionState.FastbootConnected)
+        val controller = BootloaderWizardController(scope, { connection }, {})
+        show { BootloaderUtilitiesScreen(controller, connection) {} }
+        compose.assertAccessibleToBottom()
+
+        val action = FastbootCommandPolicy.CURATED_UTILITY_ACTIONS.first { it.requiresConfirmation }
+        val run = application.getString(R.string.bootloader_tools_cd_run_format, string(action.titleRes))
+        compose.onNodeWithContentDescription(run).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.bootloader_tools_confirm_title)).assertIsDisplayed()
+        compose.assertAccessible()
+        compose.onNodeWithText(string(R.string.action_cancel)).performClick()
+    }
+
+    @Test
+    fun bootloaderToolsWithoutUsb() = checkTool {
+        BootloaderUtilitiesScreen(viewModel.bootloaderWizardController, activeConnection = null) {}
+    }
+
+    @Test
+    fun bootloaderWizardSteps() {
+        val command = "flashing unlock"
+        checkEach(
+            BootloaderWizardState.ConfirmingWarnings(isUnlock = true),
+            BootloaderWizardState.ConfirmingWarnings(isUnlock = false),
+            BootloaderWizardState.Rebooting(isUnlock = true),
+            BootloaderWizardState.WaitingForFastboot(isUnlock = true),
+            BootloaderWizardState.CommandSelection(isUnlock = true, listOf(command, "oem unlock")),
+            BootloaderWizardState.ConfirmingExecution(isUnlock = false, command),
+            BootloaderWizardState.ExecutingCommand(isUnlock = true, command),
+            BootloaderWizardState.PhysicalConfirmationPrompt(isUnlock = true, command, ""),
+            BootloaderWizardState.Finished(isUnlock = true, success = true, ""),
+            BootloaderWizardState.Finished(isUnlock = true, success = false, "The phone refused the command.")
+        ) { BootloaderWizardContent(it, viewModel.bootloaderWizardController) {} }
+    }
+
+    @Test
+    fun bootloaderCustomCommand() {
+        val state = BootloaderWizardState.CommandSelection(isUnlock = true, listOf("flashing unlock"))
+        show { BootloaderWizardContent(state, viewModel.bootloaderWizardController) {} }
+        compose.onNodeWithText(string(R.string.wizard_custom_command_title), substring = true)
+            .performScrollTo().performClick().assertIsSelected()
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("erase userdata")
+        compose.assertAccessibleToBottom()
+    }
+
+    @Test
+    fun bootloaderWizardSheet() {
+        val controller = BootloaderWizardController(scope, { FakeConnectionManager() }, {})
+        controller.start(isUnlock = true)
+        show { BootloaderWizardBottomSheet(controller, activeConnection = null) {} }
+        compose.onNodeWithText(string(R.string.wizard_warn_backup)).performScrollTo().performClick().assertIsOn()
+        compose.assertAccessible()
+    }
+
+    @Test
+    fun magiskPatcherSteps() {
+        val device = MagiskDeviceData(
+            codename = "cheetah", buildId = "BP1A.250505.005", apiLevel = 36, previewSdk = 0, isBeta = true,
+            abi = "arm64-v8a", oemAllowed = false, currentSlot = "_a", isUnlocked = false, targetPartition = "init_boot"
+        )
+        val logs = LogLevel.entries.map { LogEntry(it, "Example log line") }
+        val start = PixelMagiskPatcherState(isActive = true)
+        val file = File("boot.img")
+        checkEach(
+            start,
+            start.copy(reconPhase = ReconPhase.InProgress),
+            start.copy(reconPhase = ReconPhase.Failed("")),
+            start.copy(reconPhase = ReconPhase.Succeeded, deviceData = device),
+            start.copy(currentStep = 2, deviceData = device),
+            start.copy(
+                currentStep = 2, firmwarePhase = FirmwarePhase.Loaded, bootFile = file,
+                bootFileName = "init_boot.img", bootFileSize = "8.0 MB", imageWarning = "Check the build number."
+            ),
+            start.copy(currentStep = 2, firmwarePhase = FirmwarePhase.Failed("No boot image in this file.")),
+            start.copy(currentStep = 3),
+            start.copy(currentStep = 3, magiskExtractPhase = MagiskExtractPhase.InProgress(0.4f), extractLogs = logs),
+            start.copy(currentStep = 3, magiskExtractPhase = MagiskExtractPhase.Failed("Not signed by Magisk.")),
+            start.copy(currentStep = 4, bootFile = file, magiskApkFile = file, patchLogs = logs),
+            start.copy(currentStep = 4, patchPhase = PatchPhase.InProgress(0.5f, "Pushing Magisk binaries...")),
+            start.copy(currentStep = 4, patchPhase = PatchPhase.Succeeded, patchedFile = file),
+            start.copy(currentStep = 5, showUnlockWarning = true),
+            start.copy(currentStep = 5, flashPhase = FlashPhase.RebootSent),
+            start.copy(currentStep = 5, flashPhase = FlashPhase.FastbootReady, isFastbootConnected = true, patchLogs = logs),
+            start.copy(currentStep = 5, flashPhase = FlashPhase.Failed("The phone refused the image.")),
+            start.copy(currentStep = 6)
+        ) { PixelMagiskPatcherContent(it, viewModel.magiskPatcherController, supportsFastboot = true) {} }
+    }
+
+    @Test
     fun workingIndicatorSpeaksStartAndFinish() {
         var working by mutableStateOf(false)
         show { WorkingIndicator(working) }
@@ -128,6 +346,25 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
     private fun checkTool(screen: @Composable () -> Unit) {
         show(screen)
         compose.assertAccessibleToBottom()
+    }
+
+    /** Shows [screen] in each of [states] in turn, starting each one from the top. */
+    private fun <T> checkEach(vararg states: T, screen: @Composable (T) -> Unit) {
+        var index by mutableIntStateOf(0)
+        show { key(index) { screen(states[index]) } }
+        states.indices.forEach {
+            index = it
+            try {
+                compose.assertAccessibleToBottom()
+            } catch (e: AssertionError) {
+                throw AssertionError("In ${states[it]}:\n${e.message}", e)
+            }
+        }
+    }
+
+    private fun openDebloaterTab(label: Int) {
+        compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(0)
+        compose.onNodeWithText(string(label)).performScrollTo().performClick()
     }
 
     private fun show(content: @Composable () -> Unit) = compose.setContent {

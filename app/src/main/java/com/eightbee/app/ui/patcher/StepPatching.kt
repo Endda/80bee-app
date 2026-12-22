@@ -2,7 +2,9 @@ package com.eightbee.app.ui.patcher
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PlayArrow
@@ -19,18 +21,23 @@ import com.eightbee.app.PatchPhase
 import com.eightbee.app.PixelMagiskPatcherState
 import com.eightbee.app.R
 import com.eightbee.app.features.MagiskPatcherController
+import com.eightbee.app.ui.SpreadRow
+import com.eightbee.app.ui.announceChanges
+import com.eightbee.app.ui.heading
 
 @Composable
 internal fun StepPatching(controller: MagiskPatcherController, state: PixelMagiskPatcherState) {
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
             text = stringResource(R.string.patcher_patching_heading),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            modifier = Modifier.align(Alignment.CenterHorizontally).heading()
         )
         Text(
             text = stringResource(R.string.patcher_patching_desc),
@@ -41,10 +48,10 @@ internal fun StepPatching(controller: MagiskPatcherController, state: PixelMagis
 
         val patchPhase = state.patchPhase
         val patchStatusLabel = when (patchPhase) {
-            PatchPhase.Idle -> "READY_FOR_PATCH"
-            is PatchPhase.InProgress -> "EXECUTING_PATCH"
-            PatchPhase.Succeeded -> "SUCCESS"
-            is PatchPhase.Failed -> "FAILED"
+            PatchPhase.Idle -> stringResource(R.string.patcher_patch_status_idle)
+            is PatchPhase.InProgress -> stringResource(R.string.patcher_patch_status_running)
+            PatchPhase.Succeeded -> stringResource(R.string.patcher_patch_status_done)
+            is PatchPhase.Failed -> stringResource(R.string.patcher_patch_status_failed)
         }
         val patchProgress = when (patchPhase) {
             is PatchPhase.InProgress -> patchPhase.progress
@@ -59,17 +66,11 @@ internal fun StepPatching(controller: MagiskPatcherController, state: PixelMagis
         }
 
         Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f),
+            modifier = Modifier.fillMaxWidth(),
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                SpreadRow {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -81,6 +82,7 @@ internal fun StepPatching(controller: MagiskPatcherController, state: PixelMagis
                         )
                         Text(
                             text = stringResource(R.string.patcher_op_patch_core),
+                            modifier = Modifier.heading(),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -91,20 +93,16 @@ internal fun StepPatching(controller: MagiskPatcherController, state: PixelMagis
                     ) {
                         Text(
                             text = patchStatusLabel,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).announceChanges(),
                             style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = FontFamily.Monospace
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
 
                 if (patchProgress > 0f) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    SpreadRow {
                         Text(
                             text = patchProgressLabel,
                             style = MaterialTheme.typography.bodySmall,
@@ -128,16 +126,14 @@ internal fun StepPatching(controller: MagiskPatcherController, state: PixelMagis
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(modifier = Modifier.height(8.dp))
 
-                TerminalLogView(logs = state.patchLogs, modifier = Modifier.weight(1f))
+                TerminalLogView(logs = state.patchLogs, modifier = Modifier.height(240.dp))
             }
         }
 
         Button(
             onClick = { controller.startPatching() },
             enabled = patchPhase !is PatchPhase.InProgress && state.bootFile != null && state.magiskApkFile != null,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
         ) {
             Icon(Icons.Filled.PlayArrow, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))

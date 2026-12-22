@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -32,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.R
 import com.eightbee.app.connection.ConnectionManager
@@ -137,7 +137,7 @@ fun DebloaterScreen(
             }
 
             item(key = "tab_row") {
-                PrimaryTabRow(selectedTabIndex = selectedTab.ordinal) {
+                val tabs: @Composable () -> Unit = {
                     DebloaterTab.entries.forEach { tab ->
                         Tab(
                             selected = selectedTab == tab,
@@ -145,6 +145,11 @@ fun DebloaterScreen(
                             text = { Text(stringResource(tab.labelRes)) }
                         )
                     }
+                }
+                if (isLargeFont()) {
+                    PrimaryScrollableTabRow(selectedTabIndex = selectedTab.ordinal, edgePadding = 0.dp, tabs = tabs)
+                } else {
+                    PrimaryTabRow(selectedTabIndex = selectedTab.ordinal, tabs = tabs)
                 }
                 Spacer(modifier = Modifier.height(8.dp))
             }
@@ -210,18 +215,10 @@ fun DebloaterScreen(
                 item(key = "list_header") {
                     Spacer(modifier = Modifier.height(8.dp))
                     if (isRestoreTab) {
-                        Text(
-                            text = stringResource(R.string.debloater_apps_to_restore_format, activeItems.size),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                        ToolSectionHeader(stringResource(R.string.debloater_apps_to_restore_format, activeItems.size))
                         Spacer(modifier = Modifier.height(4.dp))
                     }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    SpreadRow {
                         TextButton(
                             onClick = {
                                 allChecked = !allChecked
@@ -253,6 +250,7 @@ fun DebloaterScreen(
                                     visibleItems.size,
                                     visibleItems.size
                                 ),
+                                modifier = Modifier.announceChanges(),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

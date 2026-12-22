@@ -205,7 +205,7 @@ class MagiskPatcherController internal constructor(
     ) {
         _state.update {
             it.copy(
-                firmwarePhase = FirmwarePhase.InProgress("PROCESSING", 0.05f),
+                firmwarePhase = FirmwarePhase.InProgress("Reading the file", 0.05f),
                 imageWarning = null
             )
         }
@@ -223,7 +223,7 @@ class MagiskPatcherController internal constructor(
 
                 val extractionResult: BootExtractionResult = if (isZip) {
                     _state.update {
-                        it.copy(firmwarePhase = FirmwarePhase.InProgress("SCANNING_ARCHIVE", 0.1f))
+                        it.copy(firmwarePhase = FirmwarePhase.InProgress("Looking through the zip", 0.1f))
                     }
                     val inputStream = openStream()
                         ?: throw IllegalStateException("Unable to open selected archive.")

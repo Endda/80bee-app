@@ -69,16 +69,13 @@ fun BatteryDiagnosticScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            SpreadRow {
                 Text(
                     text = stringResource(
                         if (isMonitoring) R.string.battery_diag_monitoring_active
                         else R.string.battery_diag_monitoring_stopped
                     ),
+                    modifier = Modifier.announceChanges(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -118,23 +115,18 @@ fun BatteryDiagnosticScreen(
                     Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilledTonalButton(
-                        onClick = { controller.simulateBatteryUnplug() },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(stringResource(R.string.battery_diag_simulate_unplug))
+                ButtonRow(
+                    { modifier ->
+                        FilledTonalButton(onClick = { controller.simulateBatteryUnplug() }, modifier = modifier) {
+                            Text(stringResource(R.string.battery_diag_simulate_unplug))
+                        }
+                    },
+                    { modifier ->
+                        Button(onClick = { controller.resetBatterySimulation() }, modifier = modifier) {
+                            Text(stringResource(R.string.battery_diag_reset_charging))
+                        }
                     }
-                    Button(
-                        onClick = { controller.resetBatterySimulation() },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Text(stringResource(R.string.battery_diag_reset_charging))
-                    }
-                }
+                )
 
                 Spacer(modifier = Modifier.height(20.dp))
 
@@ -142,7 +134,7 @@ fun BatteryDiagnosticScreen(
                     text = stringResource(R.string.battery_diag_raw_console),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    modifier = Modifier.align(Alignment.Start)
+                    modifier = Modifier.align(Alignment.Start).heading()
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Surface(
@@ -175,28 +167,27 @@ fun BatteryMetricsView(data: BatteryMetrics) {
     Card(
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = stringResource(R.string.battery_diag_key_telemetry),
+                modifier = Modifier.heading(),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
-            Spacer(modifier = Modifier.height(12.dp))
-
-            MetricRow(
+            LabeledValueRow(
                 stringResource(R.string.battery_diag_metric_level),
                 stringResource(R.string.battery_diag_level_format, data.level)
             )
-            MetricRow(stringResource(R.string.battery_diag_metric_health), data.healthString)
-            MetricRow(
+            LabeledValueRow(stringResource(R.string.battery_diag_metric_health), data.healthString)
+            LabeledValueRow(
                 stringResource(R.string.battery_diag_metric_temp),
                 stringResource(R.string.battery_diag_temp_format, data.temp.toString())
             )
-            MetricRow(
+            LabeledValueRow(
                 stringResource(R.string.battery_diag_metric_voltage),
                 stringResource(R.string.battery_diag_voltage_format, data.voltage.toString())
             )
-            MetricRow(
+            LabeledValueRow(
                 stringResource(R.string.battery_diag_metric_power),
                 stringResource(
                     if (data.isCharging) R.string.battery_diag_power_charging
@@ -204,19 +195,6 @@ fun BatteryMetricsView(data: BatteryMetrics) {
                 )
             )
         }
-    }
-}
-
-@Composable
-fun MetricRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(label, fontWeight = FontWeight.SemiBold)
-        Text(value, color = MaterialTheme.colorScheme.primary)
     }
 }
 

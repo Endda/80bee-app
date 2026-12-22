@@ -5,7 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,10 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.R
 import com.eightbee.app.features.SnapshotFeedback
+import com.eightbee.app.ui.ToolSectionHeader
+import com.eightbee.app.ui.announceAs
 
 @Composable
 internal fun <T> PackageScanTab(
@@ -43,21 +44,9 @@ internal fun <T> PackageScanTab(
     onScan: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(titleRes),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = stringResource(descriptionRes),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        ToolSectionHeader(stringResource(titleRes), stringResource(descriptionRes))
         Spacer(modifier = Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { option ->
                 FilterChip(
                     selected = selectedOption == option,
@@ -71,7 +60,7 @@ internal fun <T> PackageScanTab(
             onClick = onScan,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.debloater_cd_scan))
+            Icon(Icons.Filled.Search, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(scanButtonTextRes))
         }
@@ -89,22 +78,17 @@ internal fun RestoreControlsTab(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text(
-            text = stringResource(R.string.debloater_restore_title),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = stringResource(R.string.debloater_restore_desc),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Column {
+            ToolSectionHeader(
+                stringResource(R.string.debloater_restore_title),
+                stringResource(R.string.debloater_restore_desc)
+            )
+        }
 
         RestoreActionCard(
             titleRes = R.string.debloater_create_snapshot_title,
             descriptionRes = R.string.debloater_create_snapshot_desc,
             buttonTextRes = R.string.debloater_save_snapshot,
-            buttonContentDescRes = R.string.debloater_cd_create_snapshot,
             buttonIcon = Icons.Filled.Add,
             onClick = onExportSnapshot
         )
@@ -113,7 +97,6 @@ internal fun RestoreControlsTab(
             titleRes = R.string.debloater_restore_snapshot_title,
             descriptionRes = R.string.debloater_restore_snapshot_desc,
             buttonTextRes = R.string.debloater_upload_backup,
-            buttonContentDescRes = R.string.debloater_cd_upload_snapshot,
             buttonIcon = Icons.Filled.KeyboardArrowUp,
             onClick = onImportSnapshot,
             tonalButton = true
@@ -122,6 +105,7 @@ internal fun RestoreControlsTab(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = feedback.message,
+                    modifier = Modifier.announceAs(feedback.message),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (feedback.isError) {
                         MaterialTheme.colorScheme.error
@@ -136,7 +120,6 @@ internal fun RestoreControlsTab(
             titleRes = R.string.debloater_find_disabled_title,
             descriptionRes = R.string.debloater_find_disabled_desc,
             buttonTextRes = R.string.debloater_scan_disabled,
-            buttonContentDescRes = R.string.debloater_cd_scan_disabled,
             buttonIcon = Icons.Filled.Search,
             onClick = onScanDisabled
         )
@@ -148,7 +131,6 @@ private fun RestoreActionCard(
     @StringRes titleRes: Int,
     @StringRes descriptionRes: Int,
     @StringRes buttonTextRes: Int,
-    @StringRes buttonContentDescRes: Int,
     buttonIcon: ImageVector,
     onClick: () -> Unit,
     tonalButton: Boolean = false,
@@ -159,19 +141,10 @@ private fun RestoreActionCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(
-                text = stringResource(titleRes),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = stringResource(descriptionRes),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            ToolSectionHeader(stringResource(titleRes), stringResource(descriptionRes))
             Spacer(modifier = Modifier.height(12.dp))
             val buttonContent: @Composable () -> Unit = {
-                Icon(buttonIcon, contentDescription = stringResource(buttonContentDescRes))
+                Icon(buttonIcon, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(stringResource(buttonTextRes))
             }

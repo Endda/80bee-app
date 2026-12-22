@@ -10,11 +10,13 @@ All notable changes to **80bee** are documented in this file.
 - Tools that can't work on the connected phone now stay on the list and say why, instead of disappearing.
 - Debloater and Sideload each have their own card.
 - The Log tab is now called **Activity**.
-- Screen readers can jump between headings on Home, Activity, About, the connection screen, and the simpler tools. They also tell you when 80bee is working and when it's ready again.
+- Screen readers can jump between headings on every screen. They also tell you when 80bee is working, when it's ready again, and when Sideload, the Bootloader wizard, or the Magisk Patcher moves to its next step.
+- Checkboxes and switches now read out what they're for, and you can tap anywhere on the row to change them.
+- The Magisk Patcher shows its progress in plain words instead of codes like READY_FOR_IMAGE.
 - Every tool now shows a progress bar while it's working.
 
 ### Fixes
-- With your phone's text set to its largest size, buttons, titles, and pairing steps no longer get squeezed or cut off on those same screens.
+- With your phone's text set to its largest size, buttons, titles, and pairing steps no longer get squeezed or cut off.
 - Plugging in a phone over OTG now loads its current settings as soon as it's connected.
 
 ## [1.6.1] - 2026-12-21 (`versionCode 119`)

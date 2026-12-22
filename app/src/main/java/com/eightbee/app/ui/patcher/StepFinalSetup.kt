@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.eightbee.app.PixelMagiskPatcherState
 import com.eightbee.app.R
 import com.eightbee.app.features.MagiskPatcherController
+import com.eightbee.app.ui.heading
 import com.eightbee.app.ui.theme.SuccessGreen
 import com.eightbee.app.ui.theme.SuccessGreenLight
 
@@ -47,6 +48,7 @@ internal fun StepFinalSetup(controller: MagiskPatcherController, state: PixelMag
 
         Text(
             text = stringResource(R.string.patcher_final_heading),
+            modifier = Modifier.heading(),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
@@ -90,8 +92,7 @@ internal fun StepFinalSetup(controller: MagiskPatcherController, state: PixelMag
             onClick = onDismiss,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp)
-                .height(48.dp),
+                .padding(top = 16.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
         ) {
             Text(stringResource(R.string.patcher_return_to_tools))

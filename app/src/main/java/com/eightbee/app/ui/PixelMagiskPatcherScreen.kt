@@ -4,17 +4,16 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.FlashPhase
 import com.eightbee.app.MagiskExtractPhase
@@ -29,7 +28,6 @@ import com.eightbee.app.ui.patcher.StepFirmwareHandoff
 import com.eightbee.app.ui.patcher.StepMagiskPrep
 import com.eightbee.app.ui.patcher.StepPatching
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PixelMagiskPatcherScreen(
     controller: MagiskPatcherController,
@@ -37,6 +35,16 @@ fun PixelMagiskPatcherScreen(
     onDismiss: () -> Unit
 ) {
     val state by controller.state.collectAsState()
+    PixelMagiskPatcherContent(state, controller, supportsFastboot, onDismiss)
+}
+
+@Composable
+internal fun PixelMagiskPatcherContent(
+    state: PixelMagiskPatcherState,
+    controller: MagiskPatcherController,
+    supportsFastboot: Boolean,
+    onDismiss: () -> Unit
+) {
     val isBusyWithCriticalStep = state.patchPhase is PatchPhase.InProgress ||
         state.flashPhase == FlashPhase.Flashing
 
@@ -49,33 +57,13 @@ fun PixelMagiskPatcherScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.tool_magisk_patcher_name), fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onDismiss,
-                        enabled = !isBusyWithCriticalStep
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
-            )
-        }
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(16.dp)
-        ) {
+    ToolScreenScaffold(
+        title = stringResource(R.string.tool_magisk_patcher_name),
+        onBack = onDismiss,
+        scrollable = false,
+        backEnabled = !isBusyWithCriticalStep
+    ) {
+        Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
             StepProgressBar(currentStep = state.currentStep, totalSteps = 6)
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -110,23 +98,21 @@ fun PixelMagiskPatcherScreen(
 
 @Composable
 private fun StepProgressBar(currentStep: Int, totalSteps: Int) {
+    val title = stringResource(
+        when (currentStep) {
+            1 -> R.string.patcher_step1_title
+            2 -> R.string.patcher_step2_title
+            3 -> R.string.patcher_step3_title
+            4 -> R.string.patcher_step4_title
+            5 -> R.string.patcher_step5_title
+            else -> R.string.patcher_step6_title
+        }
+    )
     Column(modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        SpreadRow {
             Text(
-                text = stringResource(
-                    when (currentStep) {
-                        1 -> R.string.patcher_step1_title
-                        2 -> R.string.patcher_step2_title
-                        3 -> R.string.patcher_step3_title
-                        4 -> R.string.patcher_step4_title
-                        5 -> R.string.patcher_step5_title
-                        else -> R.string.patcher_step6_title
-                    }
-                ),
+                text = title,
+                modifier = Modifier.heading().announceAs(title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -134,7 +120,6 @@ private fun StepProgressBar(currentStep: Int, totalSteps: Int) {
             Text(
                 text = stringResource(R.string.patcher_step_counter_format, currentStep, totalSteps),
                 style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -144,7 +129,8 @@ private fun StepProgressBar(currentStep: Int, totalSteps: Int) {
             progress = { currentStep.toFloat() / totalSteps },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(6.dp),
+                .height(6.dp)
+                .clearAndSetSemantics {}, // The step count above already says this.
             strokeCap = StrokeCap.Round
         )
     }
@@ -177,35 +163,17 @@ private fun StepFooter(
         }
     )
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (currentStep > 1) {
-            OutlinedButton(
-                onClick = onPrev,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.action_back))
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-        }
-
-        Button(
-            onClick = onNext,
-            enabled = isNextEnabled,
-            modifier = Modifier
-                .weight(1.5f)
-                .height(48.dp)
-        ) {
-            Text(nextLabel)
+    val back: @Composable (Modifier) -> Unit = { modifier ->
+        OutlinedButton(onClick = onPrev, modifier = modifier) {
+            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
-            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
+            Text(stringResource(R.string.action_back))
         }
     }
+    val next: @Composable (Modifier) -> Unit = { modifier ->
+        Button(onClick = onNext, enabled = isNextEnabled, modifier = modifier) {
+            Text(nextLabel, textAlign = TextAlign.Center)
+        }
+    }
+    if (currentStep > 1) ButtonRow(back, next) else ButtonRow(next)
 }

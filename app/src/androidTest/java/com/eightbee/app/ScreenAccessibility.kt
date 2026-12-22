@@ -11,6 +11,7 @@ import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.text.TextLayoutResult
@@ -19,7 +20,10 @@ import org.junit.Assert.assertTrue
 
 /** Runs [assertAccessible] on every part of a scrolling screen, moving down about half a screen at a time. */
 fun ComposeContentTestRule.assertAccessibleToBottom() {
-    val scroller = onNode(hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+    // The outermost one: a log inside the screen can scroll too.
+    val scroller = onAllNodes(
+        hasScrollAction() and SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)
+    ).onFirst()
     while (true) {
         assertAccessible()
         val node = scroller.fetchSemanticsNode()
@@ -41,7 +45,8 @@ fun ComposeContentTestRule.assertAccessible() {
         onAllNodes(clickable).fetchSemanticsNodes().forEach { node ->
             if (node.label().isBlank()) add("no name: $node")
             val touch = node.touchBoundsInRoot
-            if (node.isAwayFromEdges(minimum) && (touch.height < minimum - 1 || touch.width < minimum - 1)) {
+            val isVisible = !touch.isEmpty // Empty when a sideways-scrolling row has moved it out of sight.
+            if (isVisible && node.isAwayFromEdges(minimum) && (touch.height < minimum - 1 || touch.width < minimum - 1)) {
                 add("target under 48dp: '${node.label()}' is ${touch.width}x${touch.height} px, needs $minimum")
             }
         }
@@ -87,10 +92,13 @@ private fun SemanticsNode.textLayout(): TextLayoutResult? {
     return results.firstOrNull()
 }
 
-/** Like `hasVisualOverflow`, which also reports a single line that fits, because of how it rounds the width. */
+/**
+ * Like `hasVisualOverflow`, which also reports a single line that fits, because of how it rounds the width.
+ * The line edges are imprecise in centered text and the line width counts trailing spaces, so both have to be too wide.
+ */
 private fun TextLayoutResult.isCutOff(): Boolean =
     multiParagraph.didExceedMaxLines || multiParagraph.height > size.height + 1 ||
-        (0 until lineCount).any { getLineRight(it) - getLineLeft(it) > size.width + 1 }
+        (0 until lineCount).any { minOf(getLineRight(it) - getLineLeft(it), multiParagraph.getLineWidth(it)) > size.width + 1 }
 
 /** The first word broken in the middle by a line end, or null. */
 private fun TextLayoutResult.splitWord(): String? {

@@ -5,7 +5,7 @@
     <string name="cd_back">Back</string>
     <string name="cd_error">Error</string>
     <string name="cd_warning">Warning</string>
-    <string name="cd_success">Success</string>
+    <string name="cd_step_completed">Step Completed</string>
     <string name="status_working">Working…</string>
     <string name="status_ready">Ready</string>
     <string name="state_expanded">Expanded</string>
@@ -284,6 +284,7 @@
     <string name="bootloader_tools_cat_reboot">Safe Reboot Targets</string>
     <string name="bootloader_tools_cat_slot_oem">Gated Slot &amp; OEM Controls</string>
     <string name="bootloader_tools_run_button">Run</string>
+    <string name="bootloader_tools_cd_run_format">Run: %1$s</string>
     <string name="bootloader_tools_confirm_title">Confirm Fastboot State Change</string>
     <string name="bootloader_tools_confirm_body_format">Execute `%1$s` on the connected Fastboot device?\n\n%2$s</string>
     <string name="bootloader_tools_confirm_button">Execute Command</string>
@@ -316,7 +317,6 @@
     <string name="wizard_op_relock_full">Relock Bootloader</string>
     <string name="wizard_op_unlock_short">Unlock</string>
     <string name="wizard_op_lock_short">Lock</string>
-    <string name="wizard_cd_warning">Warning Icon</string>
     <string name="wizard_warnings_title_format">Critical: %1$s Warnings</string>
     <string name="wizard_warnings_banner">Please read and confirm the following warnings before proceeding. Locking or unlocking the bootloader modifies critical partitions of the device.</string>
     <string name="wizard_warn_data_wipe">I understand this operation will trigger a factory reset and wipe all user data (photos, files, app data) on the target phone.</string>
@@ -324,7 +324,6 @@
     <string name="wizard_warn_stock_firmware" formatted="false">I confirm the target device is running 100% stock, unmodified firmware. I acknowledge that relocking on custom ROMs, kernels, root, or custom recoveries WILL permanently brick the device.</string>
     <string name="wizard_rebooting_title">Rebooting Target Phone…</string>
     <string name="wizard_rebooting_desc">Sending the reboot-to-bootloader command. The target device will turn off and boot into bootloader/fastboot mode. Please keep the cable connected.</string>
-    <string name="wizard_cd_usb">USB</string>
     <string name="wizard_waiting_title">Waiting for Fastboot Mode</string>
     <string name="wizard_waiting_desc">The target device is rebooting. Once it shows the bootloader screen, this phone will automatically detect it.\n\nIf it stays on this screen for a long time, please try the following steps:\n</string>
     <string name="wizard_waiting_step1">1. Unplug the OTG USB cable from THIS host phone, and then plug it back in.</string>
@@ -339,7 +338,6 @@
     <string name="wizard_custom_command_label">Fastboot Command Arguments</string>
     <string name="wizard_custom_command_placeholder">e.g. oem unlock UNIQUE_KEY</string>
     <string name="wizard_fastboot_prefix">fastboot </string>
-    <string name="wizard_cd_report_warning">Report Warning</string>
     <string name="wizard_confirm_exec_title">Confirm Execution</string>
     <string name="wizard_confirm_exec_desc">You are about to execute the following command over OTG USB Fastboot protocol:</string>
     <string name="wizard_relock_critical_warning" formatted="false">CRITICAL WARNING: If the target device does not contain 100% stock unmodified partition images, relocking the bootloader will result in a hard-brick (the device will fail to boot and cannot be recovered easily). Make sure you have flashed the official factory image first.</string>
@@ -348,7 +346,6 @@
     <string name="wizard_executing_desc">Sending \'fastboot %1$s\' to the target phone. Please do not unplug the cable or shut down the devices.</string>
     <string name="wizard_action_unlock_bootloader">Unlock the bootloader</string>
     <string name="wizard_action_lock_bootloader">Lock the bootloader</string>
-    <string name="wizard_cd_user_action">User Action Required</string>
     <string name="wizard_physical_title">Action Required on Target Phone!</string>
     <string name="wizard_physical_desc">The fastboot command was accepted. Look at the screen of the target phone right now. You will see a warning page requiring physical confirmation.</string>
     <string name="wizard_cd_step1">Step 1</string>
@@ -365,7 +362,6 @@
     <string name="wizard_next_step_2">2. To boot into the Android system, ensure the START option is highlighted on the target phone (this is highlighted by default).</string>
     <string name="wizard_next_step_3">3. Press the POWER button on the target phone to select the START option and boot into the system.</string>
     <string name="wizard_next_step_4">4. Once the phone starts booting, you can safely unplug the OTG USB cable.</string>
-    <string name="wizard_cd_failed">Failed</string>
     <string name="wizard_failed_title">Execution Failed</string>
     <string name="wizard_close_button">Close Wizard</string>
 
@@ -379,7 +375,6 @@
     <string name="debloater_safety_warning_format">Safety level: %1$s — verify before removing.</string>
     <string name="debloater_general_title">General Bloatware Presets</string>
     <string name="debloater_general_desc">Disable generic carrier junk, marketing frameworks, and analytics agents.</string>
-    <string name="debloater_cd_scan">Scan</string>
     <string name="debloater_scan_bloat">Scan Bloatware</string>
     <string name="debloater_degoogle_title">De-Google Presets</string>
     <string name="debloater_degoogle_desc">Tiers specify exposure levels. Tier 1 disables basic telemetry, Tier 2 blocks non-essential apps, Tier 3 removes GMS components.</string>
@@ -392,15 +387,12 @@
     <string name="debloater_restore_desc">Export snapshots of your current package list, upload backups to compare state, or scan for currently disabled applications.</string>
     <string name="debloater_create_snapshot_title">Create Backup Snapshot</string>
     <string name="debloater_create_snapshot_desc">Export all currently installed package names to a local JSON file for restoration later.</string>
-    <string name="debloater_cd_create_snapshot">Create Snapshot</string>
     <string name="debloater_save_snapshot">Save Snapshot</string>
     <string name="debloater_restore_snapshot_title">Restore Backup Snapshot</string>
     <string name="debloater_restore_snapshot_desc">Upload a previously saved JSON snapshot. Compares system packages and reinstalls any missing applications.</string>
-    <string name="debloater_cd_upload_snapshot">Upload Snapshot</string>
     <string name="debloater_upload_backup">Upload Backup</string>
     <string name="debloater_find_disabled_title">Find Disabled Packages</string>
     <string name="debloater_find_disabled_desc">Queries the package manager for services or system apps that are currently disabled. Select and re-enable them.</string>
-    <string name="debloater_cd_scan_disabled">Scan Disabled</string>
     <string name="debloater_scan_disabled">Scan Disabled Apps</string>
     <string name="debloater_apps_to_restore_format">Apps to Restore (%1$d)</string>
     <string name="debloater_select_all">Select All</string>
@@ -409,11 +401,8 @@
         <item quantity="one">%1$d package</item>
         <item quantity="other">%1$d packages</item>
     </plurals>
-    <string name="debloater_cd_restore">Restore</string>
     <string name="debloater_restore_selected">Restore Selected</string>
-    <string name="debloater_cd_disable">Disable</string>
     <string name="debloater_disable">Disable</string>
-    <string name="debloater_cd_uninstall">Uninstall</string>
     <string name="debloater_uninstall">Uninstall</string>
     <string name="debloater_confirm_uninstall_title">Confirm Package Uninstall</string>
     <string name="debloater_confirm_disable_title">Confirm High-Risk Disable</string>
@@ -470,7 +459,7 @@
     <string name="patcher_step4_title">On-Device Patching</string>
     <string name="patcher_step5_title">Fastboot &amp; Flashing</string>
     <string name="patcher_step6_title">Final Verification</string>
-    <string name="patcher_step_counter_format">0%1$d / 0%2$d</string>
+    <string name="patcher_step_counter_format">Step %1$d of %2$d</string>
     <string name="patcher_next_to_firmware">Continue to Firmware</string>
     <string name="patcher_next_to_magisk">Continue to Magisk</string>
     <string name="patcher_next_to_patching">Continue to Patching</string>
@@ -514,6 +503,9 @@
     <string name="patcher_firmware_step2_desc">Select the downloaded factory zip (e.g. raven-*.zip) or raw image file (boot.img / init_boot.img).</string>
     <string name="patcher_browse_local_files">Browse Local Files</string>
     <string name="patcher_integrity_status_header">System Integrity Status</string>
+    <string name="patcher_firmware_status_none">No image yet</string>
+    <string name="patcher_firmware_status_loaded">Image loaded</string>
+    <string name="patcher_firmware_status_failed">Couldn\'t load the image</string>
     <string name="patcher_loaded_file">Loaded File</string>
     <string name="patcher_file_size">File Size</string>
     <string name="patcher_magisk_heading">Magisk Preparation</string>
@@ -523,10 +515,17 @@
     <string name="patcher_magisk_step2_title">Step 2: Upload APK to 80bee</string>
     <string name="patcher_magisk_browse_apk">Browse Magisk APK</string>
     <string name="patcher_decompress_log">Decompress log</string>
+    <string name="patcher_extract_status_running">Extracting…</string>
+    <string name="patcher_extract_status_done">Extracted</string>
+    <string name="patcher_extract_status_failed_format">Extraction failed: %1$s</string>
     <string name="patcher_percent_format">%1$d%%</string>
     <string name="patcher_patching_heading">On-Device Patching</string>
     <string name="patcher_patching_desc">The app is pushing binaries to /data/local/tmp/80bee_patcher and executing the patching script inside your target device\'s shell.</string>
     <string name="patcher_op_patch_core">Operation Patch-Core</string>
+    <string name="patcher_patch_status_idle">Not started</string>
+    <string name="patcher_patch_status_running">Patching…</string>
+    <string name="patcher_patch_status_done">Patched</string>
+    <string name="patcher_patch_status_failed">Failed</string>
     <string name="patcher_start_patching">Start Patching Environment</string>
     <string name="patcher_flashing_heading">Fastboot &amp; Flashing</string>
     <string name="patcher_flashing_desc">Reboot your target device to bootloader mode, connect over USB Fastboot, and write the patched kernel to the target partition.</string>
@@ -544,6 +543,12 @@
     <string name="patcher_wf_step3_desc">Flashing patched kernel to target slot partition.</string>
     <string name="patcher_wf_step3_button">FLASH NOW</string>
     <string name="patcher_fastboot_status_format">Status: %1$s</string>
+    <string name="patcher_flash_status_waiting">Waiting to reboot the phone</string>
+    <string name="patcher_flash_status_rebooting">Rebooting the phone</string>
+    <string name="patcher_flash_status_connected">Connected in Fastboot</string>
+    <string name="patcher_flash_status_flashing">Flashing…</string>
+    <string name="patcher_flash_status_done">Flashed</string>
+    <string name="patcher_flash_status_failed_format">Flashing failed: %1$s</string>
     <string name="patcher_final_heading">Final Setup Instructions</string>
     <string name="patcher_final_desc">Your patched kernel partition is flashed! Follow these final verification steps to complete root authorization on the device:</string>
     <string name="patcher_final_step1">Press Power button on target phone to select START in Fastboot to reboot it.</string>
@@ -558,10 +563,7 @@
     <string name="sideload_idle_prompt">Select a file to begin</string>
     <string name="sideload_preparing_title">Preparing Installer…</string>
     <string name="sideload_preparing_desc">Extracting and parsing package information</string>
-    <string name="sideload_cd_app_icon">App Icon</string>
-    <string name="sideload_cd_app_icon_placeholder">App Icon Placeholder</string>
-    <string name="sideload_version_format">v%1$s</string>
-    <string name="sideload_cd_archive_info">Archive Info</string>
+    <string name="sideload_version_size_format">v%1$s · %2$s</string>
     <plurals name="sideload_split_bundle">
         <item quantity="one">Split APK Bundle (%1$d split detected)</item>
         <item quantity="other">Split APK Bundle (%1$d splits detected)</item>
@@ -575,7 +577,6 @@
     <string name="sideload_opt_grant_title">Grant all permissions (-g)</string>
     <string name="sideload_opt_grant_desc">Automatically grant all runtime permissions declared in manifest</string>
     <string name="sideload_advanced_options">Advanced Options</string>
-    <string name="sideload_cd_expand_advanced">Expand Advanced Options</string>
     <string name="sideload_opt_downgrade_title">Allow downgrade (-d)</string>
     <string name="sideload_opt_downgrade_desc">Allows installing an older version over a newer version</string>
     <string name="sideload_opt_test_title">Allow test packages (-t)</string>
@@ -584,7 +585,6 @@
     <string name="sideload_opt_sdcard_desc">Forces the package to install on external storage</string>
     <string name="sideload_install_button">Install</string>
     <string name="sideload_installing_title">Installing App…</string>
-    <string name="sideload_cd_step_completed">Step Completed</string>
     <string name="sideload_cd_step_pending">Step Pending</string>
     <string name="sideload_success_title">Installation Completed!</string>
     <string name="sideload_success_desc_format">Successfully sideloaded %1$s.</string>

@@ -2,6 +2,8 @@ package com.eightbee.app.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.*
@@ -9,6 +11,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -106,7 +110,7 @@ fun BootloaderUtilitiesScreen(
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
-                modifier = Modifier.padding(12.dp)
+                modifier = Modifier.padding(12.dp).announceChanges()
             )
         }
 
@@ -122,6 +126,7 @@ fun BootloaderUtilitiesScreen(
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = stringResource(headerRes),
+                    modifier = Modifier.heading(),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
@@ -145,14 +150,12 @@ fun BootloaderUtilitiesScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+        WorkingIndicator(isRunningUtility)
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        SpreadRow {
             Text(
                 text = stringResource(R.string.bootloader_tools_log_header),
+                modifier = Modifier.heading(),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -194,14 +197,15 @@ fun BootloaderUtilitiesScreen(
                     tint = MaterialTheme.colorScheme.error
                 )
             },
-            title = { Text(stringResource(R.string.bootloader_tools_confirm_title)) },
+            title = { Text(stringResource(R.string.bootloader_tools_confirm_title), modifier = Modifier.heading()) },
             text = {
                 Text(
                     stringResource(
                         R.string.bootloader_tools_confirm_body_format,
                         confirmAction.command,
                         stringResource(confirmAction.descriptionRes)
-                    )
+                    ),
+                    modifier = Modifier.verticalScroll(rememberScrollState())
                 )
             },
             confirmButton = {
@@ -230,6 +234,10 @@ private fun CuratedFastbootActionRow(
     enabled: Boolean,
     onInvoke: () -> Unit
 ) {
+    val title = stringResource(action.titleRes)
+    // Every button here says "Run", so its spoken name includes the command it runs.
+    val spokenName = stringResource(R.string.bootloader_tools_cd_run_format, title)
+    val buttonModifier = Modifier.semantics { contentDescription = spokenName }
     OutlinedCard(
         modifier = Modifier.fillMaxWidth(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
@@ -243,7 +251,7 @@ private fun CuratedFastbootActionRow(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(action.titleRes),
+                    text = title,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -254,11 +262,11 @@ private fun CuratedFastbootActionRow(
                 )
             }
             if (action.requiresConfirmation) {
-                FilledTonalButton(onClick = onInvoke, enabled = enabled) {
+                FilledTonalButton(onClick = onInvoke, modifier = buttonModifier, enabled = enabled) {
                     Text(stringResource(R.string.bootloader_tools_run_button))
                 }
             } else {
-                Button(onClick = onInvoke, enabled = enabled) {
+                Button(onClick = onInvoke, modifier = buttonModifier, enabled = enabled) {
                     Text(stringResource(R.string.bootloader_tools_run_button))
                 }
             }

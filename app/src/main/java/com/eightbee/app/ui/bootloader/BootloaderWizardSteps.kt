@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -35,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -42,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import com.eightbee.app.R
 import com.eightbee.app.features.FastbootCommandPolicy
 import com.eightbee.app.features.FastbootValidationResult
+import com.eightbee.app.ui.announceAs
+import com.eightbee.app.ui.heading
 import com.eightbee.app.ui.theme.SuccessGreen
 
 private val WAITING_FASTBOOT_STEPS = listOf(
@@ -75,7 +79,6 @@ internal fun ConfirmingWarningsView(
 
     WizardIconHeader(
         icon = Icons.Filled.Warning,
-        contentDescription = stringResource(R.string.wizard_cd_warning),
         iconTint = MaterialTheme.colorScheme.error,
         title = stringResource(R.string.wizard_warnings_title_format, operationName)
     )
@@ -125,7 +128,6 @@ internal fun WaitingForFastbootView() {
     Spacer(modifier = Modifier.height(16.dp))
     WizardIconHeader(
         icon = Icons.Filled.Refresh,
-        contentDescription = stringResource(R.string.wizard_cd_usb),
         iconTint = MaterialTheme.colorScheme.primary,
         iconSize = 56.dp,
         iconBottomSpacing = 24.dp,
@@ -186,14 +188,16 @@ internal fun CommandSelectionView(
         if (isUnlock) R.string.wizard_op_unlock_short else R.string.wizard_op_lock_short
     )
 
+    val title = stringResource(R.string.wizard_select_command_title, operationName)
     Text(
-        text = stringResource(R.string.wizard_select_command_title, operationName),
+        text = title,
+        modifier = Modifier.heading().announceAs(title),
         style = MaterialTheme.typography.titleLarge,
         fontWeight = FontWeight.Bold
     )
     Spacer(modifier = Modifier.height(16.dp))
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxWidth().selectableGroup()) {
         presetOptions.forEachIndexed { index, option ->
             WizardRadioOptionRow(
                 title = stringResource(R.string.wizard_command_preview_format, option),
@@ -252,7 +256,6 @@ internal fun ConfirmingExecutionView(
 
     WizardIconHeader(
         icon = Icons.Filled.Warning,
-        contentDescription = stringResource(R.string.wizard_cd_report_warning),
         iconTint = MaterialTheme.colorScheme.error,
         iconSize = 56.dp,
         title = stringResource(R.string.wizard_confirm_exec_title),
@@ -317,7 +320,6 @@ internal fun PhysicalConfirmationPromptView(
 
     WizardIconHeader(
         icon = Icons.Filled.Info,
-        contentDescription = stringResource(R.string.wizard_cd_user_action),
         iconTint = MaterialTheme.colorScheme.primary,
         title = stringResource(R.string.wizard_physical_title),
         titleBottomSpacing = 16.dp,
@@ -365,7 +367,10 @@ private fun PhysicalInstructionStep(
     title: String,
     description: String
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Icon(
             icon,
             contentDescription = contentDescription,
@@ -399,7 +404,6 @@ internal fun FinishedView(
     if (success) {
         WizardIconHeader(
             icon = Icons.Filled.CheckCircle,
-            contentDescription = stringResource(R.string.cd_success),
             iconTint = SuccessGreen,
             title = stringResource(R.string.wizard_finished_title),
             subtitle = stringResource(R.string.wizard_finished_desc, actionText)
@@ -416,6 +420,7 @@ internal fun FinishedView(
             ) {
                 Text(
                     text = stringResource(R.string.wizard_next_steps_title),
+                    modifier = Modifier.heading(),
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
@@ -432,7 +437,6 @@ internal fun FinishedView(
     } else {
         WizardIconHeader(
             icon = Icons.Filled.Warning,
-            contentDescription = stringResource(R.string.wizard_cd_failed),
             iconTint = MaterialTheme.colorScheme.error,
             title = stringResource(R.string.wizard_failed_title),
             subtitle = message,

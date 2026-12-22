@@ -23,7 +23,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -33,6 +32,11 @@ import com.eightbee.app.R
 import com.eightbee.app.features.MagiskPatcherController
 import com.eightbee.app.ui.AlertBanner
 import com.eightbee.app.ui.AlertTone
+import com.eightbee.app.ui.LabeledValueRow
+import com.eightbee.app.ui.SpreadRow
+import com.eightbee.app.ui.announceAs
+import com.eightbee.app.ui.announceChanges
+import com.eightbee.app.ui.heading
 
 @Composable
 internal fun StepFirmwareHandoff(controller: MagiskPatcherController, state: PixelMagiskPatcherState) {
@@ -55,6 +59,7 @@ internal fun StepFirmwareHandoff(controller: MagiskPatcherController, state: Pix
     ) {
         Text(
             text = stringResource(R.string.patcher_firmware_heading),
+            modifier = Modifier.heading(),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
@@ -72,6 +77,7 @@ internal fun StepFirmwareHandoff(controller: MagiskPatcherController, state: Pix
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = stringResource(R.string.patcher_firmware_step1_title),
+                    modifier = Modifier.heading(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -115,6 +121,7 @@ internal fun StepFirmwareHandoff(controller: MagiskPatcherController, state: Pix
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = stringResource(R.string.patcher_firmware_step2_title),
+                    modifier = Modifier.heading(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -141,10 +148,10 @@ internal fun StepFirmwareHandoff(controller: MagiskPatcherController, state: Pix
 
         val firmwarePhase = state.firmwarePhase
         val statusLabel = when (firmwarePhase) {
-            FirmwarePhase.Idle -> "READY_FOR_IMAGE"
+            FirmwarePhase.Idle -> stringResource(R.string.patcher_firmware_status_none)
             is FirmwarePhase.InProgress -> firmwarePhase.label
-            FirmwarePhase.Loaded -> "IMAGE_LOADED"
-            is FirmwarePhase.Failed -> "LOAD_FAILED"
+            FirmwarePhase.Loaded -> stringResource(R.string.patcher_firmware_status_loaded)
+            is FirmwarePhase.Failed -> stringResource(R.string.patcher_firmware_status_failed)
         }
         val firmwareProgress = when (firmwarePhase) {
             is FirmwarePhase.InProgress -> firmwarePhase.progress
@@ -159,11 +166,7 @@ internal fun StepFirmwareHandoff(controller: MagiskPatcherController, state: Pix
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                SpreadRow {
                     Text(
                         text = stringResource(R.string.patcher_integrity_status_header),
                         style = MaterialTheme.typography.labelMedium,
@@ -171,8 +174,8 @@ internal fun StepFirmwareHandoff(controller: MagiskPatcherController, state: Pix
                     )
                     Text(
                         text = statusLabel,
+                        modifier = Modifier.announceChanges(),
                         style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -190,8 +193,8 @@ internal fun StepFirmwareHandoff(controller: MagiskPatcherController, state: Pix
                     Spacer(modifier = Modifier.height(12.dp))
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     Spacer(modifier = Modifier.height(8.dp))
-                    DossierRow(label = stringResource(R.string.patcher_loaded_file), value = state.bootFileName)
-                    DossierRow(label = stringResource(R.string.patcher_file_size), value = state.bootFileSize)
+                    LabeledValueRow(label = stringResource(R.string.patcher_loaded_file), value = state.bootFileName)
+                    LabeledValueRow(label = stringResource(R.string.patcher_file_size), value = state.bootFileSize)
                 }
             }
         }
@@ -199,6 +202,7 @@ internal fun StepFirmwareHandoff(controller: MagiskPatcherController, state: Pix
         if (firmwarePhase is FirmwarePhase.Failed) {
             AlertBanner(
                 message = firmwarePhase.message,
+                modifier = Modifier.announceAs(firmwarePhase.message),
                 iconContentDescription = stringResource(R.string.cd_error),
                 tone = AlertTone.Error
             )
@@ -207,6 +211,7 @@ internal fun StepFirmwareHandoff(controller: MagiskPatcherController, state: Pix
         state.imageWarning?.let { warningMsg ->
             AlertBanner(
                 message = warningMsg,
+                modifier = Modifier.announceAs(warningMsg),
                 iconContentDescription = stringResource(R.string.cd_warning),
                 tone = AlertTone.Info
             )

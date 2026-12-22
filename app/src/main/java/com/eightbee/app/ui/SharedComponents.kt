@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +15,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -21,6 +25,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -42,9 +47,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -56,6 +63,12 @@ fun Modifier.heading(): Modifier = semantics { heading() }
 
 /** Reads this text aloud when it changes, once the screen reader has finished speaking. */
 fun Modifier.announceChanges(): Modifier = semantics { liveRegion = LiveRegionMode.Polite }
+
+/**
+ * Reads [title] aloud when this part of the screen appears, and again whenever [title] changes.
+ * It crashes inside a button or anything else read as one item; use [announceChanges] there.
+ */
+fun Modifier.announceAs(title: String): Modifier = semantics { paneTitle = title }
 
 /** The title at the top of a screen that has no app bar. */
 @Composable
@@ -72,7 +85,7 @@ fun ScreenTitle(text: String, modifier: Modifier = Modifier) {
 private const val LARGE_FONT_SCALE = 1.3f
 
 @Composable
-private fun isLargeFont(): Boolean = LocalDensity.current.fontScale > LARGE_FONT_SCALE
+internal fun isLargeFont(): Boolean = LocalDensity.current.fontScale > LARGE_FONT_SCALE
 
 /** Equal-width buttons side by side, or stacked at large font sizes. Each button must use the modifier it's given. */
 @Composable
@@ -85,6 +98,61 @@ fun ButtonRow(vararg buttons: @Composable (Modifier) -> Unit) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             buttons.forEach { it(Modifier.weight(1f)) }
         }
+    }
+}
+
+/** Like `SpaceBetween`, but items that would end up less than 8dp apart wrap instead. */
+private object SpreadApart : Arrangement.Horizontal by Arrangement.SpaceBetween {
+    override val spacing = 8.dp
+}
+
+/** Items pushed to both ends of a line. They wrap to a second line when large text doesn't fit on one. */
+@Composable
+fun SpreadRow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() -> Unit) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = SpreadApart,
+        itemVerticalAlignment = Alignment.CenterVertically,
+        content = content
+    )
+}
+
+/** A label and its value on one line, read aloud together. */
+@Composable
+fun LabeledValueRow(label: String, value: String, modifier: Modifier = Modifier) {
+    SpreadRow(modifier.semantics(mergeDescendants = true) {}) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold
+        )
+    }
+}
+
+/** A checkbox with its [label]. The whole row is one control, so it's read as one and tapping anywhere toggles it. */
+@Composable
+fun CheckboxRow(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
+    label: @Composable ColumnScope.() -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange)
+            .padding(vertical = 4.dp),
+        verticalAlignment = verticalAlignment
+    ) {
+        Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.padding(12.dp), enabled = enabled)
+        Spacer(modifier = Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f), content = label)
     }
 }
 
@@ -114,6 +182,7 @@ fun ToolScreenScaffold(
     title: String,
     onBack: () -> Unit,
     scrollable: Boolean = true,
+    backEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     Scaffold(
@@ -121,7 +190,7 @@ fun ToolScreenScaffold(
             TopAppBar(
                 title = { Text(title, modifier = Modifier.heading()) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = onBack, enabled = backEnabled) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.cd_back)

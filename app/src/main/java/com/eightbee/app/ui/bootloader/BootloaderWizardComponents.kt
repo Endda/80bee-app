@@ -1,6 +1,5 @@
 package com.eightbee.app.ui.bootloader
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,7 +13,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,17 +24,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.eightbee.app.ui.ButtonRow
+import com.eightbee.app.ui.CheckboxRow
+import com.eightbee.app.ui.announceAs
+import com.eightbee.app.ui.heading
 
 /** Shared icon + title + optional subtitle header for bootloader wizard steps. */
 @Composable
 internal fun WizardIconHeader(
     icon: ImageVector,
-    contentDescription: String,
     iconTint: Color,
     title: String,
     iconSize: Dp = 64.dp,
@@ -50,13 +52,14 @@ internal fun WizardIconHeader(
 ) {
     Icon(
         imageVector = icon,
-        contentDescription = contentDescription,
+        contentDescription = null,
         tint = iconTint,
         modifier = Modifier.size(iconSize)
     )
     Spacer(modifier = Modifier.height(iconBottomSpacing))
     Text(
         text = title,
+        modifier = Modifier.heading().announceAs(title),
         style = titleStyle,
         fontWeight = FontWeight.Bold,
         textAlign = titleAlign
@@ -83,8 +86,10 @@ internal fun WizardProgressStep(
     Spacer(modifier = Modifier.height(24.dp))
     Text(
         text = title,
+        modifier = Modifier.heading().announceAs(title),
         style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.Bold
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center
     )
     Spacer(modifier = Modifier.height(12.dp))
     Text(
@@ -125,15 +130,7 @@ internal fun WizardCheckboxRow(
     label: String,
     emphasized: Boolean = false
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
-        Spacer(modifier = Modifier.width(8.dp))
+    CheckboxRow(checked = checked, onCheckedChange = onCheckedChange) {
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
@@ -155,10 +152,10 @@ internal fun WizardRadioOptionRow(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .selectable(selected = selected, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(vertical = 12.dp)
     ) {
-        RadioButton(selected = selected, onClick = onClick)
+        RadioButton(selected = selected, onClick = null)
         Spacer(modifier = Modifier.width(8.dp))
         Column {
             Text(
@@ -185,27 +182,25 @@ internal fun WizardFooterButtons(
     primaryEnabled: Boolean = true,
     isDestructive: Boolean = false
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        OutlinedButton(
-            onClick = onSecondaryClick,
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(secondaryLabel)
+    ButtonRow(
+        { modifier ->
+            OutlinedButton(onClick = onSecondaryClick, modifier = modifier) {
+                Text(secondaryLabel)
+            }
+        },
+        { modifier ->
+            Button(
+                onClick = onPrimaryClick,
+                enabled = primaryEnabled,
+                colors = if (isDestructive) {
+                    ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+                modifier = modifier
+            ) {
+                Text(primaryLabel)
+            }
         }
-        Button(
-            onClick = onPrimaryClick,
-            enabled = primaryEnabled,
-            colors = if (isDestructive) {
-                ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-            } else {
-                ButtonDefaults.buttonColors()
-            },
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(primaryLabel)
-        }
-    }
+    )
 }

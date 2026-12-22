@@ -2,11 +2,13 @@ package com.eightbee.app.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.R
@@ -111,39 +113,47 @@ fun BatteryOptimizerScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = { tweaksController.setForceDoze(true) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.battery_opt_force_doze))
+        ButtonRow(
+            { modifier ->
+                Button(
+                    onClick = { tweaksController.setForceDoze(true) },
+                    modifier = modifier
+                ) {
+                    Text(stringResource(R.string.battery_opt_force_doze))
+                }
+            },
+            { modifier ->
+                FilledTonalButton(
+                    onClick = { tweaksController.setForceDoze(false) },
+                    modifier = modifier
+                ) {
+                    Text(stringResource(R.string.battery_opt_disable_doze))
+                }
             }
-            FilledTonalButton(
-                onClick = { tweaksController.setForceDoze(false) },
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.battery_opt_disable_doze))
-            }
-        }
+        )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilledTonalButton(
-                onClick = { tweaksController.setAdaptiveBattery(true) },
-                modifier = Modifier.weight(1f),
-                enabled = !settings.adaptiveBatteryEnabled
-            ) {
-                Text(stringResource(R.string.battery_opt_enable_adaptive))
+        ButtonRow(
+            { modifier ->
+                FilledTonalButton(
+                    onClick = { tweaksController.setAdaptiveBattery(true) },
+                    modifier = modifier,
+                    enabled = !settings.adaptiveBatteryEnabled
+                ) {
+                    Text(stringResource(R.string.battery_opt_enable_adaptive))
+                }
+            },
+            { modifier ->
+                FilledTonalButton(
+                    onClick = { tweaksController.setAdaptiveBattery(false) },
+                    modifier = modifier,
+                    enabled = settings.adaptiveBatteryEnabled
+                ) {
+                    Text(stringResource(R.string.battery_opt_disable_adaptive))
+                }
             }
-            FilledTonalButton(
-                onClick = { tweaksController.setAdaptiveBattery(false) },
-                modifier = Modifier.weight(1f),
-                enabled = settings.adaptiveBatteryEnabled
-            ) {
-                Text(stringResource(R.string.battery_opt_disable_adaptive))
-            }
-        }
+        )
 
         HorizontalDivider(modifier = Modifier.padding(top = 24.dp, bottom = 16.dp))
 
@@ -177,33 +187,34 @@ fun BatteryOptimizerScreen(
         )
         Spacer(modifier = Modifier.height(12.dp))
 
+        WorkingIndicator(isCompiling)
         if (isCompiling) {
-            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             Spacer(modifier = Modifier.height(4.dp))
             Text(compileProgress, style = MaterialTheme.typography.bodySmall)
         }
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = { startCompileWithPermission() },
-                enabled = !isCompiling,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.battery_opt_start_compile))
+        ButtonRow(
+            { modifier ->
+                Button(
+                    onClick = { startCompileWithPermission() },
+                    modifier = modifier,
+                    enabled = !isCompiling
+                ) {
+                    Text(stringResource(R.string.battery_opt_start_compile))
+                }
+            },
+            { modifier ->
+                FilledTonalButton(
+                    onClick = { tweaksController.stopArtCompilation() },
+                    modifier = modifier,
+                    enabled = isCompiling
+                ) {
+                    Text(stringResource(R.string.battery_opt_cancel_compile))
+                }
             }
-            FilledTonalButton(
-                onClick = { tweaksController.stopArtCompilation() },
-                enabled = isCompiling,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(stringResource(R.string.battery_opt_cancel_compile))
-            }
-        }
+        )
     }
 }
 
@@ -213,10 +224,7 @@ private fun OptimizerToggleGroup(
     state: Set<OptimizerTweak>,
     controller: BatteryOptimizerController
 ) {
-    toggles.forEachIndexed { index, spec ->
-        if (index > 0) {
-            Spacer(modifier = Modifier.height(16.dp))
-        }
+    toggles.forEach { spec ->
         OptimizerToggleRow(
             titleRes = spec.titleRes,
             descriptionRes = spec.descriptionRes,
@@ -234,8 +242,11 @@ private fun OptimizerToggleRow(
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -250,9 +261,6 @@ private fun OptimizerToggleRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
+        Switch(checked = checked, onCheckedChange = null)
     }
 }

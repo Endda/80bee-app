@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -23,6 +22,8 @@ import com.eightbee.app.R
 import com.eightbee.app.features.MagiskPatcherController
 import com.eightbee.app.ui.AlertBanner
 import com.eightbee.app.ui.AlertTone
+import com.eightbee.app.ui.announceChanges
+import com.eightbee.app.ui.heading
 import com.eightbee.app.ui.theme.ActionBlue
 import com.eightbee.app.ui.theme.SuccessGreen
 
@@ -37,6 +38,7 @@ internal fun StepFastbootFlash(controller: MagiskPatcherController, state: Pixel
     ) {
         Text(
             text = stringResource(R.string.patcher_flashing_heading),
+            modifier = Modifier.heading(),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
@@ -66,6 +68,7 @@ internal fun StepFastbootFlash(controller: MagiskPatcherController, state: Pixel
             ) {
                 Text(
                     text = stringResource(R.string.patcher_flashing_workflow_title),
+                    modifier = Modifier.heading(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -125,9 +128,9 @@ internal fun StepFastbootFlash(controller: MagiskPatcherController, state: Pixel
                         enabled = state.isFastbootConnected &&
                             flashPhase != FlashPhase.Succeeded &&
                             flashPhase != FlashPhase.Flashing,
-                        colors = ButtonDefaults.buttonColors(containerColor = ActionBlue)
+                        colors = ButtonDefaults.buttonColors(containerColor = ActionBlue, contentColor = Color.White)
                     ) {
-                        Icon(Icons.Filled.Star, contentDescription = null, tint = Color.White)
+                        Icon(Icons.Filled.Star, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(stringResource(R.string.patcher_wf_step3_button))
                     }
@@ -136,12 +139,12 @@ internal fun StepFastbootFlash(controller: MagiskPatcherController, state: Pixel
         }
 
         val fastbootStatusLabel = when (val phase = state.flashPhase) {
-            FlashPhase.AwaitingHandshake -> "Awaiting Fastboot Handshake"
-            FlashPhase.RebootSent -> "STATUS: REBOOT_SENT"
-            FlashPhase.FastbootReady -> "STATUS: FASTBOOT_CONNECTED"
-            FlashPhase.Flashing -> "STATUS: FLASHING_PARTITION"
-            FlashPhase.Succeeded -> "STATUS: FLASH_SUCCESS"
-            is FlashPhase.Failed -> "STATUS: FLASH_FAILED (${phase.message})"
+            FlashPhase.AwaitingHandshake -> stringResource(R.string.patcher_flash_status_waiting)
+            FlashPhase.RebootSent -> stringResource(R.string.patcher_flash_status_rebooting)
+            FlashPhase.FastbootReady -> stringResource(R.string.patcher_flash_status_connected)
+            FlashPhase.Flashing -> stringResource(R.string.patcher_flash_status_flashing)
+            FlashPhase.Succeeded -> stringResource(R.string.patcher_flash_status_done)
+            is FlashPhase.Failed -> stringResource(R.string.patcher_flash_status_failed_format, phase.message)
         }
 
         Surface(
@@ -152,9 +155,9 @@ internal fun StepFastbootFlash(controller: MagiskPatcherController, state: Pixel
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = stringResource(R.string.patcher_fastboot_status_format, fastbootStatusLabel),
+                    modifier = Modifier.announceChanges(),
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = FontFamily.Monospace
+                    fontWeight = FontWeight.Bold
                 )
                 if (state.patchLogs.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))

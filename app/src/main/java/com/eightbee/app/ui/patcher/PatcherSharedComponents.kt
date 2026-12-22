@@ -19,11 +19,19 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.eightbee.app.LogEntry
 import com.eightbee.app.LogLevel
+import com.eightbee.app.R
+import com.eightbee.app.ui.heading
 import com.eightbee.app.ui.theme.StatusError
 import com.eightbee.app.ui.theme.StatusWarning
 import com.eightbee.app.ui.theme.SuccessGreen
@@ -33,26 +41,32 @@ import com.eightbee.app.ui.theme.TerminalPrompt
 import com.eightbee.app.ui.theme.TerminalTextDefault
 import com.eightbee.app.ui.theme.TerminalTextPrompt
 
+/** A round marker that grows with the font, so its number always fits. */
+@Composable
+private fun StepBadge(size: TextUnit, color: Color, content: @Composable BoxScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.size(with(LocalDensity.current) { size.toDp() }),
+        shape = CircleShape,
+        color = color
+    ) {
+        Box(contentAlignment = Alignment.Center, content = content)
+    }
+}
+
 @Composable
 internal fun StepInstructionRow(number: Int, text: String) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Surface(
-            modifier = Modifier.size(24.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primary
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = number.toString(),
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            }
+        StepBadge(size = 24.sp, color = MaterialTheme.colorScheme.primary) {
+            Text(
+                text = number.toString(),
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimary
+            )
         }
         Text(
             text = text,
@@ -76,37 +90,35 @@ internal fun WorkflowItem(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalAlignment = Alignment.Top
     ) {
-        Surface(
-            modifier = Modifier.size(32.dp),
-            shape = CircleShape,
+        StepBadge(
+            size = 32.sp,
             color = when {
                 completed -> SuccessGreen
                 active -> MaterialTheme.colorScheme.primary
                 else -> MaterialTheme.colorScheme.surfaceVariant
             }
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                if (completed) {
-                    Icon(
-                        imageVector = Icons.Filled.Check,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp)
-                    )
-                } else {
-                    Text(
-                        text = stepNumber.toString(),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            if (completed) {
+                Icon(
+                    imageVector = Icons.Filled.Check,
+                    contentDescription = stringResource(R.string.cd_step_completed),
+                    tint = Color.Black,
+                    modifier = Modifier.size(16.dp)
+                )
+            } else {
+                Text(
+                    text = stepNumber.toString(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (active) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
+                modifier = Modifier.heading(),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
@@ -121,26 +133,6 @@ internal fun WorkflowItem(
                 content()
             }
         }
-    }
-}
-
-@Composable
-internal fun DossierRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace
-        )
     }
 }
 
@@ -185,6 +177,7 @@ internal fun TerminalLogView(
                 ) {
                     Text(
                         text = ">",
+                        modifier = Modifier.clearAndSetSemantics {},
                         style = MaterialTheme.typography.bodySmall.copy(
                             color = TerminalPrompt,
                             fontFamily = FontFamily.Monospace,

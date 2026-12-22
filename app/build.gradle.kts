@@ -67,6 +67,10 @@ android {
         compose = true
         buildConfig = true
     }
+    sourceSets {
+        // Fakes used by both the unit tests and the on-device tests.
+        listOf("test", "androidTest").forEach { getByName(it).kotlin.directories.add("src/sharedTest/java") }
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

@@ -23,6 +23,10 @@ import com.eightbee.app.ReconPhase
 import com.eightbee.app.features.MagiskPatcherController
 import com.eightbee.app.ui.AlertBanner
 import com.eightbee.app.ui.AlertTone
+import com.eightbee.app.ui.LabeledValueRow
+import com.eightbee.app.ui.announceAs
+import com.eightbee.app.ui.announceChanges
+import com.eightbee.app.ui.heading
 import com.eightbee.app.ui.theme.StatusError
 import com.eightbee.app.ui.theme.SuccessGreen
 
@@ -44,7 +48,7 @@ internal fun StepConnectionRecon(
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(vertical = 8.dp)
+            modifier = Modifier.padding(vertical = 8.dp).heading()
         )
         Text(
             text = stringResource(R.string.patcher_recon_desc),
@@ -76,6 +80,7 @@ internal fun StepConnectionRecon(
                         if (state.deviceData != null) R.string.patcher_device_synced
                         else R.string.patcher_waiting_device
                     ),
+                    modifier = Modifier.announceChanges(),
                     style = MaterialTheme.typography.bodySmall,
                     fontWeight = FontWeight.Bold
                 )
@@ -87,6 +92,7 @@ internal fun StepConnectionRecon(
             val displayMsg = reconPhase.message.ifBlank { stringResource(R.string.patcher_recon_failed_default) }
             AlertBanner(
                 message = displayMsg,
+                modifier = Modifier.announceAs(displayMsg),
                 iconContentDescription = stringResource(R.string.cd_error),
                 tone = AlertTone.Error
             )
@@ -107,12 +113,12 @@ internal fun StepConnectionRecon(
         Button(
             onClick = { controller.startRecon() },
             enabled = supportsFastboot && !isReconning,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).announceChanges()
         ) {
             if (isReconning) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = MaterialTheme.colorScheme.onPrimary)
+                CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.status_working))
             } else {
                 Text(stringResource(R.string.patcher_recon_button))
             }
@@ -124,7 +130,7 @@ internal fun StepConnectionRecon(
                 text = stringResource(R.string.patcher_dossier_header),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.Start)
+                modifier = Modifier.align(Alignment.Start).heading()
             )
 
             OutlinedCard(
@@ -135,22 +141,22 @@ internal fun StepConnectionRecon(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    DossierRow(label = stringResource(R.string.patcher_dossier_codename), value = device.codename)
-                    DossierRow(label = stringResource(R.string.patcher_dossier_build_id), value = device.buildId)
-                    DossierRow(
+                    LabeledValueRow(label = stringResource(R.string.patcher_dossier_codename), value = device.codename)
+                    LabeledValueRow(label = stringResource(R.string.patcher_dossier_build_id), value = device.buildId)
+                    LabeledValueRow(
                         label = stringResource(R.string.patcher_dossier_channel),
                         value = stringResource(
                             if (device.isBeta) R.string.patcher_channel_beta
                             else R.string.patcher_channel_stable
                         )
                     )
-                    DossierRow(label = stringResource(R.string.patcher_dossier_api_level), value = device.apiLevel.toString())
-                    DossierRow(
+                    LabeledValueRow(label = stringResource(R.string.patcher_dossier_api_level), value = device.apiLevel.toString())
+                    LabeledValueRow(
                         label = stringResource(R.string.patcher_dossier_target_partition),
                         value = stringResource(R.string.patcher_target_partition_format, device.targetPartition)
                     )
-                    DossierRow(label = stringResource(R.string.patcher_dossier_current_slot), value = device.currentSlot)
-                    DossierRow(
+                    LabeledValueRow(label = stringResource(R.string.patcher_dossier_current_slot), value = device.currentSlot)
+                    LabeledValueRow(
                         label = stringResource(R.string.patcher_dossier_bootloader),
                         value = stringResource(
                             if (device.isUnlocked) R.string.patcher_bootloader_unlocked
@@ -158,7 +164,7 @@ internal fun StepConnectionRecon(
                         )
                     )
                     if (!device.isUnlocked) {
-                        DossierRow(
+                        LabeledValueRow(
                             label = stringResource(R.string.patcher_dossier_oem_unlocking),
                             value = stringResource(
                                 if (device.oemAllowed) R.string.patcher_oem_allowed

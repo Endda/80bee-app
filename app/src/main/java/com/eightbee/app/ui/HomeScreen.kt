@@ -15,7 +15,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -69,12 +68,7 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
             .padding(16.dp)
             .verticalScroll(rememberScrollState())
     ) {
-        // Wraps to a second line when large text doesn't fit on one.
-        FlowRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically
-        ) {
+        SpreadRow {
             ScreenTitle(stringResource(R.string.nav_home))
             Row {
                 IconButton(onClick = { viewModel.deviceTweaksController.refreshSettings() }) {

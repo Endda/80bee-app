@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the on-device tests on several emulators at once, with the unit tests and lint alongside (about a minute).
+# Runs the on-device tests on several emulators at once, with the unit tests and lint alongside (about two minutes).
 # Usage: scripts/device-tests.sh [emulator serials]   (default: emulator-5554 emulator-5556)
 # Emulators only: it replaces the installed 80bee and changes the font size while it runs.
 set -u

@@ -24,6 +24,9 @@ import com.eightbee.app.MagiskExtractPhase
 import com.eightbee.app.PixelMagiskPatcherState
 import com.eightbee.app.R
 import com.eightbee.app.features.MagiskPatcherController
+import com.eightbee.app.ui.SpreadRow
+import com.eightbee.app.ui.announceAs
+import com.eightbee.app.ui.heading
 
 @Composable
 internal fun StepMagiskPrep(controller: MagiskPatcherController, state: PixelMagiskPatcherState) {
@@ -44,6 +47,7 @@ internal fun StepMagiskPrep(controller: MagiskPatcherController, state: PixelMag
     ) {
         Text(
             text = stringResource(R.string.patcher_magisk_heading),
+            modifier = Modifier.heading(),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold
         )
@@ -61,6 +65,7 @@ internal fun StepMagiskPrep(controller: MagiskPatcherController, state: PixelMag
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = stringResource(R.string.patcher_magisk_step1_title),
+                    modifier = Modifier.heading(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -86,6 +91,7 @@ internal fun StepMagiskPrep(controller: MagiskPatcherController, state: PixelMag
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = stringResource(R.string.patcher_magisk_step2_title),
+                    modifier = Modifier.heading(),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -111,25 +117,21 @@ internal fun StepMagiskPrep(controller: MagiskPatcherController, state: PixelMag
                 else -> 0f
             }
             val extractLabel = when (extractPhase) {
-                is MagiskExtractPhase.InProgress -> "STATUS: DECOMPRESSING"
-                MagiskExtractPhase.Ready -> "STATUS: DECOMPRESS_SUCCESS"
-                is MagiskExtractPhase.Failed -> "STATUS: EXTRACTION_FAILED (${extractPhase.message})"
+                is MagiskExtractPhase.InProgress -> stringResource(R.string.patcher_extract_status_running)
+                MagiskExtractPhase.Ready -> stringResource(R.string.patcher_extract_status_done)
+                is MagiskExtractPhase.Failed ->
+                    stringResource(R.string.patcher_extract_status_failed_format, extractPhase.message)
                 MagiskExtractPhase.Idle -> ""
             }
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp),
+                modifier = Modifier.fillMaxWidth(),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                    SpreadRow {
                         Text(
                             text = stringResource(R.string.patcher_decompress_log),
+                            modifier = Modifier.heading(),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -149,12 +151,13 @@ internal fun StepMagiskPrep(controller: MagiskPatcherController, state: PixelMag
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = extractLabel,
+                        modifier = Modifier.announceAs(extractLabel),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.secondary
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    TerminalLogView(logs = state.extractLogs, modifier = Modifier.weight(1f))
+                    TerminalLogView(logs = state.extractLogs, modifier = Modifier.height(100.dp))
                 }
             }
         }
