@@ -104,6 +104,19 @@ enum class Tool(
         ToolGroup.LOOK, R.string.tool_vision_comfort_name, R.string.tool_vision_comfort_desc,
         R.string.tool_vision_comfort_words, ToolState.BETA, Screen.VisionComfort
     ),
+    STATUS_BAR_ICONS(
+        ToolGroup.LOOK, R.string.tool_status_bar_icons_name, R.string.tool_status_bar_icons_desc,
+        R.string.tool_status_bar_icons_words, ToolState.BETA, Screen.StatusBarIcons
+    ),
+    CUSTOM_COLORS(
+        ToolGroup.LOOK, R.string.tool_custom_colors_name, R.string.tool_custom_colors_desc,
+        R.string.tool_custom_colors_words, ToolState.BETA, Screen.CustomColors,
+        ToolNeeds(minSdk = Build.VERSION_CODES.S, minAndroid = "12")
+    ),
+    FORCE_ROTATION(
+        ToolGroup.LOOK, R.string.tool_force_rotation_name, R.string.tool_force_rotation_desc,
+        R.string.tool_force_rotation_words, ToolState.BETA, Screen.ForceRotation
+    ),
     AUDIO_MODS(
         ToolGroup.LOOK, R.string.tool_audio_mods_name, R.string.tool_audio_mods_desc,
         R.string.tool_audio_mods_words, ToolState.STABLE, Screen.AudioMods

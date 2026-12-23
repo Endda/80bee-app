@@ -29,9 +29,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -50,10 +52,11 @@ import com.eightbee.app.features.CheckResult
 import com.eightbee.app.features.ClearCachesState
 import com.eightbee.app.features.ConfigSyncPause
 import com.eightbee.app.features.DebloaterController
-import com.eightbee.app.features.DefaultAppsState
+import com.eightbee.app.features.CustomColors
 import com.eightbee.app.features.DefaultRole
 import com.eightbee.app.features.FastbootCommandPolicy
 import com.eightbee.app.features.KeepQuestion
+import com.eightbee.app.features.NamedColor
 import com.eightbee.app.features.NoUndoQuestion
 import com.eightbee.app.features.PLAY_REPAIR_CHECKS
 import com.eightbee.app.features.PRIVACY_CHECKS
@@ -66,7 +69,13 @@ import com.eightbee.app.features.RoleState
 import com.eightbee.app.features.SaveAppState
 import com.eightbee.app.features.SavedTweak
 import com.eightbee.app.features.ScreenDensity
+import com.eightbee.app.features.PaletteStyle
+import com.eightbee.app.features.ScreenRotation
+import com.eightbee.app.features.SettingPageState
 import com.eightbee.app.features.SettingValue
+import com.eightbee.app.features.StatusBarIcon
+import com.eightbee.app.features.StatusBarIcons
+import com.eightbee.app.features.TweakStep
 import com.eightbee.app.features.StorageSpace
 import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.USED_PHONE_CHECKS
@@ -90,7 +99,10 @@ import com.eightbee.app.ui.BootloaderWizardBottomSheet
 import com.eightbee.app.ui.BootloaderWizardContent
 import com.eightbee.app.ui.ClearCachesContent
 import com.eightbee.app.ui.DebloaterScreen
+import com.eightbee.app.ui.CustomColorsContent
 import com.eightbee.app.ui.DefaultAppsContent
+import com.eightbee.app.ui.ForceRotationContent
+import com.eightbee.app.ui.StatusBarIconsContent
 import com.eightbee.app.ui.DeviceDetectionScreen
 import com.eightbee.app.ui.DnsToggleScreen
 import com.eightbee.app.ui.HaInstallerScreen
@@ -392,10 +404,10 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
         val other = PhoneApp("com.example.browser.with.a.long.name", "Example Browser")
         val roles = DefaultRole.entries.map { RoleState(it, chrome.takeIf { _ -> !it.canBeNone }, listOf(chrome, other)) }
         val single = listOf(RoleState(DefaultRole.HOME, chrome, listOf(chrome)))
-        val chosen = mutableListOf<Pair<DefaultRole, PhoneApp?>>()
+        val chosen = mutableListOf<TweakStep>()
         checkEach(
-            DefaultAppsState(status = "Reading the default apps..."), DefaultAppsState(single), DefaultAppsState(roles, "Browser: Chrome.")
-        ) { state -> DefaultAppsContent(state, enabled = true, onChoose = { role, app -> chosen += role to app }, onBack = {}) }
+            SettingPageState(status = "Reading the default apps..."), SettingPageState(single), SettingPageState(roles, "Browser: Chrome.")
+        ) { state -> DefaultAppsContent(state, enabled = true, onChange = { chosen += it }, onBack = {}) }
         compose.onNodeWithText("Browser: Chrome.").assert(isPoliteLiveRegion)
 
         fun pick(role: DefaultRole) {
@@ -408,10 +420,67 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
         pick(DefaultRole.SMS)
         compose.assertAccessible()
         compose.onNodeWithText(string(R.string.action_cancel)).performClick()
-        assertEquals(listOf(DefaultRole.BROWSER to other), chosen)
+        fun step(role: DefaultRole) = roles.single { it.role == role }.step(other)
+        assertEquals(listOf(step(DefaultRole.BROWSER)), chosen)
         pick(DefaultRole.SMS)
         compose.onNodeWithText(string(R.string.default_apps_use)).performClick()
-        assertEquals(DefaultRole.SMS to other, chosen.last())
+        assertEquals(step(DefaultRole.SMS), chosen.last())
+    }
+
+    @Test
+    fun statusBarIcons() {
+        val icons = StatusBarIcons(listOf("rotate", "headset"), sdk = 36)
+        val changes = mutableListOf<TweakStep>()
+        checkEach(SettingPageState(status = "Reading the status bar icons..."), SettingPageState(icons, "NFC icon: shown.")) { state ->
+            StatusBarIconsContent(state, enabled = true, onChange = { changes += it }, onBack = {})
+        }
+        compose.onNodeWithText("NFC icon: shown.").assert(isPoliteLiveRegion)
+        compose.onNodeWithText(string(R.string.status_icon_headset)).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.status_icon_clock)).performScrollTo().performClick()
+        assertEquals(listOf(icons.step(StatusBarIcon.HEADSET, show = true), icons.step(StatusBarIcon.CLOCK, show = false)), changes)
+    }
+
+    @Test
+    fun customColors() {
+        val colors = CustomColors(null)
+        val changes = mutableListOf<TweakStep>()
+        checkEach(SettingPageState(status = "Needs Android 12 or newer."), SettingPageState(colors)) { state ->
+            CustomColorsContent(state, enabled = true, onChange = { changes += it }, onBack = {})
+        }
+
+        fun use() = compose.onNodeWithText(string(R.string.colors_use)).performScrollTo()
+        val code = compose.onNode(hasSetTextAction())
+        code.performScrollTo().performTextReplacement("#12xyz")
+        compose.assertAccessible()
+        use().assertIsNotEnabled()
+        code.performScrollTo().performTextReplacement("#12abcdef")
+        use().performClick()
+        compose.onNodeWithText(string(R.string.colors_color_desc)).performScrollTo().performClick()
+        compose.assertAccessible()
+        compose.onNodeWithText(NamedColor.TEAL.label).performClick()
+        compose.onNodeWithText(string(R.string.colors_style_desc)).performScrollTo().performClick()
+        compose.onNodeWithText(PaletteStyle.RAINBOW.label).performClick()
+        use().performClick()
+        compose.onNodeWithText(string(R.string.colors_use_wallpaper)).performScrollTo().performClick()
+        assertEquals(
+            listOf(colors.step("12ABCD", PaletteStyle.TONAL_SPOT), colors.step(NamedColor.TEAL.hex, PaletteStyle.RAINBOW), colors.wallpaperStep()),
+            changes
+        )
+    }
+
+    @Test
+    fun forceRotation() {
+        val old = ScreenRotation(direction = 2, isSideways = false, turnsEveryApp = null)
+        val new = ScreenRotation(direction = null, isSideways = false, turnsEveryApp = true, fixed = "default")
+        val changes = mutableListOf<TweakStep>()
+        checkEach(SettingPageState(old), SettingPageState(new, "Turn every app: on.")) { state ->
+            ForceRotationContent(state, enabled = true, onChange = { changes += it }, onBack = {})
+        }
+        compose.onNodeWithText(string(R.string.rotation_direction_title)).performScrollTo().performClick()
+        compose.assertAccessible()
+        compose.onNodeWithText("Landscape").performClick()
+        compose.onNodeWithText(string(R.string.rotation_apps_title)).performScrollTo().performClick()
+        assertEquals(listOf(new.directionStep(1), new.everyAppStep(false)), changes)
     }
 
     @Test

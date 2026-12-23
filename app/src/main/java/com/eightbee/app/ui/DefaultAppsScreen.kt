@@ -1,74 +1,64 @@
 package com.eightbee.app.ui
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.eightbee.app.R
 import com.eightbee.app.connection.ConnectionManager
-import com.eightbee.app.features.DefaultAppsController
-import com.eightbee.app.features.DefaultAppsState
 import com.eightbee.app.features.DefaultRole
 import com.eightbee.app.features.PhoneApp
 import com.eightbee.app.features.RoleState
+import com.eightbee.app.features.SettingPageController
+import com.eightbee.app.features.SettingPageState
+import com.eightbee.app.features.TweakStep
 
 @Composable
 fun DefaultAppsScreen(
-    controller: DefaultAppsController,
+    controller: SettingPageController<List<RoleState>>,
     activeConnection: ConnectionManager?,
     isExecuting: Boolean,
     onBack: () -> Unit
 ) {
-    val state by controller.state.collectAsState()
-    val connectionState = activeConnection?.connectionState?.collectAsState()?.value
-
-    LaunchedEffect(activeConnection, connectionState) { controller.refresh() }
-
-    DefaultAppsContent(state, enabled = !isExecuting, onChoose = controller::choose, onBack = onBack)
+    SettingPageScreen(controller, activeConnection, isExecuting) { state, enabled ->
+        DefaultAppsContent(state, enabled, onChange = controller::change, onBack = onBack)
+    }
 }
 
 /** The phone's roles, each with a list of apps. It asks before an app gets a role that shows it private things. */
 @Composable
 fun DefaultAppsContent(
-    state: DefaultAppsState,
+    state: SettingPageState<List<RoleState>>,
     enabled: Boolean,
-    onChoose: (DefaultRole, PhoneApp?) -> Unit,
+    onChange: (TweakStep) -> Unit,
     onBack: () -> Unit
 ) {
     // Belongs to these roles: with another phone's, the question is gone.
-    var asking by remember(state.roles) { mutableStateOf<Pair<DefaultRole, PhoneApp>?>(null) }
-    asking?.let { (role, app) ->
+    var asking by remember(state.content) { mutableStateOf<Pair<RoleState, PhoneApp>?>(null) }
+    asking?.let { (shown, app) ->
         TrustDialog(
-            role,
+            shown.role,
             app,
             onConfirm = {
                 asking = null
-                onChoose(role, app)
+                onChange(shown.step(app))
             },
             onDismiss = { asking = null }
         )
     }
 
-    ToolScreenScaffold(title = stringResource(R.string.tool_default_apps_name), onBack = onBack) {
-        ToolIntroCard(title = stringResource(R.string.default_apps_card_title), description = stringResource(R.string.default_apps_card_desc))
-        // Always here, because screen readers announce a change to existing text more reliably than new text.
-        Text(
-            state.status,
-            modifier = Modifier.padding(vertical = 12.dp).announceChanges(),
-            style = MaterialTheme.typography.bodyMedium
-        )
-        state.roles.orEmpty().forEach { shown ->
+    SettingPageContent(
+        state,
+        title = stringResource(R.string.tool_default_apps_name),
+        introTitle = stringResource(R.string.default_apps_card_title),
+        introDescription = stringResource(R.string.default_apps_card_desc),
+        onBack = onBack
+    ) { roles ->
+        roles.forEach { shown ->
             RoleRow(shown, enabled) { app ->
-                if (app != null && shown.role.questionRes != null) asking = shown.role to app else onChoose(shown.role, app)
+                if (app != null && shown.role.questionRes != null) asking = shown to app else onChange(shown.step(app))
             }
         }
     }

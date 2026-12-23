@@ -8,15 +8,17 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.eightbee.app.features.CheckResult
 import com.eightbee.app.features.ClearCachesController
 import com.eightbee.app.features.CommandRunner
-import com.eightbee.app.features.DefaultAppsController
 import com.eightbee.app.features.DefaultRole
 import com.eightbee.app.features.DocumentDestination
 import com.eightbee.app.features.PLAY_REPAIR_CHECKS
 import com.eightbee.app.features.PhoneApp
 import com.eightbee.app.features.PhoneCheckController
 import com.eightbee.app.features.PrefsTweakStore
+import com.eightbee.app.features.RoleState
 import com.eightbee.app.features.SaveAppController
+import com.eightbee.app.features.SettingPageController
 import com.eightbee.app.features.TweakEngine
+import com.eightbee.app.features.readDefaultApps
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -58,20 +60,22 @@ class AppToolsDeviceTest {
     @Test
     fun theCallerIdAppIsChosenAndUndone() {
         assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-        lateinit var controller: DefaultAppsController
-        fun use(action: DefaultAppsController.() -> Unit) = runJobs { scope, runner ->
-            controller = DefaultAppsController(scope, { connection }, runner, engine, { emptyMap() }, Dispatchers.Unconfined)
+        lateinit var controller: SettingPageController<List<RoleState>>
+        fun use(action: SettingPageController<List<RoleState>>.() -> Unit) = runJobs { scope, runner ->
+            controller = SettingPageController(scope, { connection }, runner, engine, "the default apps", Dispatchers.Unconfined) {
+                readDefaultApps(it, emptyMap())
+            }
             controller.refresh()
             controller.action()
         }
-        fun shown() = controller.state.value.roles.orEmpty().single { it.role == DefaultRole.CALL_SCREENING }
+        fun shown() = controller.state.value.content.orEmpty().single { it.role == DefaultRole.CALL_SCREENING }
         use {}
-        val roles = controller.state.value.roles.orEmpty()
+        val roles = controller.state.value.content.orEmpty()
         assertTrue("$roles", roles.map { it.role }.containsAll(listOf(DefaultRole.HOME, DefaultRole.BROWSER, DefaultRole.SMS)))
         val before = shown().current
         val app = shown().apps.single { it.packageName == testApp }
 
-        use { choose(DefaultRole.CALL_SCREENING, app) }
+        use { change(shown().step(app)) }
         assertEquals(controller.state.value.status, app, shown().current)
         undoAll()
         use {}

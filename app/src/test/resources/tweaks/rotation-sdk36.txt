@@ -1,0 +1,36 @@
+$ wm fixed-to-user-rotation
+default
+[exit 0]
+
+$ wm get-ignore-orientation-request
+ignoreOrientationRequest false for displayId=0
+[exit 0]
+
+$ wm fixed-to-user-rotation enabled
+
+[exit 0]
+
+$ wm set-ignore-orientation-request true
+
+[exit 0]
+
+$ wm fixed-to-user-rotation
+enabled
+[exit 0]
+
+$ wm get-ignore-orientation-request
+ignoreOrientationRequest true for displayId=0
+[exit 0]
+
+$ wm fixed-to-user-rotation sideways
+Error: expecting enabled, disabled or default, but we get sideways
+[exit 255]
+
+$ wm set-ignore-orientation-request false
+
+[exit 0]
+
+$ wm fixed-to-user-rotation default
+
+[exit 0]
+

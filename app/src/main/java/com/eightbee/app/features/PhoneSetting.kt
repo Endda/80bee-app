@@ -35,6 +35,9 @@ sealed class PhoneSetting(val id: String) {
 
     abstract suspend fun read(conn: ConnectionManager): String?
 
+    /** For showing the value. Some phones have settings that are there but empty, which Android lists as "null". */
+    suspend fun readIfSet(conn: ConnectionManager): String? = read(conn).takeIf { it != "null" }
+
     /** The form in which [read] will report [value]. */
     open suspend fun normalize(value: String?, conn: ConnectionManager): String? = value
 
@@ -59,8 +62,7 @@ sealed class PhoneSetting(val id: String) {
         fun deviceConfig(namespace: String, key: String): PhoneSetting = KeyValueSetting("device_config", namespace, key)
 
         fun fromId(id: String): PhoneSetting? {
-            if (id == ScreenDensity.id) return ScreenDensity
-            if (id == ConfigSyncPause.id) return ConfigSyncPause
+            listOf(ScreenDensity, ConfigSyncPause, FixedRotation, IgnoredAppDirections).find { it.id == id }?.let { return it }
             (AppAccess.fromId(id) ?: AppRole.fromId(id) ?: appSettingFromId(id))?.let { return it }
             val parts = id.split('/')
             return if (parts.size == 3 && KeyValueSetting.isSafe(parts[0], parts[1], parts[2])) {

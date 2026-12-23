@@ -18,6 +18,9 @@ All notable changes to **80bee** are documented in this file.
 - New **Save an App** tool (Beta). It saves a copy of any installed app as an APK (or one APKS file if the app comes in parts), so you can keep it or put it on another phone with Sideload. It works in Local mode too.
 - New **Play Store Repair** tool (Beta), the same as on 80bee.com. Did downloads stop working after you removed some bloatware? It finds the apps the Play Store needs that were removed, turned off, or paused, and puts them back.
 - New **Clear Caches** tool (Beta), the same as on 80bee.com. It clears every app's temporary files at once and shows how much space you got back.
+- New **Status Bar Icons** tool (Beta), the same as on 80bee.com. Hide icons you don't need at the top of the screen, such as NFC, alarm, or VPN. Samsung phones ignore most of it.
+- New **Custom Colors** tool (Beta). Pick any color and palette style for menus, buttons, and themed icons, or go back to the colors from your wallpaper. It needs Android 12 or newer.
+- New **Force Rotation** tool (Beta), the same as on 80bee.com. Lock the screen in any direction and, on Android 12 or newer, turn apps that insist on staying upright.
 - Changing the display size, in Vision and Comfort or in UI Adjustments, now asks if your phone still looks right. If you don't tap **Keep** within 15 seconds, the old size comes back.
 - Screen readers can jump between headings on every screen. They also tell you when 80bee is working, when it's ready again, and when Sideload, the Bootloader wizard, or the Magisk Patcher moves to its next step.
 - Checkboxes and switches now read out what they're for, and you can tap anywhere on the row to change them.

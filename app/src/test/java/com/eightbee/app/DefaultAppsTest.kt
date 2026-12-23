@@ -1,12 +1,14 @@
 package com.eightbee.app
 
 import com.eightbee.app.features.AppRole
-import com.eightbee.app.features.DefaultAppsController
-import com.eightbee.app.features.DefaultAppsState
 import com.eightbee.app.features.DefaultRole
+import com.eightbee.app.features.RoleState
+import com.eightbee.app.features.SettingPageController
+import com.eightbee.app.features.SettingPageState
 import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.TweakError
 import com.eightbee.app.features.TweakException
+import com.eightbee.app.features.readDefaultApps
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -49,10 +51,12 @@ class DefaultAppsTest {
         }
     }
 
-    private fun RolePhone.use(action: DefaultAppsController.() -> Unit): Pair<DefaultAppsState, String> {
-        lateinit var controller: DefaultAppsController
+    private fun RolePhone.use(action: SettingPageController<List<RoleState>>.() -> Unit): Pair<SettingPageState<List<RoleState>>, String> {
+        lateinit var controller: SettingPageController<List<RoleState>>
         val output = phone.runJobs { scope, runner ->
-            controller = DefaultAppsController(scope, { phone.connection }, runner, engine, { emptyMap() }, Dispatchers.Unconfined)
+            controller = SettingPageController(scope, { phone.connection }, runner, engine, "the default apps", Dispatchers.Unconfined) {
+                readDefaultApps(it, emptyMap())
+            }
             controller.refresh()
             controller.action()
         }
@@ -60,13 +64,14 @@ class DefaultAppsTest {
     }
 
     private fun RolePhone.choose(role: DefaultRole, app: String?) = use {
-        choose(role, app?.let { name -> state.value.role(role).apps.first { it.packageName == name } })
+        val shown = state.value.role(role)
+        change(shown.step(app?.let { name -> shown.apps.first { it.packageName == name } }))
     }
 
-    private fun DefaultAppsState.role(role: DefaultRole) = roles.orEmpty().single { it.role == role }
+    private fun SettingPageState<List<RoleState>>.role(role: DefaultRole) = content.orEmpty().single { it.role == role }
 
     /** A role's choices, with the current one marked by a star. */
-    private fun DefaultAppsState.choices(role: DefaultRole) = role(role).let { shown ->
+    private fun SettingPageState<List<RoleState>>.choices(role: DefaultRole) = role(role).let { shown ->
         shown.choices.map { (it?.packageName ?: "none") + if (it == shown.current) "*" else "" }.toSet()
     }
 
@@ -97,7 +102,7 @@ class DefaultAppsTest {
             assertEquals("without the stand-in of Settings", setOf(TEST_APP, "$LAUNCHER*"), state.choices(DefaultRole.HOME))
             assertEquals(setOf("$CHROME*", TEST_APP), state.choices(DefaultRole.BROWSER))
             assertEquals(setOf(TEST_APP, "$MESSAGES*"), state.choices(DefaultRole.SMS))
-            assertTrue("no such role on this phone", state.roles.orEmpty().none { it.role == DefaultRole.DIALER })
+            assertTrue("no such role on this phone", state.content.orEmpty().none { it.role == DefaultRole.DIALER })
             assertEquals("", state.status)
         }
         assertEquals(setOf("none*", TEST_APP, "com.google.android.dialer"), RolePhone().use {}.first.choices(DefaultRole.CALL_SCREENING))
@@ -148,7 +153,7 @@ class DefaultAppsTest {
     fun aPhoneWithoutRolesSaysSo() {
         val phone = RolePhone().apply { phone.intercept = { if (it.startsWith("dumpsys role")) Reply(exitCode = 1) else null } }
         val (state) = phone.use {}
-        assertEquals(emptyList<Any>(), state.roles)
+        assertNull(state.content)
         assertTrue(state.status, state.status.contains("Android 10 or newer"))
     }
 
@@ -156,9 +161,9 @@ class DefaultAppsTest {
     fun aChoiceMadeForAnotherPhoneIsDropped() {
         val phone = RolePhone()
         phone.use {
-            val app = state.value.role(DefaultRole.BROWSER).apps.first { it.packageName == TEST_APP }
+            val shown = state.value.role(DefaultRole.BROWSER)
             onConnectionChanged()
-            choose(DefaultRole.BROWSER, app)
+            change(shown.step(shown.apps.first { it.packageName == TEST_APP }))
         }
         assertEquals(CHROME, phone.roles["BROWSER"])
         assertTrue(phone.phone.commands.none { it.startsWith("cmd role") })

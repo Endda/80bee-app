@@ -1,0 +1,36 @@
+$ wm fixed-to-user-rotation
+Unknown command: fixed-to-user-rotation
+[exit 255]
+
+$ wm get-ignore-orientation-request
+Unknown command: get-ignore-orientation-request
+[exit 255]
+
+$ wm fixed-to-user-rotation enabled
+Unknown command: fixed-to-user-rotation
+[exit 255]
+
+$ wm set-ignore-orientation-request true
+Unknown command: set-ignore-orientation-request
+[exit 255]
+
+$ wm fixed-to-user-rotation
+Unknown command: fixed-to-user-rotation
+[exit 255]
+
+$ wm get-ignore-orientation-request
+Unknown command: get-ignore-orientation-request
+[exit 255]
+
+$ wm fixed-to-user-rotation sideways
+Unknown command: fixed-to-user-rotation
+[exit 255]
+
+$ wm set-ignore-orientation-request false
+Unknown command: set-ignore-orientation-request
+[exit 255]
+
+$ wm fixed-to-user-rotation default
+Unknown command: fixed-to-user-rotation
+[exit 255]
+

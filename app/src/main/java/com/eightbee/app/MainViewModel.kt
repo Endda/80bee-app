@@ -18,7 +18,11 @@ import com.eightbee.app.features.BootloaderWizardController
 import com.eightbee.app.features.ClearCachesController
 import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.DebloaterController
-import com.eightbee.app.features.DefaultAppsController
+import com.eightbee.app.features.CustomColors
+import com.eightbee.app.features.ScreenRotation
+import com.eightbee.app.features.SettingPageController
+import com.eightbee.app.features.StatusBarIcons
+import com.eightbee.app.features.readDefaultApps
 import com.eightbee.app.features.DeviceTweaksController
 import com.eightbee.app.features.MagiskPatcherController
 import com.eightbee.app.features.PLAY_REPAIR_CHECKS
@@ -88,13 +92,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         loadDatabase = { PackageDatabase.loadUltimateDb(application) }
     )
 
-    val defaultAppsController = DefaultAppsController(
-        scope = viewModelScope,
-        connectionProvider = { _activeConnection.value },
-        runner = commandRunner,
-        engine = tweakEngine,
-        loadDatabase = { PackageDatabase.loadUltimateDb(application) }
-    )
+    val defaultAppsController = settingPage("the default apps") { conn ->
+        readDefaultApps(conn, PackageDatabase.loadUltimateDb(application))
+    }
+    val statusBarIconsController = settingPage("the status bar icons", StatusBarIcons::read)
+    val customColorsController = settingPage("the colors", CustomColors::read)
+    val screenRotationController = settingPage("the screen rotation", ScreenRotation::read)
 
     val saveAppController = SaveAppController(
         scope = viewModelScope,
@@ -202,10 +205,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun <T : Any> settingPage(what: String, read: suspend (ConnectionManager) -> T) =
+        SettingPageController(viewModelScope, { _activeConnection.value }, commandRunner, tweakEngine, what, read = read)
+
     /** Drops what the tools read, which may be another phone's. */
     private fun forgetPhone() {
         appPermissionsController.onConnectionChanged()
-        defaultAppsController.onConnectionChanged()
+        listOf(defaultAppsController, statusBarIconsController, customColorsController, screenRotationController)
+            .forEach { it.onConnectionChanged() }
         saveAppController.onConnectionChanged()
         clearCachesController.onConnectionChanged()
         usedPhoneCheck.onConnectionChanged()

@@ -29,6 +29,7 @@ I research, test, and implement the features on the 80bee.com website. . .then t
 *   **🧭 Default Apps:** Choose your browser, home screen, texting, phone, assistant, and caller ID apps, even if the phone hides the choice (Android 10 or newer). You can undo every change.
 *   **💾 Save an App:** Save a copy of any installed app as an APK or APKS file, to keep it or put it on another phone.
 *   **🛠️ Play Store Repair & Clear Caches:** Put back the apps the Play Store needs, and free up space by clearing every app's temporary files.
+*   **🎨 Status Bar Icons, Custom Colors & Force Rotation:** Hide icons at the top of the screen, use any color for menus and buttons (Android 12 or newer), and lock the screen in any direction. You can undo every change.
 *   **🔒 Private DNS Toggle:** Configure system-wide Private DNS settings (Automatic, Custom Hostnames, or Off).
 *   **🔋 Battery Optimizer & Diagnostics:** Manage Adaptive Battery, Doze policies, ART AOT speed compilation, live battery telemetry, and unplug/level simulation.
 *   **📦 Debloater Manager:** Scan, disable, or uninstall pre-installed system apps with snapshot backup/restore and OEM/safety filtering.

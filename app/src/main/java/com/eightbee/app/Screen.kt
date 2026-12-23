@@ -18,6 +18,9 @@ enum class Screen {
     BootManager,
     UiAdjustments,
     VisionComfort,
+    StatusBarIcons,
+    CustomColors,
+    ForceRotation,
     DnsToggle,
     BootloaderUtilities
 }

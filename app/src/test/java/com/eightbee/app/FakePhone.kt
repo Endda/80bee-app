@@ -2,6 +2,8 @@ package com.eightbee.app
 
 import com.eightbee.app.features.AppOpKind
 import com.eightbee.app.features.CommandRunner
+import com.eightbee.app.features.FixedRotation
+import com.eightbee.app.features.IgnoredAppDirections
 import com.eightbee.app.features.PhoneSetting
 import com.eightbee.app.features.SavedTweak
 import com.eightbee.app.features.TweakEngine
@@ -42,7 +44,7 @@ internal val android8Apps = Capture("apps/sdk26")
 internal class FakePhone(vararg values: Pair<String, String>) {
     val values = mutableMapOf(*values)
     val commands = mutableListOf<String>()
-    val writes get() = commands.filter { Regex(" (put|delete) |^wm \\w+ .").containsMatchIn(it) }
+    val writes get() = commands.filter { Regex(" (put|delete) |^wm (\\w+|fixed\\S+|set-\\S+) .").containsMatchIn(it) }
     var serial = "SERIAL-A"
     var sdk = 36
     var syncPause = "none"
@@ -110,6 +112,7 @@ internal class FakePhone(vararg values: Pair<String, String>) {
             return Reply()
         }
         answerApps(command)?.let { return it }
+        answerRotation(command)?.let { return it }
         return when (command) {
             "getprop ro.serialno" -> Reply(serial)
             "getprop ro.build.version.sdk" -> Reply(sdk.toString())
@@ -179,6 +182,15 @@ internal class FakePhone(vararg values: Pair<String, String>) {
         return null
     }
 
+    /** As captured in test/resources/tweaks/rotation-*. */
+    private fun answerRotation(command: String): Reply? {
+        val (name, value) = ROTATION.matchEntire(command)?.destructured ?: return null
+        if (sdk < 31) return Reply("Unknown command: $name", 255)
+        val setting = if (name.startsWith("fixed")) FixedRotation else IgnoredAppDirections
+        if (value.isNotEmpty()) return Reply().also { values[setting.id] = value }
+        return Reply(if (setting == FixedRotation) values[setting.id] ?: "default" else "ignoreOrientationRequest ${values[setting.id] ?: false} for displayId=0")
+    }
+
     /** Android 12 has `is_`, newer ones have `get_`, older ones have none of these (from its source: no emulator here runs it). */
     private fun answerConfigSync(command: String): Reply {
         val verb = command.substringBefore('_')
@@ -201,6 +213,7 @@ internal class FakePhone(vararg values: Pair<String, String>) {
         private val APP_OP = Regex("appops (get|set) --user 0 (\\S+) (\\S+)(?: (\\S+))?")
         private val EXEMPTION = Regex("dumpsys deviceidle whitelist ([+-])(\\S+)")
         private val PERMISSION_CHANGE = Regex("pm (grant|revoke) --user 0 (\\S+) android\\.permission\\.(\\S+)")
+        private val ROTATION = Regex("wm (fixed-to-user-rotation|[gs]et-ignore-orientation-request)(?: (\\S+))?")
         private val ACCESS_LIST = Regex("settings --user 0 get secure (enabled_\\w+)")
         private val ACCESS_CHANGE = Regex("settings --user 0 put secure (enabled_\\w+)")
         private val LIST = Regex("(settings|device_config) list (\\S+) \\| grep -Fx (.+)", RegexOption.DOT_MATCHES_ALL)

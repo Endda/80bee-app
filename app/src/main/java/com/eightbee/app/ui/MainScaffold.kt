@@ -182,6 +182,24 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                         activeConnection = activeConnection,
                         onBack = onBack
                     )
+                    Screen.StatusBarIcons -> StatusBarIconsScreen(
+                        controller = viewModel.statusBarIconsController,
+                        activeConnection = activeConnection,
+                        isExecuting = isExecuting,
+                        onBack = onBack
+                    )
+                    Screen.CustomColors -> CustomColorsScreen(
+                        controller = viewModel.customColorsController,
+                        activeConnection = activeConnection,
+                        isExecuting = isExecuting,
+                        onBack = onBack
+                    )
+                    Screen.ForceRotation -> ForceRotationScreen(
+                        controller = viewModel.screenRotationController,
+                        activeConnection = activeConnection,
+                        isExecuting = isExecuting,
+                        onBack = onBack
+                    )
                     Screen.DnsToggle -> DnsToggleScreen(
                         controller = viewModel.deviceTweaksController,
                         onBack = onBack
