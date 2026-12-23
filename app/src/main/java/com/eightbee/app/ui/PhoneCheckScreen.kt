@@ -1,8 +1,6 @@
 package com.eightbee.app.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Info
@@ -18,7 +16,6 @@ import com.eightbee.app.R
 import com.eightbee.app.connection.ConnectionManager
 import com.eightbee.app.features.CheckAction
 import com.eightbee.app.features.CheckFinding
-import com.eightbee.app.features.CheckQuestion
 import com.eightbee.app.features.CheckResult
 import com.eightbee.app.features.PhoneCheck
 import com.eightbee.app.features.PhoneCheckController
@@ -77,8 +74,10 @@ fun PhoneCheckContent(
     var asking by remember(state) { mutableStateOf<Pair<PhoneCheck, CheckAction>?>(null) }
     asking?.let { (check, action) ->
         action.question?.let { question ->
-            CheckQuestionDialog(
-                question,
+            ConfirmDialog(
+                title = question.title.text().wrapAfterDots(),
+                message = question.message.text(),
+                confirmLabel = stringResource(R.string.check_turn_off),
                 onConfirm = {
                     asking = null
                     onAction(check, action)
@@ -118,17 +117,6 @@ private val INNER_DOT = Regex("(?<=\\w)\\.(?=\\w)")
 
 /** Lets a long package name wrap after a dot (with an invisible zero-width space) instead of in the middle of a word. */
 internal fun String.wrapAfterDots(): String = replace(INNER_DOT, ".\u200B")
-
-@Composable
-private fun CheckQuestionDialog(question: CheckQuestion, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(question.title.text().wrapAfterDots(), modifier = Modifier.heading()) },
-        text = { Text(question.message.text(), modifier = Modifier.verticalScroll(rememberScrollState())) },
-        confirmButton = { Button(onClick = onConfirm) { Text(stringResource(R.string.check_turn_off)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
-    )
-}
 
 @Composable
 private fun FindingCard(check: PhoneCheck, finding: CheckFinding, enabled: Boolean, onAction: (CheckAction) -> Unit) {

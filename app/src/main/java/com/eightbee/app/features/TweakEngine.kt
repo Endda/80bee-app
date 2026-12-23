@@ -169,7 +169,8 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
 
     /**
      * Puts the old values of [settings] back, newest first. A failed one stays in the list, along with what's left of
-     * its step: half a step can be worse than none. Other steps carry on.
+     * its step: half a step can be worse than none. Other steps carry on. Changes to an app that has been removed are
+     * forgotten: they went with it.
      */
     suspend fun undo(conn: ConnectionManager, settings: Set<PhoneSetting>): UndoResult {
         val phone = connectedPhone(conn)
@@ -183,6 +184,10 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
                 restore(conn, tweak.setting, old, readIfPossible(conn, tweak.setting))
                 phone.replace(tweak.setting, null)
             } catch (e: TweakException) {
+                if (tweak.setting.app?.let { isAppGone(conn, it) } == true) {
+                    phone.replace(tweak.setting, null)
+                    continue
+                }
                 failed += tweak to e
                 if (e.error != TweakError.NO_OLD_VALUE) stopped[tweak.time] = e
             }
@@ -225,6 +230,13 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
         val serial = conn.runForTweak("getprop ro.serialno").output
         return PhoneList(serial.ifBlank { null }?.let { sha256Hex(it.toByteArray()) })
     }
+
+    private suspend fun isAppGone(conn: ConnectionManager, app: String): Boolean =
+        try {
+            conn.runForTweak("pm path $app").run { exitCode == 1 && output.isEmpty() }
+        } catch (_: TweakException) {
+            false // disconnected
+        }
 
     private suspend fun ask(label: String, canRead: Boolean): Boolean {
         val question = NoUndoQuestion(label, canRead)

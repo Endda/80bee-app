@@ -11,6 +11,7 @@ import com.eightbee.app.connection.ConnectionState
 import com.eightbee.app.connection.OtgConnectionManager
 import com.eightbee.app.connection.ShizukuConnectionManager
 import com.eightbee.app.connection.WirelessConnectionManager
+import com.eightbee.app.features.AppPermissionsController
 import com.eightbee.app.features.BackgroundOperationCoordinator
 import com.eightbee.app.features.BatteryOptimizerController
 import com.eightbee.app.features.BootloaderWizardController
@@ -73,6 +74,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val debloaterController = DebloaterController(
         application = application,
         runner = commandRunner
+    )
+
+    val appPermissionsController = AppPermissionsController(
+        scope = viewModelScope,
+        connectionProvider = { _activeConnection.value },
+        runner = commandRunner,
+        engine = tweakEngine,
+        loadDatabase = { PackageDatabase.loadUltimateDb(application) }
     )
 
     val batteryOptimizerController = BatteryOptimizerController(
@@ -146,12 +155,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             activeConnection.collectLatest { conn ->
                 deviceTweaksController.forgetDevice()
                 undoController.onConnectionChanged()
+                appPermissionsController.onConnectionChanged()
                 usedPhoneCheck.onConnectionChanged()
                 privacyCheck.onConnectionChanged()
                 conn?.connectionState?.collect { state ->
                     magiskPatcherController.onConnectionStateChanged(state)
                     deviceTweaksController.onConnectionStateChanged(state)
                     undoController.onConnectionChanged()
+                    appPermissionsController.onConnectionChanged()
                     usedPhoneCheck.onConnectionChanged()
                     privacyCheck.onConnectionChanged()
                     // A dropped wireless link can't come back by itself (unlike OTG), so leave the dashboard.

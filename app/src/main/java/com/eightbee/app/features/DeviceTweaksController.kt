@@ -269,20 +269,26 @@ class DeviceTweaksController(
     fun applyBluetoothQuirk(oem: BluetoothOem) {
         val quirk = oem.quirk ?: return
         runner.run("Applying ${oem.name} Bluetooth Doze & background exemptions...") { conn ->
-            val exempted = mutableListOf<String>()
-            for (pkg in quirk.packages) {
-                val pathOutput = conn.runShellCommand("pm path $pkg")
-                if (pathOutput.contains("package:")) {
-                    conn.runShellCommand("dumpsys deviceidle whitelist +$pkg")
-                    conn.runShellCommand("cmd appops set $pkg RUN_ANY_IN_BACKGROUND allow")
-                    exempted.add(pkg)
-                }
+            val sdk = conn.sdkInt()
+            val limits = listOf(AppAction.BATTERY, AppAction.BACKGROUND).filter { sdk >= it.minSdk }
+            val installed = quirk.packages.filter { conn.isInstalled(it) }
+            val problems = applyEach(conn, installed.map { appStep(Tool.BLUETOOTH_REPAIR, it, it, limits) })
+            when {
+                installed.isEmpty() -> "No matching Bluetooth packages found for ${oem.name}."
+                problems.isEmpty() -> "Exempted ${installed.size} Bluetooth package(s):\n${installed.joinToString("\n")}"
+                else -> "Exempted ${installed.size - problems.size} of ${installed.size} Bluetooth packages.\n${problems.joinToString("\n")}"
             }
-            if (exempted.isNotEmpty()) {
-                "Exempted ${exempted.size} Bluetooth package(s):\n${exempted.joinToString("\n")}"
-            } else {
-                "No matching Bluetooth packages found for ${oem.name}."
-            }
+        }
+    }
+
+    private suspend fun ConnectionManager.isInstalled(app: String): Boolean = runShellCommand("pm path $app").contains("package:")
+
+    /** Makes each step on its own, so one that fails doesn't stop the others. Returns what couldn't be changed and why. */
+    private suspend fun applyEach(conn: ConnectionManager, steps: List<TweakStep>): List<String> = steps.mapNotNull { step ->
+        try {
+            if (engine.apply(conn, step)) null else "${step.label}: not changed"
+        } catch (e: TweakException) {
+            "${step.label}: ${e.message}"
         }
     }
 
@@ -336,30 +342,27 @@ class DeviceTweaksController(
     // --- Home Assistant Installer ---
     fun prepareHaSystem() {
         runner.run("Preparing system for Home Assistant...") { conn ->
-            val problems = disablePhantomProcessKiller(conn)
-            conn.runShellBatch(
-                listOf("appops set com.termux SYSTEM_ALERT_WINDOW allow", "dumpsys deviceidle whitelist +com.termux")
-            )
+            if (!conn.isInstalled(TERMUX)) return@run TERMUX_MISSING
+            val termuxSteps = listOf(AppAction.ON_TOP, AppAction.BATTERY).map { appStep(Tool.HOME_ASSISTANT, TERMUX, "Termux", listOf(it)) }
+            val problems = applyEach(conn, phantomProcessKillerOff(conn.sdkInt()) + termuxSteps)
             if (problems.isEmpty()) {
                 "System preparation complete. Termux can keep running in the background."
             } else {
-                "Termux is whitelisted, but Android may still close it.\n${problems.joinToString("\n")}"
+                "Some of this didn't work, so Android may still close Termux.\n${problems.joinToString("\n")}"
             }
         }
     }
 
     /**
-     * Turns off Android's phantom process killer, which kills apps such as Termux when they run many child processes.
-     * Returns what couldn't be changed and why.
+     * Steps that turn off Android's phantom process killer, which kills apps such as Termux when they run many child processes.
      *
      * Android 12L and later honour a setting. Plain Android 12 only honours a device_config value that Google's servers
      * would overwrite, so on that version their updates are paused as well. Android 11 and older don't have the killer.
      */
-    private suspend fun disablePhantomProcessKiller(conn: ConnectionManager): List<String> {
-        val sdk = conn.sdkInt()
+    private fun phantomProcessKillerOff(sdk: Int): List<TweakStep> {
         if (sdk < Build.VERSION_CODES.S) return emptyList()
         val pausesSync = sdk == Build.VERSION_CODES.S
-        val steps = listOf(
+        return listOf(
             TweakStep(
                 Tool.HOME_ASSISTANT,
                 "Phantom process limit: none" + if (pausesSync) ", config updates paused" else "",
@@ -374,13 +377,6 @@ class DeviceTweaksController(
                 listOf(SettingChange(PhoneSetting.global("settings_enable_monitor_phantom_procs"), "false"))
             )
         )
-        return steps.mapNotNull { step ->
-            try {
-                if (engine.apply(conn, step)) null else "${step.label}: not changed"
-            } catch (e: TweakException) {
-                "${step.label}: ${e.message}"
-            }
-        }
     }
 
     /** Ends a pause of Google's config updates. Versions up to 1.6.1 left one behind on every Android version that has it. */
@@ -394,10 +390,7 @@ class DeviceTweaksController(
 
     fun deployHomeAssistant() {
         runner.run("Checking Termux installation...") { conn ->
-            val termuxPath = conn.runShellCommand("pm path com.termux").trim()
-            if (!termuxPath.startsWith("package:")) {
-                return@run "Error: Termux (com.termux) is not installed on the target device."
-            }
+            if (!conn.isInstalled(TERMUX)) return@run TERMUX_MISSING
 
             val isShizuku = conn.isLocal
             runner.show("Generating installation script...")
@@ -448,6 +441,9 @@ class DeviceTweaksController(
 
         private val ANIMATION_SCALES =
             listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale").map(PhoneSetting::global)
+
+        private const val TERMUX = "com.termux"
+        private const val TERMUX_MISSING = "Error: Termux ($TERMUX) is not installed on the target device."
 
         // Termux can read this directory, but only the shell user can write to it, so no other app can swap the script.
         private const val HA_SCRIPT_PATH = "/data/local/tmp/setup_ha.sh"

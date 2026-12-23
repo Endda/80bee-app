@@ -102,6 +102,12 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                         activeConnection = activeConnection,
                         onBack = onBack
                     )
+                    Screen.AppPermissions -> AppPermissionsScreen(
+                        controller = viewModel.appPermissionsController,
+                        activeConnection = activeConnection,
+                        isExecuting = isExecuting,
+                        onBack = onBack
+                    )
                     Screen.BatteryDiagnostic -> BatteryDiagnosticScreen(
                         controller = viewModel.deviceTweaksController,
                         backgroundOperations = viewModel.backgroundOperations,

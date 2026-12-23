@@ -5,22 +5,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.BuildConfig
 import com.eightbee.app.ConnectedPhone
@@ -84,7 +78,7 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
         }
 
         Spacer(modifier = Modifier.height(8.dp))
-        ToolSearchField(query = query, onQueryChange = { query = it })
+        SearchField(query = query, onQueryChange = { query = it }, label = stringResource(R.string.search_label))
         if (query.isNotBlank()) {
             val count = found.values.sumOf { it.size }
             Text(
@@ -123,26 +117,4 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
             onDismiss = { showSideloadSheet = false }
         )
     }
-}
-
-@Composable
-private fun ToolSearchField(query: String, onQueryChange: (String) -> Unit) {
-    val focusManager = LocalFocusManager.current
-    OutlinedTextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.search_label)) },
-        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.search_clear))
-                }
-            }
-        },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() })
-    )
 }

@@ -1,0 +1,132 @@
+$ dumpsys package com.example.power | grep -E '^ *(Hidden system packages:|(Package|SharedUser) \[|User [0-9]+:|[a-z]+ permissions:|android\.permission\.)'
+  Package [com.example.power] (d5dfada):
+    requested permissions:
+      android.permission.SYSTEM_ALERT_WINDOW
+      android.permission.BATTERY_STATS
+      android.permission.PACKAGE_USAGE_STATS
+      android.permission.WRITE_SECURE_SETTINGS
+      android.permission.READ_LOGS
+      android.permission.DUMP
+    install permissions:
+      android.permission.DUMP: granted=true
+    User 0: ceDataInode=1024396 deDataInode=844069 installed=true hidden=false suspended=false distractionFlags=0 stopped=true notLaunched=true enabled=0 instant=false virtual=false quarantined=false
+      runtime permissions:
+    User 0:
+[exit 0]
+$ dumpsys package com.example.plain | grep -E '^ *(Hidden system packages:|(Package|SharedUser) \[|User [0-9]+:|[a-z]+ permissions:|android\.permission\.)'
+  Package [com.example.plain] (19c200):
+    User 0: ceDataInode=1024598 deDataInode=844095 installed=true hidden=false suspended=false distractionFlags=0 stopped=true notLaunched=true enabled=0 instant=false virtual=false quarantined=false
+      runtime permissions:
+    User 0:
+[exit 0]
+$ dumpsys package com.android.phone | grep -E '^ *(Hidden system packages:|(Package|SharedUser) \[|User [0-9]+:|[a-z]+ permissions:|android\.permission\.)'
+  Package [com.android.phone] (c4f8449):
+    declared permissions:
+    requested permissions:
+      android.permission.SYSTEM_ALERT_WINDOW
+      android.permission.PACKAGE_USAGE_STATS
+      android.permission.WRITE_SECURE_SETTINGS
+      android.permission.DUMP
+    install permissions:
+      android.permission.SYSTEM_ALERT_WINDOW: granted=true
+      android.permission.PACKAGE_USAGE_STATS: granted=true
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+      android.permission.DUMP: granted=true
+    User 0: ceDataInode=1007749 deDataInode=794693 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+    User 0:
+  SharedUser [android.uid.phone] (603b048):
+    install permissions:
+      android.permission.SYSTEM_ALERT_WINDOW: granted=true
+      android.permission.PACKAGE_USAGE_STATS: granted=true
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+      android.permission.DUMP: granted=true
+    User 0: 
+      runtime permissions:
+[exit 0]
+$ dumpsys package com.google.android.gms | grep -E '^ *(Hidden system packages:|(Package|SharedUser) \[|User [0-9]+:|[a-z]+ permissions:|android\.permission\.)'
+  Package [com.google.android.gms] (ed113de):
+    declared permissions:
+    requested permissions:
+      android.permission.SYSTEM_ALERT_WINDOW
+      android.permission.PACKAGE_USAGE_STATS
+      android.permission.WRITE_SECURE_SETTINGS
+      android.permission.READ_LOGS
+      android.permission.DUMP
+    install permissions:
+      android.permission.PACKAGE_USAGE_STATS: granted=true
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+      android.permission.READ_LOGS: granted=true
+      android.permission.DUMP: granted=true
+    User 0: ceDataInode=999843 deDataInode=795086 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      runtime permissions:
+Hidden system packages:
+  Package [com.google.android.gms] (2519d24):
+    declared permissions:
+    requested permissions:
+      android.permission.SYSTEM_ALERT_WINDOW
+      android.permission.PACKAGE_USAGE_STATS
+      android.permission.WRITE_SECURE_SETTINGS
+      android.permission.READ_LOGS
+      android.permission.DUMP
+    install permissions:
+      android.permission.PACKAGE_USAGE_STATS: granted=true
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+      android.permission.READ_LOGS: granted=true
+      android.permission.DUMP: granted=true
+    User 0: ceDataInode=0 deDataInode=0 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+      runtime permissions:
+    User 0:
+[exit 0]
+$ dumpsys package com.nope | grep -E '^ *(Hidden system packages:|(Package|SharedUser) \[|User [0-9]+:|[a-z]+ permissions:|android\.permission\.)'
+
+[exit 1]
+$ appops get --user 0 com.example.power SYSTEM_ALERT_WINDOW
+No operations.
+Default mode: default
+[exit 0]
+$ appops get --user 0 com.example.power RUN_ANY_IN_BACKGROUND
+No operations.
+Default mode: allow
+[exit 0]
+$ appops get --user 0 com.example.power AUTO_REVOKE_PERMISSIONS_IF_UNUSED
+No operations.
+Default mode: default
+[exit 0]
+$ appops get --user 0 com.nope GET_USAGE_STATS
+Error: No UID for com.nope in user 0
+[exit 255]
+$ pm grant --user 0 com.example.plain android.permission.DUMP
+
+[exit 0]
+$ dumpsys deviceidle whitelist
+system-excidle,com.android.providers.calendar,10096
+system-excidle,com.android.providers.downloads,10101
+system-excidle,com.google.android.apps.safetyhub,10143
+system-excidle,com.android.vending,10146
+system-excidle,com.android.cellbroadcastreceiver,10099
+system-excidle,com.google.android.rkpdapp,10190
+system-excidle,com.google.android.gms,10147
+system-excidle,com.android.proxyhandler,10110
+system-excidle,com.android.imsserviceentitlement,10137
+system-excidle,com.android.shell,2000
+system-excidle,com.android.emergency,10188
+system-excidle,com.google.android.cellbroadcastreceiver,10215
+system-excidle,com.android.providers.contacts,10095
+system-excidle,com.android.devicelockcontroller,10196
+system,com.android.providers.calendar,10096
+system,com.android.providers.downloads,10101
+system,com.google.android.apps.safetyhub,10143
+system,com.android.cellbroadcastreceiver,10099
+system,com.google.android.rkpdapp,10190
+system,com.google.android.gms,10147
+system,com.android.shell,2000
+system,com.android.emergency,10188
+system,com.google.android.cellbroadcastreceiver,10215
+system,com.android.devicelockcontroller,10196
+[exit 0]
+$ dumpsys deviceidle whitelist +com.nope
+Unknown package: com.nope
+[exit 0]
+$ pm path com.nope
+
+[exit 1]

@@ -141,7 +141,6 @@ internal fun parsePmListPackages(output: String): List<String> {
 
 private const val KV_MARKER_PREFIX = "__K_"
 private const val KV_MARKER_SEP = "__="
-private const val BATCH_FAILURE_MARKER = "__80BEE_BATCH_FAILED__"
 
 internal suspend fun ConnectionManager.queryKeyValues(queries: Map<String, String>): Map<String, String> {
     if (queries.isEmpty()) return emptyMap()
@@ -163,17 +162,6 @@ internal fun parseKeyValueOutput(raw: String): Map<String, String> {
         result[key] = value
     }
     return result
-}
-
-internal suspend fun ConnectionManager.runShellBatch(commands: List<String>): String {
-    if (commands.isEmpty()) return ""
-    val joined = commands.joinToString(" && ")
-    val output = runShellCommand("($joined) || echo '$BATCH_FAILURE_MARKER'").trim()
-    if (output.contains(BATCH_FAILURE_MARKER)) {
-        val detail = output.replace(BATCH_FAILURE_MARKER, "").trim()
-        throw IOException(detail.ifEmpty { "Shell command batch failed." })
-    }
-    return output
 }
 
 /** A command's exact output, without its last line break, and its exit code. */

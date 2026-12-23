@@ -1,0 +1,101 @@
+$ dumpsys package com.example.power | grep -E '^ *(Hidden system packages:|(Package|SharedUser) \[|User [0-9]+:|[a-z]+ permissions:|android\.permission\.)'
+  Package [com.example.power] (b5cf2ea):
+    requested permissions:
+      android.permission.WRITE_SECURE_SETTINGS
+      android.permission.DUMP
+      android.permission.READ_LOGS
+      android.permission.PACKAGE_USAGE_STATS
+      android.permission.BATTERY_STATS
+      android.permission.SYSTEM_ALERT_WINDOW
+    install permissions:
+      android.permission.DUMP: granted=true
+    User 0: ceDataInode=123031 installed=true hidden=false suspended=false stopped=true notLaunched=true enabled=0 instant=false
+      runtime permissions:
+  User 0:
+[exit 0]
+$ dumpsys package com.example.plain | grep -E '^ *(Hidden system packages:|(Package|SharedUser) \[|User [0-9]+:|[a-z]+ permissions:|android\.permission\.)'
+  Package [com.example.plain] (18f53b6):
+    User 0: ceDataInode=123048 installed=true hidden=false suspended=false stopped=true notLaunched=true enabled=0 instant=false
+      runtime permissions:
+  User 0:
+[exit 0]
+$ dumpsys package com.android.phone | grep -E '^ *(Hidden system packages:|(Package|SharedUser) \[|User [0-9]+:|[a-z]+ permissions:|android\.permission\.)'
+  Package [com.android.phone] (3238265):
+    requested permissions:
+      android.permission.WRITE_SECURE_SETTINGS
+      android.permission.SYSTEM_ALERT_WINDOW
+      android.permission.DUMP
+    install permissions:
+      android.permission.SYSTEM_ALERT_WINDOW: granted=true
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+      android.permission.DUMP: granted=true
+    User 0: ceDataInode=114765 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+  SharedUser [android.uid.phone] (95268f0):
+    install permissions:
+      android.permission.SYSTEM_ALERT_WINDOW: granted=true
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+      android.permission.DUMP: granted=true
+    User 0: 
+      runtime permissions:
+  User 0:
+[exit 0]
+$ dumpsys package com.google.android.gms | grep -E '^ *(Hidden system packages:|(Package|SharedUser) \[|User [0-9]+:|[a-z]+ permissions:|android\.permission\.)'
+  Package [com.google.android.gms] (3022973):
+    declared permissions:
+    requested permissions:
+      android.permission.SYSTEM_ALERT_WINDOW
+      android.permission.PACKAGE_USAGE_STATS
+      android.permission.READ_LOGS
+    install permissions:
+      android.permission.SYSTEM_ALERT_WINDOW: granted=true
+      android.permission.PACKAGE_USAGE_STATS: granted=true
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+      android.permission.READ_LOGS: granted=true
+      android.permission.DUMP: granted=true
+    User 0: ceDataInode=114922 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+  SharedUser [com.google.uid.shared] (5da6ceb):
+    install permissions:
+      android.permission.SYSTEM_ALERT_WINDOW: granted=true
+      android.permission.PACKAGE_USAGE_STATS: granted=true
+      android.permission.WRITE_SECURE_SETTINGS: granted=true
+      android.permission.READ_LOGS: granted=true
+      android.permission.DUMP: granted=true
+    User 0: 
+      runtime permissions:
+  User 0:
+[exit 0]
+$ dumpsys package com.nope | grep -E '^ *(Hidden system packages:|(Package|SharedUser) \[|User [0-9]+:|[a-z]+ permissions:|android\.permission\.)'
+  User 0:
+[exit 0]
+$ appops get --user 0 com.example.power SYSTEM_ALERT_WINDOW
+No operations.
+[exit 0]
+$ appops get --user 0 com.example.power RUN_ANY_IN_BACKGROUND
+Error: Unknown operation string: RUN_ANY_IN_BACKGROUND
+[exit 255]
+$ appops get --user 0 com.example.power AUTO_REVOKE_PERMISSIONS_IF_UNUSED
+Error: Unknown operation string: AUTO_REVOKE_PERMISSIONS_IF_UNUSED
+[exit 255]
+$ appops get --user 0 com.nope GET_USAGE_STATS
+Error: No UID for com.nope in user 0
+[exit 255]
+$ pm grant --user 0 com.example.plain android.permission.DUMP
+Operation not allowed: java.lang.SecurityException: Package com.example.plain has not requested permission android.permission.DUMP
+[exit 1]
+$ dumpsys deviceidle whitelist
+system-excidle,com.android.providers.downloads,10008
+system-excidle,com.android.vending,10056
+system-excidle,com.android.cellbroadcastreceiver,10004
+system-excidle,com.google.android.gms,10012
+system-excidle,com.android.shell,2000
+system,com.android.providers.downloads,10008
+system,com.android.cellbroadcastreceiver,10004
+system,com.google.android.gms,10012
+system,com.android.shell,2000
+[exit 0]
+$ dumpsys deviceidle whitelist +com.nope
+Unknown package: com.nope
+[exit 0]
+$ pm path com.nope
+
+[exit 1]

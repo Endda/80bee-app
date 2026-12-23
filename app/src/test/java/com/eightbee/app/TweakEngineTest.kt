@@ -429,7 +429,8 @@ class TweakEngineTest {
     fun onlySafeIdsBecomeSettings() {
         val good = listOf(
             "settings/global/x", "device_config/activity_manager/x", "wm/density", "config_sync/config_sync_pause",
-            "app_access/accessibility/t.spy/t.spy.Inner\$Acc", "app_access/notifications/t.spy/.Notif"
+            "app_access/accessibility/t.spy/t.spy.Inner\$Acc", "app_access/notifications/t.spy/.Notif",
+            "app_permission/a.b/android.permission.DUMP", "app_op/a.b/GET_USAGE_STATS", "battery_exempt/a.b"
         )
         for (id in good) {
             assertEquals(id, PhoneSetting.fromId(id)?.id)
@@ -437,7 +438,10 @@ class TweakEngineTest {
         val bad = listOf(
             "", "settings/global", "settings/global/x; reboot", "settings/a b/x", "wm/size", "reboot/a/b", "settings/global/x/y",
             "app_access", "app_access/accessibility", "app_access/accessibility/a.b", "app_access/other/a.b/a.b.C",
-            "app_access/accessibility/a.b/c'; reboot", "app_access/accessibility/a.b/c/d", "app_access/accessibility/.b/c"
+            "app_access/accessibility/a.b/c'; reboot", "app_access/accessibility/a.b/c/d", "app_access/accessibility/.b/c",
+            "app_permission/a.b", "app_permission/a.b/DUMP", "app_permission/a.b/android.permission.DUMP; reboot",
+            "app_permission/a b/android.permission.DUMP", "app_op/a.b/CAMERA", "app_op/a;b/GET_USAGE_STATS", "app_op/a.b",
+            "battery_exempt", "battery_exempt/a.b; reboot", "battery_exempt/a.b/c"
         )
         for (id in bad) {
             assertNull(id, PhoneSetting.fromId(id))
@@ -447,10 +451,11 @@ class TweakEngineTest {
 
     @Test
     fun noOtherSourceFileWritesASetting() {
-        val write = Regex("\\b(settings (put|delete|reset)|device_config (put|delete|reset|set_\\w+)|wm (size|density) \\S)")
+        val write = Regex("\\b(settings (put|delete|reset)|device_config (put|delete|reset|set_\\w+)|wm (size|density) \\S|" +
+            "appops set|deviceidle whitelist [+-]|pm (grant|revoke))")
         val files = File("src/main/java").walk().filter { it.extension == "kt" }.toList()
         assertTrue(files.size > 30)
-        val writers = files.filter { it.name != "PhoneSetting.kt" && write.containsMatchIn(it.readText()) }
+        val writers = files.filter { it.name !in setOf("PhoneSetting.kt", "AppSetting.kt") && write.containsMatchIn(it.readText()) }
         assertEquals(emptyList<File>(), writers)
     }
 
@@ -474,8 +479,9 @@ class TweakEngineTest {
         val phone = FakePhone(LISTENERS to "t.spy/.Notif")
         phone.apply(access(AppAccess.OFF))
         phone.missingApps += "t.spy"
-        assertEquals(listOf(TweakError.REFUSED), phone.undoAll().failed.map { (_, error) -> error.error })
+        assertEquals(UndoResult(undone = 1, failed = emptyList()), phone.undoAll())
         assertEquals("", phone.values[LISTENERS])
+        assertEquals("nothing left to undo", emptyList<SavedTweak>(), phone.list())
     }
 
     @Test

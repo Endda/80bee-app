@@ -52,6 +52,7 @@ class ToolCatalogTest {
         assertEquals(listOf(Tool.SIDELOAD), find("install apk"))
         assertEquals(listOf(Tool.USED_PHONE_CHECK), find("buying a second-hand phone"))
         assertEquals(listOf(Tool.PRIVACY_CHECK), find("hidden spyware"))
+        assertEquals(Tool.APP_PERMISSIONS, find("app closes in background").single())
         assertEquals(emptyList<Tool>(), find("zzzz"))
         assertEquals("only the start of a word counts", emptyList<Tool>(), find("attery"))
     }

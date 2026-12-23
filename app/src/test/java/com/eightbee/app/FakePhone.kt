@@ -1,5 +1,6 @@
 package com.eightbee.app
 
+import com.eightbee.app.features.AppOpKind
 import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.PhoneSetting
 import com.eightbee.app.features.SavedTweak
@@ -31,10 +32,12 @@ internal class Capture(name: String) {
 
 internal val android16 = Capture("tweaks/sdk36")
 internal val android8 = Capture("tweaks/sdk26")
+internal val android16Apps = Capture("apps/sdk36")
+internal val android8Apps = Capture("apps/sdk26")
 
 /**
- * A phone for tests that change settings. It keeps real state for `settings`, `device_config` and `wm density`,
- * by the ids of [PhoneSetting].
+ * A phone for tests that change settings. It keeps real state for `settings`, `device_config`, `wm density` and what
+ * apps may do, by the ids of [PhoneSetting].
  */
 internal class FakePhone(vararg values: Pair<String, String>) {
     val values = mutableMapOf(*values)
@@ -47,6 +50,9 @@ internal class FakePhone(vararg values: Pair<String, String>) {
     var size = "1080x2400"
     var sizeOverride: String? = null
     val missingApps = mutableSetOf<String>()
+
+    /** The special permissions that apps ask for, without "android.permission.". */
+    val requested = mutableMapOf<String, List<String>>()
 
     /** How often the old list of apps with access is still read after a change. */
     var slowReads = 0
@@ -103,6 +109,7 @@ internal class FakePhone(vararg values: Pair<String, String>) {
             }
             return Reply()
         }
+        answerApps(command)?.let { return it }
         return when (command) {
             "getprop ro.serialno" -> Reply(serial)
             "getprop ro.build.version.sdk" -> Reply(sdk.toString())
@@ -134,6 +141,44 @@ internal class FakePhone(vararg values: Pair<String, String>) {
         return Reply()
     }
 
+    /** What an app may do, in the words of the captures in test/resources/apps. */
+    private fun answerApps(command: String): Reply? {
+        APP_OP.matchEntire(command)?.destructured?.let { (verb, app, name, mode) ->
+            val id = "app_op/$app/$name"
+            val unset = AppOpKind.valueOf(name).unset
+            if (app in missingApps) return Reply("Error: No UID for $app in user 0", 255)
+            if (verb == "get") return Reply(values[id]?.let { "$name: $it" } ?: "No operations.\nDefault mode: $unset")
+            if (mode == unset) values -= id else values[id] = mode
+            return Reply()
+        }
+        EXEMPTION.matchEntire(command)?.destructured?.let { (sign, app) ->
+            if (app in missingApps) return Reply("Unknown package: $app")
+            if (sign == "+") values["battery_exempt/$app"] = "on" else values -= "battery_exempt/$app"
+            return Reply("${if (sign == "+") "Added" else "Removed"}: $app")
+        }
+        PERMISSION_CHANGE.matchEntire(command)?.destructured?.let { (verb, app, permission) ->
+            if (permission in requested[app].orEmpty()) {
+                val id = "app_permission/$app/android.permission.$permission"
+                if (verb == "grant") values[id] = "granted" else values -= id
+            }
+            return Reply() // Android 16 says nothing either way
+        }
+        if (command == "dumpsys deviceidle whitelist") {
+            val apps = values.keys.filter { it.startsWith("battery_exempt/") }.map { "user,${it.substringAfter('/')},10123" }
+            return Reply((listOf("system,com.android.shell,2000") + apps).joinToString("\n"))
+        }
+        Regex("pm path (\\S+)").matchEntire(command)?.groupValues?.get(1)?.let { app ->
+            return if (app in missingApps) Reply(exitCode = 1) else Reply("package:/data/app/$app/base.apk")
+        }
+        Regex("dumpsys package (\\S+) \\| grep .*").matchEntire(command)?.groupValues?.get(1)?.let { app ->
+            if (app in missingApps) return Reply(exitCode = 1)
+            val names = requested[app].orEmpty().map { "android.permission.$it" }
+            val granted = names.filter { "app_permission/$app/$it" in values }.map { "$it: granted=true" }
+            return Reply((listOf("Package [$app] (1):", "requested permissions:") + names + "install permissions:" + granted).joinToString("\n"))
+        }
+        return null
+    }
+
     /** Android 12 has `is_`, newer ones have `get_`, older ones have none of these (from its source: no emulator here runs it). */
     private fun answerConfigSync(command: String): Reply {
         val verb = command.substringBefore('_')
@@ -153,6 +198,9 @@ internal class FakePhone(vararg values: Pair<String, String>) {
         const val DENSITY = "wm/density"
         private const val ON_ONE_LINE = " | tr '\\n' ' '"
         private val QUERY = Regex("echo \"(__K_\\S+?__=)\\$\\((.+?) 2>/dev/null\\)\"")
+        private val APP_OP = Regex("appops (get|set) --user 0 (\\S+) (\\S+)(?: (\\S+))?")
+        private val EXEMPTION = Regex("dumpsys deviceidle whitelist ([+-])(\\S+)")
+        private val PERMISSION_CHANGE = Regex("pm (grant|revoke) --user 0 (\\S+) android\\.permission\\.(\\S+)")
         private val ACCESS_LIST = Regex("settings --user 0 get secure (enabled_\\w+)")
         private val ACCESS_CHANGE = Regex("settings --user 0 put secure (enabled_\\w+)")
         private val LIST = Regex("(settings|device_config) list (\\S+) \\| grep -Fx (.+)", RegexOption.DOT_MATCHES_ALL)

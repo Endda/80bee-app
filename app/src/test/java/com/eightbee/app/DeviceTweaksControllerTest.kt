@@ -154,46 +154,55 @@ class DeviceTweaksControllerTest {
         assertEquals("Repair complete!\n\nBT_DUMP", oldSdk.output)
     }
 
+    private fun bluetoothPhone(vararg installed: String) = FakePhone().apply {
+        missingApps += BluetoothOem.entries.flatMap { it.quirk?.packages.orEmpty() } - installed.toSet()
+    }
+
     @Test
-    fun deviceTweaks_bluetoothQuirkExemptsInstalledPackagesOnlyForXiaomiAndOnePlus() = runTest {
-        val xiaomi = runTweak(installed = setOf("com.android.bluetooth", "com.miui.bluetooth")) {
-            applyBluetoothQuirk(BluetoothOem.XIAOMI)
-        }
+    fun bluetoothQuirkLiftsTheBatteryLimitsOfInstalledPackagesAndCanBeUndone() {
+        val phone = bluetoothPhone("com.android.bluetooth", "com.miui.bluetooth")
+        phone.values["app_op/com.miui.bluetooth/RUN_ANY_IN_BACKGROUND"] = "ignore"
+        val original = phone.values.toMap()
+        val engine = TweakEngine(FakeTweakStore())
         assertEquals(
-            listOf(
-                "> Applying XIAOMI Bluetooth Doze & background exemptions...",
-                "pm path com.android.bluetooth",
-                "dumpsys deviceidle whitelist +com.android.bluetooth",
-                "cmd appops set com.android.bluetooth RUN_ANY_IN_BACKGROUND allow",
-                "pm path com.xiaomi.bluetooth",
-                "pm path com.miui.bluetooth",
-                "dumpsys deviceidle whitelist +com.miui.bluetooth",
-                "cmd appops set com.miui.bluetooth RUN_ANY_IN_BACKGROUND allow",
-                "> Exempted 2 Bluetooth package(s):\ncom.android.bluetooth\ncom.miui.bluetooth"
-            ),
-            xiaomi.transcript
+            "Exempted 2 Bluetooth package(s):\ncom.android.bluetooth\ncom.miui.bluetooth",
+            phone.tweak(engine) { applyBluetoothQuirk(BluetoothOem.XIAOMI) }
         )
-        assertEquals("Exempted 2 Bluetooth package(s):\ncom.android.bluetooth\ncom.miui.bluetooth", xiaomi.output)
+        assertEquals(mapOf("battery_exempt/com.android.bluetooth" to "on", "battery_exempt/com.miui.bluetooth" to "on"), phone.values)
+        phone.undoAll(engine)
+        assertEquals(original, phone.values)
+    }
 
-        val oneplus = runTweak { applyBluetoothQuirk(BluetoothOem.ONEPLUS) }
+    @Test
+    fun bluetoothQuirkSaysWhichPackagesItCouldNotChange() {
+        val phone = bluetoothPhone("com.android.bluetooth", "com.oplus.bluetooth")
+        phone.intercept = { if (it == "dumpsys deviceidle whitelist +com.oplus.bluetooth") Reply() else null }
         assertEquals(
-            listOf(
-                "> Applying ONEPLUS Bluetooth Doze & background exemptions...",
-                "pm path com.android.bluetooth",
-                "pm path com.oplus.bluetooth",
-                "pm path com.coloros.bluetooth",
-                "pm path com.nearme.bluetooth",
-                "> No matching Bluetooth packages found for ONEPLUS."
-            ),
-            oneplus.transcript
+            "Exempted 1 of 2 Bluetooth packages.\n" +
+                "com.oplus.bluetooth: No battery limits, Run in the background, on: The phone didn't make this change.",
+            phone.tweak(TweakEngine(FakeTweakStore())) { applyBluetoothQuirk(BluetoothOem.ONEPLUS) }
         )
-        assertEquals("No matching Bluetooth packages found for ONEPLUS.", oneplus.output)
+        assertEquals(mapOf("battery_exempt/com.android.bluetooth" to "on"), phone.values)
+    }
 
+    @Test
+    fun bluetoothQuirkLeavesOtherPhonesAlone() {
+        val phone = bluetoothPhone()
+        val engine = TweakEngine(FakeTweakStore())
+        assertEquals("No matching Bluetooth packages found for ONEPLUS.", phone.tweak(engine) { applyBluetoothQuirk(BluetoothOem.ONEPLUS) })
+        phone.commands.clear()
         for (oem in listOf(BluetoothOem.AOSP, BluetoothOem.SAMSUNG, BluetoothOem.MOTOROLA)) {
-            val none = runTweak { applyBluetoothQuirk(oem) }
-            assertEquals(oem.name, emptyList<String>(), none.transcript)
-            assertEquals(oem.name, "Ready.", none.output)
+            assertEquals(oem.name, "Ready.", phone.tweak(engine) { applyBluetoothQuirk(oem) })
         }
+        assertEquals(emptyList<String>(), phone.commands)
+    }
+
+    @Test
+    fun prepareHaSystem_changesNothingWithoutTermux() {
+        val phone = FakePhone().apply { missingApps += "com.termux" }
+        val output = phone.tweak(TweakEngine(FakeTweakStore())) { prepareHaSystem() }
+        assertEquals("Error: Termux (com.termux) is not installed on the target device.", output)
+        assertEquals(emptyMap<String, String>(), phone.values)
     }
 
     /** Runs [action] against [phone] and returns the console text it ends with. */
@@ -300,8 +309,7 @@ class DeviceTweaksControllerTest {
         assertEquals("none", prepare(32).syncPause)
         assertEquals("2147483647", prepare(36).values["device_config/activity_manager/max_phantom_processes"])
         val android11 = prepare(30)
-        assertEquals(emptyMap<String, String>(), android11.values)
-        assertTrue(android11.commands.any { "deviceidle whitelist +com.termux" in it })
+        assertEquals(mapOf("app_op/com.termux/SYSTEM_ALERT_WINDOW" to "allow", "battery_exempt/com.termux" to "on"), android11.values)
     }
 
     @Test
@@ -321,13 +329,13 @@ class DeviceTweaksControllerTest {
     }
 
     @Test
-    fun prepareHaSystem_whitelistsTermuxEvenIfThePhantomLimitIsRefused() {
+    fun prepareHaSystem_liftsTermuxsLimitsEvenIfThePhantomLimitIsRefused() {
         val phone = FakePhone()
         phone.intercept = { if (it.startsWith("device_config put")) android16.reply("device_config put activity_manager bee_probe 'a b'") else null }
         val output = phone.tweak(TweakEngine(FakeTweakStore())) { prepareHaSystem() }
         assertTrue(output, "Phantom process limit: none: This Android version doesn't let 80bee change this setting." in output)
         assertEquals("false", phone.values["settings/global/settings_enable_monitor_phantom_procs"])
-        assertTrue(phone.commands.any { "deviceidle whitelist +com.termux" in it })
+        assertEquals("on", phone.values["battery_exempt/com.termux"])
     }
 
     @Test

@@ -16,6 +16,7 @@ enum class TweakError(val text: String) {
     ),
     INVALID("The phone doesn't accept that value."),
     REFUSED("The phone didn't make this change."),
+    NOT_REQUESTED("This app doesn't ask for that permission."),
     NO_OLD_VALUE("80bee couldn't read the old value of this setting, so it can't put it back.")
 }
 
@@ -38,6 +39,9 @@ sealed class PhoneSetting(val id: String) {
 
     abstract fun writeCommand(value: String?): String
 
+    /** The app this setting belongs to. When the app is removed, the setting goes with it. */
+    open val app: String? = null
+
     /** Whether the phone can take a moment to show a new value. */
     open val isSlow: Boolean = false
 
@@ -53,7 +57,7 @@ sealed class PhoneSetting(val id: String) {
         fun fromId(id: String): PhoneSetting? {
             if (id == ScreenDensity.id) return ScreenDensity
             if (id == ConfigSyncPause.id) return ConfigSyncPause
-            AppAccess.fromId(id)?.let { return it }
+            (AppAccess.fromId(id) ?: appSettingFromId(id))?.let { return it }
             val parts = id.split('/')
             return if (parts.size == 3 && KeyValueSetting.isSafe(parts[0], parts[1], parts[2])) {
                 KeyValueSetting(parts[0], parts[1], parts[2])
@@ -162,7 +166,7 @@ enum class AccessKind(val id: String, val setting: String) {
 
 /** Whether one app service ("com.example/com.example.Service") has this access, [ON] or [OFF]. Only for the phone's main user. */
 data class AppAccess(val kind: AccessKind, val service: String) : PhoneSetting("$PREFIX/${kind.id}/$service") {
-    private val app = service.substringBefore('/')
+    override val app = service.substringBefore('/')
 
     /** Both ways Android writes the name: "a.b/a.b.Service" and "a.b/.Service". */
     private val names = listOf(service) +
@@ -234,8 +238,9 @@ private val LOOKS_FAILED =
 internal val ShellResult.hasFailed: Boolean get() = exitCode != 0 || LOOKS_FAILED.containsMatchIn(output)
 
 private val EXPLANATIONS = listOf(
-    "not found|(unknown|invalid) command|no shell command|can't find service" to TweakError.UNSUPPORTED,
+    "not found|(unknown|invalid) command|no shell command|can't find service|unknown operation string" to TweakError.UNSUPPORTED,
     "allowlist|WRITE_DEVICE_CONFIG" to TweakError.LOCKED,
+    "has not requested permission" to TweakError.NOT_REQUESTED,
     "SecurityException|permission denia" to TweakError.BLOCKED,
     "IllegalArgumentException|NumberFormatException|invalid value" to TweakError.INVALID
 ).map { (pattern, error) -> Regex(pattern, RegexOption.IGNORE_CASE) to error }

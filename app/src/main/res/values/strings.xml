@@ -34,7 +34,7 @@
     <!-- Activity -->
     <string name="activity_log">Log</string>
     <string name="activity_undo">Undo</string>
-    <string name="undo_note">80bee saves the old value before it changes a setting. The list is kept in this app, separately for each phone. It covers settings and the access you turn off in Privacy Check, not apps, other permissions, or one-time actions.</string>
+    <string name="undo_note">80bee saves the old value before it changes a setting. The list is kept in this app, separately for each phone. It covers settings, App Permissions, and the access you turn off in Privacy Check, not removed apps or one-time actions.</string>
     <string name="undo_empty">Nothing to undo on this phone.</string>
     <string name="undo_step">Undo</string>
     <string name="undo_step_format">Undo %1$s</string>
@@ -151,6 +151,9 @@
     <string name="tool_debloater_name">Debloater</string>
     <string name="tool_debloater_desc">Uninstall or disable bloatware and system apps, and restore them later.</string>
     <string name="tool_debloater_words">remove delete preinstalled junk carrier ads clean</string>
+    <string name="tool_app_permissions_name">App Permissions</string>
+    <string name="tool_app_permissions_desc">Give apps like Tasker the special permissions they ask for, and stop Android from closing apps you need.</string>
+    <string name="tool_app_permissions_words">grant adb command write secure settings read logs dump usage access overlay draw over automation macrodroid keep alive running background killed kill closes closing stops battery optimization unrestricted alarm notifications late</string>
     <string name="tool_sideload_name">Sideload</string>
     <string name="tool_sideload_desc">Install apps from APK, APKS, and XAPK files.</string>
     <string name="tool_sideload_words">install apk file app blocked bypass xapk obb</string>
@@ -245,6 +248,72 @@
     <string name="vision_no_talkback">TalkBack isn\'t installed. It\'s part of Android Accessibility Suite on Google Play.</string>
     <string name="vision_no_extra_dim">This phone\'s screen doesn\'t have it.</string>
     <string name="vision_no_camera_light">This phone doesn\'t have a camera light.</string>
+    <!-- Choosing an app: see AppPicker.kt -->
+    <string name="app_picker_header">Choose an app</string>
+    <string name="app_picker_search">Search by name or package</string>
+    <string name="app_picker_system">Show apps that came with the phone</string>
+    <string name="app_picker_reading">Reading the list of apps…</string>
+    <plurals name="app_picker_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+
+    <!-- App Permissions: the wording matches the site's (80bee-web/src/js/app-actions.js and features/app-permissions.js) -->
+    <string name="app_permissions_card_title">Skip the computer command</string>
+    <string name="app_permissions_card_desc">Some apps, such as Tasker, ask you to run a command on a computer before all their features work. Choose the app here instead. This covers the phone\'s main user, not a work profile or Secure Folder.</string>
+    <string name="app_keep_header">Keep it running</string>
+    <string name="app_keep_desc">For alarms, trackers, messengers and automation apps that stop by themselves. These use a little more battery. Many brands also close apps in their own way, and dontkillmyapp.com shows what to change on yours.</string>
+    <string name="app_keep_brands">Open dontkillmyapp.com</string>
+    <string name="app_keep_all">Turn on all</string>
+    <string name="app_special_header">Special permissions</string>
+    <string name="app_special_desc">These are the ones this app asks for. If it doesn\'t notice the change, close it and open it again.</string>
+    <string name="app_special_none">This app doesn\'t ask for any special permission.</string>
+    <string name="app_special_needed_format">%1$s needs this.</string>
+    <string name="app_special_all">Allow what it needs</string>
+    <string name="app_special_allow">Allow</string>
+    <string name="app_special_question_many_format">Let %1$s have %2$d special permissions?</string>
+    <string name="app_special_question_note">Only allow this for an app you trust. You can turn it off again here or in the Activity tab.</string>
+    <string name="app_action_battery_title">No battery limits</string>
+    <string name="app_action_battery_desc">It can use the internet and set timers while the phone sleeps.</string>
+    <string name="app_action_background_title">Run in the background</string>
+    <string name="app_action_background_desc">Off is the same as \"Restricted\" in the phone\'s battery settings.</string>
+    <string name="app_action_unused_title">Keep its permissions</string>
+    <string name="app_action_unused_desc">Android won\'t pause it or take its permissions away when you haven\'t opened it for months.</string>
+    <string name="app_action_settings_title">Change protected settings</string>
+    <string name="app_action_settings_desc">It can change almost any setting, including which apps can read the screen.</string>
+    <string name="app_action_settings_question_format">Let %1$s change protected settings?</string>
+    <string name="app_action_logs_title">Read the system log</string>
+    <string name="app_action_logs_desc">It can see what other apps write there, which can include private details. From Android 13 on, the phone also asks you each time, and only while the app is open.</string>
+    <string name="app_action_logs_question_format">Let %1$s read the system log?</string>
+    <string name="app_action_dump_title">Read system reports</string>
+    <string name="app_action_dump_desc">It can see details about the phone and what other apps are doing.</string>
+    <string name="app_action_dump_question_format">Let %1$s read system reports?</string>
+    <string name="app_action_stats_title">Read battery statistics</string>
+    <string name="app_action_stats_desc">It can see how much power each app uses.</string>
+    <string name="app_action_stats_question_format">Let %1$s read battery statistics?</string>
+    <string name="app_action_usage_title">See which apps you use</string>
+    <string name="app_action_usage_desc">It can see which apps you open, and when.</string>
+    <string name="app_action_usage_question_format">Let %1$s see which apps you use?</string>
+    <string name="app_action_top_title">Show on top of other apps</string>
+    <string name="app_action_top_desc">It can cover the screen, also while you use another app.</string>
+    <string name="app_action_top_question_format">Let %1$s show things on top of other apps?</string>
+    <string name="known_app_tasker">Needs permission to change protected settings and see running services</string>
+    <string name="known_app_macrodroid">Needs permission for airplane mode, mobile data, and log or clipboard triggers</string>
+    <string name="known_app_automate">Needs permission for blocks that change settings or read logs</string>
+    <string name="known_app_autotools">Needs permission for its Secure Settings action</string>
+    <string name="known_app_clipboard">Needs permission to sync the clipboard</string>
+    <string name="known_app_systemui_tuner">Needs permission to change hidden screen options</string>
+    <string name="known_app_key_mapper">Needs permission to switch keyboards and turn its service on</string>
+    <string name="known_app_music">Needs permission to work with more music apps</string>
+    <string name="known_app_jamesdsp">Needs permission to find the apps that play sound</string>
+    <string name="known_app_battery_use">Needs permission to show battery use per app</string>
+    <string name="known_app_awake">Needs permission to show what keeps the phone awake</string>
+    <string name="known_app_greenify">Needs permission to turn its service off when done</string>
+    <string name="known_app_fmd">Needs permission to turn on location from afar</string>
+    <string name="known_app_logcat">Needs permission to show the system log</string>
+    <string name="known_app_smart_dock">Needs permission to change protected settings</string>
+    <string name="known_app_dns_toggle">Needs permission to switch Private DNS</string>
+
     <!-- Pages of read-only checks: see PhoneCheck.kt -->
     <string name="check_run">Check this phone</string>
     <string name="check_results_header">Results</string>

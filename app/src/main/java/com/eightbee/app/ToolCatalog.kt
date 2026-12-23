@@ -63,6 +63,10 @@ enum class Tool(
         ToolGroup.APPS, R.string.tool_debloater_name, R.string.tool_debloater_desc,
         R.string.tool_debloater_words, ToolState.STABLE, Screen.Debloater
     ),
+    APP_PERMISSIONS(
+        ToolGroup.APPS, R.string.tool_app_permissions_name, R.string.tool_app_permissions_desc,
+        R.string.tool_app_permissions_words, ToolState.BETA, Screen.AppPermissions
+    ),
     SIDELOAD(
         ToolGroup.APPS, R.string.tool_sideload_name, R.string.tool_sideload_desc,
         R.string.tool_sideload_words, ToolState.STABLE

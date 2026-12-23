@@ -3,6 +3,7 @@ package com.eightbee.app
 enum class Screen {
     Dashboard,
     Debloater,
+    AppPermissions,
     BatteryDiagnostic,
     BatteryOptimizer,
     AudioMods,

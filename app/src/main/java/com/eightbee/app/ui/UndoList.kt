@@ -65,8 +65,10 @@ fun UndoListContent(state: UndoState, enabled: Boolean, onUndo: (List<UndoStep>)
     }
 
     if (confirmAll) {
-        UndoAllDialog(
-            count = undoable.size,
+        ConfirmDialog(
+            title = stringResource(R.string.undo_all_title_format, undoable.size),
+            message = stringResource(R.string.undo_all_body),
+            confirmLabel = stringResource(R.string.undo_all),
             onConfirm = {
                 confirmAll = false
                 onUndo(undoable)
@@ -126,15 +128,4 @@ private fun describeValue(value: String?): String = when (value) {
     null -> stringResource(R.string.undo_value_default)
     "" -> stringResource(R.string.undo_value_empty)
     else -> value
-}
-
-@Composable
-private fun UndoAllDialog(count: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.undo_all_title_format, count), modifier = Modifier.heading()) },
-        text = { Text(stringResource(R.string.undo_all_body)) },
-        confirmButton = { Button(onClick = onConfirm) { Text(stringResource(R.string.undo_all)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } }
-    )
 }

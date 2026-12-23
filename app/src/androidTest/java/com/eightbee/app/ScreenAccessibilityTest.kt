@@ -36,6 +36,9 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eightbee.app.connection.ConnectionState
+import com.eightbee.app.features.AppAction
+import com.eightbee.app.features.AppPermissionsState
+import com.eightbee.app.features.AppPickerState
 import com.eightbee.app.features.BackgroundOperationCoordinator
 import com.eightbee.app.features.BootloaderWizardController
 import com.eightbee.app.features.CheckAction
@@ -48,6 +51,7 @@ import com.eightbee.app.features.FastbootCommandPolicy
 import com.eightbee.app.features.KeepQuestion
 import com.eightbee.app.features.NoUndoQuestion
 import com.eightbee.app.features.PRIVACY_CHECKS
+import com.eightbee.app.features.PhoneApp
 import com.eightbee.app.features.PhoneCheckController
 import com.eightbee.app.features.PhoneCheckState
 import com.eightbee.app.features.PhoneSetting
@@ -65,6 +69,8 @@ import com.eightbee.app.features.VisionReading
 import com.eightbee.app.features.VisionState
 import com.eightbee.app.features.queryKeyValues
 import com.eightbee.app.ui.AboutTab
+import com.eightbee.app.ui.AppPermissionsContent
+import com.eightbee.app.ui.AppPickerContent
 import com.eightbee.app.ui.AudioModsScreen
 import com.eightbee.app.ui.BatteryDiagnosticScreen
 import com.eightbee.app.ui.BatteryOptimizerScreen
@@ -312,6 +318,59 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
     fun keepChangeQuestion() {
         show { KeepChangeDialog(KeepQuestion()) }
         compose.assertAccessible()
+    }
+
+    private val tasker = PhoneApp("net.dinglisch.android.taskerm", "Tasker", R.string.known_app_tasker)
+
+    @Test
+    fun appPicker() {
+        val apps = listOf(tasker) + (1..12).map { PhoneApp("com.example.reader$it", "Example Reader $it") }
+        val picked = mutableListOf<PhoneApp>()
+        checkEach(AppPickerState(), AppPickerState(problem = "The list of apps couldn't be read."), AppPickerState(apps)) { state ->
+            AppPickerContent(
+                title = string(R.string.tool_app_permissions_name),
+                introTitle = string(R.string.app_permissions_card_title),
+                intro = string(R.string.app_permissions_card_desc),
+                state = state,
+                onIncludeSystem = {},
+                onPick = { picked += it },
+                onBack = {}
+            )
+        }
+        val list = compose.onAllNodes(hasScrollToIndexAction()).onFirst()
+        list.performScrollToIndex(0)
+        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput("task")
+        compose.onNodeWithText("1 app").assert(isPoliteLiveRegion)
+        list.performScrollToIndex(1)
+        compose.onNodeWithText("Tasker").performClick()
+        assertEquals(listOf(tasker), picked)
+    }
+
+    @Test
+    fun appPermissions() {
+        val changes = mutableListOf<Pair<List<AppAction>, Boolean>>()
+        val everything = AppPermissionsState(tasker, AppAction.entries.associateWith { it == AppAction.BACKGROUND }, "Tasker: Read system reports, off.")
+        checkEach(
+            AppPermissionsState(tasker, status = "Reading what this app may do..."),
+            AppPermissionsState(tasker, mapOf(AppAction.BATTERY to false)),
+            everything
+        ) { state -> AppPermissionsContent(state, enabled = true, onChange = { actions, on -> changes += actions.toList() to on }, onBack = {}) }
+        compose.onNodeWithText(everything.status).assert(isPoliteLiveRegion)
+
+        fun press(id: Int) = compose.onNodeWithText(string(id)).performScrollTo().performClick()
+        press(R.string.app_action_background_title)
+        // Special permissions are asked about first
+        press(R.string.app_action_settings_title)
+        compose.assertAccessible()
+        compose.onNodeWithText(string(R.string.action_cancel)).performClick()
+        press(R.string.app_special_all)
+        compose.onNodeWithText("Let Tasker have 2 special permissions?").assertIsDisplayed()
+        compose.assertAccessible()
+        compose.onNodeWithText(string(R.string.app_special_allow)).performClick()
+        assertEquals(
+            listOf(listOf(AppAction.BACKGROUND) to false, listOf(AppAction.PROTECTED_SETTINGS, AppAction.SYSTEM_REPORTS) to true),
+            changes
+        )
     }
 
     @Test
