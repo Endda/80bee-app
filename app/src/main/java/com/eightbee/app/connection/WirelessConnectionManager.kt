@@ -24,9 +24,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.security.KeyPair
 import java.security.PrivateKey
 import java.security.cert.Certificate
@@ -258,10 +258,10 @@ class WirelessConnectionManager internal constructor(
 
     override suspend fun pullFile(
         remotePath: String,
-        destination: File,
+        output: OutputStream,
         maxBytes: Long,
         onProgress: ((Long) -> Unit)?
-    ) = adbOps.pullFile(remotePath, destination, maxBytes, onProgress)
+    ) = adbOps.pullFile(remotePath, output, maxBytes, onProgress)
 
     override suspend fun sendFastbootCommand(command: String): FastbootReply =
         throw UnsupportedOperationException("Fastboot is not available over wireless debugging.")

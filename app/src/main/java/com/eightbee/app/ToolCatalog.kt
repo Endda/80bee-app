@@ -59,6 +59,14 @@ enum class Tool(
         ToolGroup.CHECK, R.string.tool_used_phone_check_name, R.string.tool_used_phone_check_desc,
         R.string.tool_used_phone_check_words, ToolState.BETA, Screen.UsedPhoneCheck
     ),
+    PLAY_REPAIR(
+        ToolGroup.CHECK, R.string.tool_play_repair_name, R.string.tool_play_repair_desc,
+        R.string.tool_play_repair_words, ToolState.BETA, Screen.PlayRepair
+    ),
+    CLEAR_CACHES(
+        ToolGroup.CHECK, R.string.tool_clear_caches_name, R.string.tool_clear_caches_desc,
+        R.string.tool_clear_caches_words, ToolState.BETA, Screen.ClearCaches
+    ),
     DEBLOATER(
         ToolGroup.APPS, R.string.tool_debloater_name, R.string.tool_debloater_desc,
         R.string.tool_debloater_words, ToolState.STABLE, Screen.Debloater
@@ -66,6 +74,15 @@ enum class Tool(
     APP_PERMISSIONS(
         ToolGroup.APPS, R.string.tool_app_permissions_name, R.string.tool_app_permissions_desc,
         R.string.tool_app_permissions_words, ToolState.BETA, Screen.AppPermissions
+    ),
+    DEFAULT_APPS(
+        ToolGroup.APPS, R.string.tool_default_apps_name, R.string.tool_default_apps_desc,
+        R.string.tool_default_apps_words, ToolState.BETA, Screen.DefaultApps,
+        ToolNeeds(minSdk = Build.VERSION_CODES.Q, minAndroid = "10")
+    ),
+    SAVE_APP(
+        ToolGroup.APPS, R.string.tool_save_app_name, R.string.tool_save_app_desc,
+        R.string.tool_save_app_words, ToolState.BETA, Screen.SaveApp
     ),
     SIDELOAD(
         ToolGroup.APPS, R.string.tool_sideload_name, R.string.tool_sideload_desc,

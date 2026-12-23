@@ -26,6 +26,9 @@ I research, test, and implement the features on the 80bee.com website. . .then t
 *   **🔎 Used Phone Check:** Before you buy or sell a phone, look for leftover accounts, company control, payment locks, and signs of root. It only reads the phone.
 *   **🛡️ Privacy Check:** Find apps without an icon, apps from outside a store, what's behind pop-up ads, and who can read the screen, notifications, or traffic. Nothing changes unless you press a button on a result, and you can undo that.
 *   **🔑 App Permissions:** Give apps like Tasker the special permissions they ask for (no computer needed), and stop Android from closing the apps you rely on. You can undo every change.
+*   **🧭 Default Apps:** Choose your browser, home screen, texting, phone, assistant, and caller ID apps, even if the phone hides the choice (Android 10 or newer). You can undo every change.
+*   **💾 Save an App:** Save a copy of any installed app as an APK or APKS file, to keep it or put it on another phone.
+*   **🛠️ Play Store Repair & Clear Caches:** Put back the apps the Play Store needs, and free up space by clearing every app's temporary files.
 *   **🔒 Private DNS Toggle:** Configure system-wide Private DNS settings (Automatic, Custom Hostnames, or Off).
 *   **🔋 Battery Optimizer & Diagnostics:** Manage Adaptive Battery, Doze policies, ART AOT speed compilation, live battery telemetry, and unplug/level simulation.
 *   **📦 Debloater Manager:** Scan, disable, or uninstall pre-installed system apps with snapshot backup/restore and OEM/safety filtering.

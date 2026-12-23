@@ -1,0 +1,103 @@
+$ dumpsys role | grep -E '^ *(user_id|name|holders)='
+    user_id=0
+        name=android.app.role.SYSTEM_CONTACTS
+        holders=com.google.android.contacts
+        name=android.app.role.FINANCED_DEVICE_KIOSK
+        name=android.app.role.SYSTEM_SETTINGS_INTELLIGENCE
+        holders=com.google.android.settings.intelligence
+        name=android.app.role.RETAIL_DEMO
+        name=android.app.role.SYSTEM_SUPERVISION
+        name=android.app.role.SYSTEM_CALL_STREAMING
+        name=android.app.role.DEVICE_POLICY_MANAGEMENT
+        name=android.app.role.COMPANION_DEVICE_WATCH
+        name=android.app.role.COMPANION_DEVICE_GLASSES
+        name=android.app.role.CALL_SCREENING
+        name=android.app.role.SYSTEM_NOTIFICATION_INTELLIGENCE
+        holders=com.google.android.as
+        name=android.app.role.SYSTEM_BLUETOOTH_STACK
+        holders=com.google.android.bluetooth
+        name=android.app.role.COMPANION_DEVICE_APP_STREAMING
+        name=android.app.role.SYSTEM_DOCUMENT_MANAGER
+        holders=com.google.android.documentsui
+        name=android.app.role.SYSTEM_GALLERY
+        holders=com.google.android.apps.photos
+        name=android.app.role.SYSTEM_APP_PROTECTION_SERVICE
+        holders=com.google.android.odad
+        name=android.app.role.SYSTEM_SHELL
+        holders=com.android.shell
+        name=android.app.role.SYSTEM_DEPENDENCY_INSTALLER
+        name=android.app.role.SYSTEM_WELLBEING
+        holders=com.google.android.apps.wellbeing
+        name=android.app.role.SYSTEM_VISUAL_INTELLIGENCE
+        holders=com.google.android.as
+        name=android.app.role.SYSTEM_TEXT_INTELLIGENCE
+        holders=com.google.android.as
+        name=android.app.role.SYSTEM_AUTOMOTIVE_PROJECTION
+        holders=com.google.android.projection.gearhead
+        name=android.app.role.SYSTEM_ACTIVITY_RECOGNIZER
+        holders=com.google.android.gms
+        name=android.app.role.SYSTEM_COMPANION_DEVICE_PROVIDER
+        holders=com.google.android.gms
+        name=android.app.role.SMS
+        holders=com.example.defaults
+        name=android.app.role.SYSTEM_UI_INTELLIGENCE
+        holders=com.google.android.as
+        name=android.app.role.DIALER
+        holders=com.example.defaults
+        name=android.app.role.HOME
+        holders=com.google.android.apps.nexuslauncher
+        name=android.app.role.SYSTEM_SPEECH_RECOGNIZER
+        holders=com.google.android.tts
+        name=android.app.role.COMPANION_DEVICE_NEARBY_DEVICE_STREAMING
+        name=android.app.role.COMPANION_DEVICE_COMPUTER
+        name=android.app.role.WALLET
+        name=android.app.role.SYSTEM_UI
+        holders=com.android.systemui
+        name=android.app.role.SYSTEM_WIFI_COEX_MANAGER
+        name=android.app.role.ASSISTANT
+        holders=com.example.defaults
+        name=android.app.role.SYSTEM_FINANCED_DEVICE_CONTROLLER
+        name=android.app.role.SYSTEM_AMBIENT_AUDIO_INTELLIGENCE
+        holders=com.google.android.as
+        name=android.app.role.EMERGENCY
+        holders=com.google.android.apps.safetyhub
+        name=android.app.role.CALL_REDIRECTION
+        name=android.app.role.SYSTEM_AUDIO_INTELLIGENCE
+        holders=com.google.android.as
+        name=android.app.role.BROWSER
+        holders=com.android.chrome
+        name=android.app.role.RESERVED_FOR_TESTING_PROFILE_GROUP_EXCLUSIVITY
+        name=android.app.role.SYSTEM_VENDOR_INTELLIGENCE
+[exit 0]
+$ cmd package query-activities --brief --components --query-flags 131072 --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME
+com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+com.example.defaults/.Home
+com.android.settings/.FallbackHome
+[exit 0]
+$ cmd package query-activities --brief --components --query-flags 131072 --user 0 -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://example.com
+com.android.chrome/com.google.android.apps.chrome.IntentDispatcher
+com.example.defaults/.Browser
+[exit 0]
+$ cmd package query-receivers --brief --components --query-flags 131072 --user 0 -a android.provider.Telephony.SMS_DELIVER
+com.google.android.apps.messaging/.shared.receiver.SmsDeliverReceiver
+com.example.defaults/.Sms
+[exit 0]
+$ cmd package query-activities --brief --components --query-flags 131072 --user 0 -a android.intent.action.DIAL
+com.google.android.dialer/com.android.dialer.main.impl.MainActivity
+com.example.defaults/.Dialer
+[exit 0]
+$ cmd package query-activities --brief --components --query-flags 131072 --user 0 -a android.intent.action.ASSIST
+com.google.android.googlequicksearchbox/.GoogleAppImplicitActionAssistGatewayInternal
+com.example.defaults/.Assist
+[exit 0]
+$ cmd package query-services --brief --components --query-flags 131072 --user 0 -a android.service.voice.VoiceInteractionService
+com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService
+[exit 0]
+$ cmd package query-services --brief --components --query-flags 131072 --user 0 -a android.telecom.CallScreeningService
+com.google.android.dialer/com.android.dialer.externals.androidapis.telecom.callscreeningservice.DialerCallScreeningService
+com.example.defaults/.Screening
+[exit 0]
+$ cmd role add-role-holder --user 0 android.app.role.BROWSER com.android.settings
+Error: see logcat for details.
+java.util.concurrent.ExecutionException: java.lang.RuntimeException: Failed
+[exit 255]

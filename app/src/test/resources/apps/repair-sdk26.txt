@@ -1,0 +1,19 @@
+$ for p in com.android.providers.downloads com.android.providers.media com.google.android.providers.media.module com.android.providers.media.module com.google.android.gsf com.google.android.gms com.android.vending; do echo "$p $(dumpsys package $p 2>/dev/null | grep -E '^ +User 0: .*installed=' | head -1)"; done
+com.android.providers.downloads     User 0: ceDataInode=123070 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+com.android.providers.media     User 0: ceDataInode=114802 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=1 instant=false
+com.google.android.providers.media.module 
+com.android.providers.media.module 
+com.google.android.gsf     User 0: ceDataInode=114925 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+com.google.android.gms     User 0: ceDataInode=114922 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+com.android.vending     User 0: ceDataInode=114836 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=1 instant=false
+[exit 0]
+$ pm clear --user 0 com.android.vending
+Success
+[exit 0]
+$ df -k /data
+Filesystem      1K-blocks   Used Available Use% Mounted on
+/dev/block/dm-0  10190136 576788   9596964   6% /data
+[exit 0]
+$ pm trim-caches 4096G
+
+[exit 0]

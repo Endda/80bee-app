@@ -10,8 +10,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import java.io.File
 import java.io.InputStream
+import java.io.OutputStream
 import java.util.ArrayDeque
 
 internal class FakeConnectionManager(
@@ -25,6 +25,9 @@ internal class FakeConnectionManager(
 ) : ConnectionManager {
     override val isAvailableFlow: StateFlow<Boolean> = MutableStateFlow(true)
     override val connectionState: StateFlow<ConnectionState> = MutableStateFlow(initialConnectionState)
+
+    /** What [pullFile] gets for a path. It can throw to stop partway. */
+    var files: (String) -> ByteArray = { ByteArray(0) }
     val executedShellCommands = mutableListOf<String>()
     val executedShellInputCommands = mutableListOf<Pair<String, ByteArray>>()
     val executedFastbootCommands = mutableListOf<String>()
@@ -51,10 +54,14 @@ internal class FakeConnectionManager(
 
     override suspend fun pullFile(
         remotePath: String,
-        destination: File,
+        output: OutputStream,
         maxBytes: Long,
         onProgress: ((Long) -> Unit)?
-    ) {}
+    ) {
+        val bytes = files(remotePath)
+        output.write(bytes)
+        onProgress?.invoke(bytes.size.toLong())
+    }
 
     override suspend fun sendFastbootCommand(command: String): FastbootReply {
         executedFastbootCommands.add(command)

@@ -1,0 +1,49 @@
+$ dumpsys role | grep -E '^ *(user_id|name|holders)='
+    user_id=0
+        name=android.app.role.CALL_SCREENING
+        name=android.app.role.SMS
+        holders=com.example.defaults
+        name=android.app.role.DIALER
+        holders=com.example.defaults
+        name=android.app.role.HOME
+        holders=com.google.android.apps.nexuslauncher
+        name=android.app.role.ASSISTANT
+        holders=com.example.defaults
+        name=android.app.role.EMERGENCY
+        holders=com.android.emergency
+        name=android.app.role.CALL_REDIRECTION
+        name=android.app.role.BROWSER
+        holders=com.android.chrome
+[exit 0]
+$ cmd package query-activities --brief --components --query-flags 131072 --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME
+com.google.android.apps.nexuslauncher/.NexusLauncherActivity
+com.example.defaults/.Home
+com.android.settings/.FallbackHome
+[exit 0]
+$ cmd package query-activities --brief --components --query-flags 131072 --user 0 -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d https://example.com
+com.android.chrome/com.google.android.apps.chrome.IntentDispatcher
+com.example.defaults/.Browser
+[exit 0]
+$ cmd package query-receivers --brief --components --query-flags 131072 --user 0 -a android.provider.Telephony.SMS_DELIVER
+com.google.android.apps.messaging/.shared.receiver.SmsDeliverReceiver
+com.example.defaults/.Sms
+[exit 0]
+$ cmd package query-activities --brief --components --query-flags 131072 --user 0 -a android.intent.action.DIAL
+com.android.dialer/.main.impl.MainActivity
+com.example.defaults/.Dialer
+[exit 0]
+$ cmd package query-activities --brief --components --query-flags 131072 --user 0 -a android.intent.action.ASSIST
+com.google.android.googlequicksearchbox/.SearchActivity
+com.example.defaults/.Assist
+[exit 0]
+$ cmd package query-services --brief --components --query-flags 131072 --user 0 -a android.service.voice.VoiceInteractionService
+com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService
+[exit 0]
+$ cmd package query-services --brief --components --query-flags 131072 --user 0 -a android.telecom.CallScreeningService
+com.example.defaults/.Screening
+[exit 0]
+$ cmd role add-role-holder --user 0 android.app.role.BROWSER com.android.settings
+Error: see logcat for details.
+java.util.concurrent.ExecutionException: java.lang.RuntimeException: Failed
+Caused by: java.lang.RuntimeException: Failed
+[exit 255]

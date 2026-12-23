@@ -108,6 +108,18 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                         isExecuting = isExecuting,
                         onBack = onBack
                     )
+                    Screen.DefaultApps -> DefaultAppsScreen(
+                        controller = viewModel.defaultAppsController,
+                        activeConnection = activeConnection,
+                        isExecuting = isExecuting,
+                        onBack = onBack
+                    )
+                    Screen.SaveApp -> SaveAppScreen(
+                        controller = viewModel.saveAppController,
+                        activeConnection = activeConnection,
+                        isExecuting = isExecuting,
+                        onBack = onBack
+                    )
                     Screen.BatteryDiagnostic -> BatteryDiagnosticScreen(
                         controller = viewModel.deviceTweaksController,
                         backgroundOperations = viewModel.backgroundOperations,
@@ -130,6 +142,19 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                     )
                     Screen.UsedPhoneCheck -> UsedPhoneCheckScreen(
                         controller = viewModel.usedPhoneCheck,
+                        activeConnection = activeConnection,
+                        isExecuting = isExecuting,
+                        onBack = onBack
+                    )
+                    Screen.PlayRepair -> PlayRepairScreen(
+                        controller = viewModel.playRepair,
+                        activeConnection = activeConnection,
+                        isExecuting = isExecuting,
+                        onOpenClearCaches = { viewModel.navigateTo(Screen.ClearCaches) },
+                        onBack = onBack
+                    )
+                    Screen.ClearCaches -> ClearCachesScreen(
+                        controller = viewModel.clearCachesController,
                         activeConnection = activeConnection,
                         isExecuting = isExecuting,
                         onBack = onBack

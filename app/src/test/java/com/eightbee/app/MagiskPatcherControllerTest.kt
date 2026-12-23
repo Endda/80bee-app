@@ -21,6 +21,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.StandardCharsets
@@ -37,7 +38,7 @@ class MagiskPatcherControllerTest {
         override val supportsFastboot: Boolean = true,
         var available: Boolean = true,
         var shellResponder: (String) -> String = { "" },
-        var pullResponder: (String, File) -> Unit = { _, _ -> },
+        var pullResponder: (String) -> ByteArray = { ByteArray(0) },
         var flashResponder: (String, ByteArray) -> String = { partition, _ -> "Successfully flashed $partition!" }
     ) : ConnectionManager {
         private val _connectionState = MutableStateFlow(initialState)
@@ -82,13 +83,14 @@ class MagiskPatcherControllerTest {
 
         override suspend fun pullFile(
             remotePath: String,
-            destination: File,
+            output: OutputStream,
             maxBytes: Long,
             onProgress: ((Long) -> Unit)?
         ) {
             onCall("pull $remotePath")
-            pullResponder(remotePath, destination)
-            onProgress?.invoke(destination.length())
+            val bytes = pullResponder(remotePath)
+            output.write(bytes)
+            onProgress?.invoke(bytes.size.toLong())
         }
 
         override suspend fun sendFastbootCommand(command: String): FastbootReply =
@@ -376,7 +378,7 @@ class MagiskPatcherControllerTest {
                     else -> ""
                 }
             },
-            pullResponder = { _, dest -> dest.writeBytes(initBootBytes) },
+            pullResponder = { initBootBytes },
             flashResponder = { partition, _ ->
                 attempt++
                 when (attempt) {
@@ -429,7 +431,7 @@ class MagiskPatcherControllerTest {
         scope: kotlinx.coroutines.CoroutineScope,
         cacheDir: File,
         lsOutput: String = "/data/local/tmp/80bee_patcher/new-boot.img",
-        pullResponder: (String, File) -> Unit
+        pullResponder: (String) -> ByteArray
     ): PatchHarness {
         val bootBytes = buildBootHeader(kernelSize = 0, ramdiskSize = 16384)
         val trace = mutableListOf<String>()
@@ -463,7 +465,7 @@ class MagiskPatcherControllerTest {
     fun startPatching_successTranscript() = runBlocking {
         val cacheDir = tempFolder.newFolder("patch_ok")
         val bootBytes = buildBootHeader(kernelSize = 0, ramdiskSize = 16384)
-        val h = patchHarness(this, cacheDir) { _, dest -> dest.writeBytes(bootBytes) }
+        val h = patchHarness(this, cacheDir) { bootBytes }
 
         h.controller.startPatching()
 
@@ -493,7 +495,7 @@ class MagiskPatcherControllerTest {
             this,
             cacheDir,
             lsOutput = "ls: /data/local/tmp/80bee_patcher/new-boot.img: No such file or directory"
-        ) { _, _ -> throw AssertionError("must not pull") }
+        ) { throw AssertionError("must not pull") }
 
         h.controller.startPatching()
 
@@ -521,8 +523,8 @@ class MagiskPatcherControllerTest {
     @Test
     fun startPatching_pullFailureDeletesPartialFile() = runBlocking {
         val cacheDir = tempFolder.newFolder("patch_pull_fail")
-        val h = patchHarness(this, cacheDir) { _, dest ->
-            dest.writeBytes(byteArrayOf(1, 2, 3))
+        val h = patchHarness(this, cacheDir) {
+            byteArrayOf(1, 2, 3)
             throw IOException("pull broke")
         }
 
@@ -540,7 +542,7 @@ class MagiskPatcherControllerTest {
     fun flashPatchedImage_logTranscripts() = runBlocking {
         val cacheDir = tempFolder.newFolder("flash_logs")
         val bootBytes = buildBootHeader(kernelSize = 0, ramdiskSize = 16384)
-        val h = patchHarness(this, cacheDir) { _, dest -> dest.writeBytes(bootBytes) }
+        val h = patchHarness(this, cacheDir) { bootBytes }
         h.controller.startPatching()
         val failures = ArrayDeque<String?>()
         h.conn.flashResponder = { _, _ -> failures.removeFirst()?.let { throw IOException(it) } ?: "OKAY" }

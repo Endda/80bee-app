@@ -20,9 +20,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.util.Collections
 
 class BackgroundOperationCoordinatorTest {
@@ -45,7 +45,7 @@ class BackgroundOperationCoordinatorTest {
         override suspend fun runShellCommandWithInput(command: String, input: InputStream): String = ""
         override suspend fun runShellCommandLive(command: String, onLineRead: (String) -> Unit) {}
         override suspend fun pushFile(input: InputStream, size: Long, remotePath: String, onProgress: ((Long, Long) -> Unit)?) {}
-        override suspend fun pullFile(remotePath: String, destination: File, maxBytes: Long, onProgress: ((Long) -> Unit)?) {}
+        override suspend fun pullFile(remotePath: String, output: OutputStream, maxBytes: Long, onProgress: ((Long) -> Unit)?) {}
         override suspend fun sendFastbootCommand(command: String): FastbootReply = FastbootReply("OKAY", "")
         override suspend fun flashFastbootImage(partition: String, stream: InputStream, size: Long): String = ""
         override fun isAvailable(): Boolean = available

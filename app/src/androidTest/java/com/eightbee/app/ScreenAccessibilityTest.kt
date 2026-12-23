@@ -36,7 +36,9 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eightbee.app.connection.ConnectionState
+import com.eightbee.app.features.ApkPart
 import com.eightbee.app.features.AppAction
+import com.eightbee.app.features.AppFiles
 import com.eightbee.app.features.AppPermissionsState
 import com.eightbee.app.features.AppPickerState
 import com.eightbee.app.features.BackgroundOperationCoordinator
@@ -45,20 +47,27 @@ import com.eightbee.app.features.CheckAction
 import com.eightbee.app.features.CheckFinding
 import com.eightbee.app.features.CheckQuestion
 import com.eightbee.app.features.CheckResult
+import com.eightbee.app.features.ClearCachesState
 import com.eightbee.app.features.ConfigSyncPause
 import com.eightbee.app.features.DebloaterController
+import com.eightbee.app.features.DefaultAppsState
+import com.eightbee.app.features.DefaultRole
 import com.eightbee.app.features.FastbootCommandPolicy
 import com.eightbee.app.features.KeepQuestion
 import com.eightbee.app.features.NoUndoQuestion
+import com.eightbee.app.features.PLAY_REPAIR_CHECKS
 import com.eightbee.app.features.PRIVACY_CHECKS
 import com.eightbee.app.features.PhoneApp
 import com.eightbee.app.features.PhoneCheckController
 import com.eightbee.app.features.PhoneCheckState
 import com.eightbee.app.features.PhoneSetting
 import com.eightbee.app.features.PrefsTweakStore
+import com.eightbee.app.features.RoleState
+import com.eightbee.app.features.SaveAppState
 import com.eightbee.app.features.SavedTweak
 import com.eightbee.app.features.ScreenDensity
 import com.eightbee.app.features.SettingValue
+import com.eightbee.app.features.StorageSpace
 import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.USED_PHONE_CHECKS
 import com.eightbee.app.features.UndoState
@@ -79,7 +88,9 @@ import com.eightbee.app.ui.BootManagerScreen
 import com.eightbee.app.ui.BootloaderUtilitiesScreen
 import com.eightbee.app.ui.BootloaderWizardBottomSheet
 import com.eightbee.app.ui.BootloaderWizardContent
+import com.eightbee.app.ui.ClearCachesContent
 import com.eightbee.app.ui.DebloaterScreen
+import com.eightbee.app.ui.DefaultAppsContent
 import com.eightbee.app.ui.DeviceDetectionScreen
 import com.eightbee.app.ui.DnsToggleScreen
 import com.eightbee.app.ui.HaInstallerScreen
@@ -87,7 +98,9 @@ import com.eightbee.app.ui.KeepChangeDialog
 import com.eightbee.app.ui.MainScaffold
 import com.eightbee.app.ui.NoUndoDialog
 import com.eightbee.app.ui.PhoneCheckContent
+import com.eightbee.app.ui.PlayRepairContent
 import com.eightbee.app.ui.PrivacyCheckContent
+import com.eightbee.app.ui.SaveAppContent
 import com.eightbee.app.ui.wrapAfterDots
 import com.eightbee.app.ui.PixelMagiskPatcherContent
 import com.eightbee.app.ui.SideloadSheetContent
@@ -371,6 +384,82 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
             listOf(listOf(AppAction.BACKGROUND) to false, listOf(AppAction.PROTECTED_SETTINGS, AppAction.SYSTEM_REPORTS) to true),
             changes
         )
+    }
+
+    @Test
+    fun defaultApps() {
+        val chrome = PhoneApp("com.android.chrome", "Chrome")
+        val other = PhoneApp("com.example.browser.with.a.long.name", "Example Browser")
+        val roles = DefaultRole.entries.map { RoleState(it, chrome.takeIf { _ -> !it.canBeNone }, listOf(chrome, other)) }
+        val single = listOf(RoleState(DefaultRole.HOME, chrome, listOf(chrome)))
+        val chosen = mutableListOf<Pair<DefaultRole, PhoneApp?>>()
+        checkEach(
+            DefaultAppsState(status = "Reading the default apps..."), DefaultAppsState(single), DefaultAppsState(roles, "Browser: Chrome.")
+        ) { state -> DefaultAppsContent(state, enabled = true, onChoose = { role, app -> chosen += role to app }, onBack = {}) }
+        compose.onNodeWithText("Browser: Chrome.").assert(isPoliteLiveRegion)
+
+        fun pick(role: DefaultRole) {
+            compose.onNodeWithText(string(role.descriptionRes)).performScrollTo().performClick()
+            compose.assertAccessible()
+            compose.onNodeWithText("Example Browser").performClick()
+        }
+        pick(DefaultRole.BROWSER)
+        // An app that would see private things is asked about first
+        pick(DefaultRole.SMS)
+        compose.assertAccessible()
+        compose.onNodeWithText(string(R.string.action_cancel)).performClick()
+        assertEquals(listOf(DefaultRole.BROWSER to other), chosen)
+        pick(DefaultRole.SMS)
+        compose.onNodeWithText(string(R.string.default_apps_use)).performClick()
+        assertEquals(DefaultRole.SMS to other, chosen.last())
+    }
+
+    @Test
+    fun saveApp() {
+        val split = AppFiles("4.92.26.1020425048", listOf(ApkPart("/data/app/base.apk", 22_215_562), ApkPart("/data/app/split.apk", 270_546)))
+        val saved = mutableListOf<AppFiles>()
+        checkEach(
+            SaveAppState(tasker, status = "Reading the app..."),
+            SaveAppState(tasker, split, percent = 40, status = "Copying Tasker. Keep the phone connected and 80bee open..."),
+            SaveAppState(tasker, split, status = "Tasker is saved.")
+        ) { state -> SaveAppContent(state, enabled = state.percent == null, onSave = { saved += it }, onBack = {}) }
+        compose.onNodeWithText("Tasker is saved.").assert(isPoliteLiveRegion)
+        compose.onNodeWithText(string(R.string.save_app_button)).performScrollTo().performClick()
+        assertEquals(listOf(split), saved)
+    }
+
+    @Test
+    fun clearCaches() {
+        var cleared = 0
+        checkEach(
+            ClearCachesState(),
+            ClearCachesState(StorageSpace(16_729_985_024, 8_858_599_424), "Done: 205 MB freed.")
+        ) { state -> ClearCachesContent(state, enabled = true, onClear = { cleared++ }, onBack = {}) }
+        compose.onNodeWithText("Done: 205 MB freed.").assert(isPoliteLiveRegion)
+        compose.onNodeWithText(string(R.string.clear_caches_button)).performScrollTo().performClick()
+        assertEquals(1, cleared)
+    }
+
+    @Test
+    fun playRepair() {
+        val connection = FakeConnectionManager(shellResponder = ::deviceShell)
+        val controller = PhoneCheckController({ connection }, eagerRunner(scope, connection), engine, PLAY_REPAIR_CHECKS)
+        controller.start()
+        val (check, healthy) = controller.state.value.findings.single()
+        assertEquals(CheckResult.GOOD, healthy.result)
+        val pressed = mutableListOf<CheckAction>()
+        var opened = 0
+        checkEach(PhoneCheckState(), PhoneCheckState("Done", listOf(check to healthy))) { state ->
+            PlayRepairContent(
+                state, enabled = true, onStart = {}, onAction = { _, action -> pressed += action }, onOpenClearCaches = { opened++ }, onBack = {}
+            )
+        }
+        compose.onNodeWithText(string(R.string.play_repair_caches_open)).performScrollTo().performClick()
+        assertEquals(1, opened)
+        compose.onNodeWithText(string(R.string.play_repair_clear)).performScrollTo().performClick()
+        compose.assertAccessible()
+        compose.onNodeWithText(string(R.string.play_repair_clear_confirm)).performClick()
+        assertEquals(healthy.actions, pressed)
     }
 
     @Test

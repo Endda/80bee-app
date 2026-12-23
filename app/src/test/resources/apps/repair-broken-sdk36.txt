@@ -1,0 +1,21 @@
+$ for p in com.android.providers.downloads com.android.providers.media com.google.android.providers.media.module com.android.providers.media.module com.google.android.gsf com.google.android.gms com.android.vending; do echo "$p $(dumpsys package $p 2>/dev/null | grep -E '^ +User 0: .*installed=' | head -1)"; done
+com.android.providers.downloads     User 0: ceDataInode=999513 deDataInode=794780 installed=false hidden=false suspended=false distractionFlags=0 stopped=true notLaunched=true enabled=0 instant=false virtual=false quarantined=false
+com.android.providers.media     User 0: ceDataInode=999459 deDataInode=794735 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=3 instant=false virtual=false quarantined=false
+com.google.android.providers.media.module     User 0: ceDataInode=999555 deDataInode=794822 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+com.android.providers.media.module 
+com.google.android.gsf     User 0: ceDataInode=999846 deDataInode=795089 installed=true hidden=false suspended=true distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+com.google.android.gms     User 0: ceDataInode=999843 deDataInode=795086 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+com.android.vending     User 0: ceDataInode=999591 deDataInode=794858 installed=true hidden=false suspended=false distractionFlags=0 stopped=true notLaunched=false enabled=3 instant=false virtual=false quarantined=false
+[exit 0]
+$ cmd package install-existing --user 0 com.android.providers.downloads
+Package com.android.providers.downloads installed for user: 0
+[exit 0]
+$ pm enable --user 0 com.android.providers.media
+Package com.android.providers.media new state: enabled
+[exit 0]
+$ pm unsuspend --user 0 com.google.android.gsf
+Package com.google.android.gsf new suspended state: false
+[exit 0]
+$ pm enable --user 0 com.android.vending
+Package com.android.vending new state: enabled
+[exit 0]

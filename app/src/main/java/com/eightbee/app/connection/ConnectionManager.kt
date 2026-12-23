@@ -2,8 +2,9 @@ package com.eightbee.app.connection
 
 import com.eightbee.app.features.MAX_BOOT_IMAGE_BYTES
 import kotlinx.coroutines.flow.StateFlow
-import java.io.File
+import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 
 sealed class ConnectionState {
     object Disconnected : ConnectionState()
@@ -62,11 +63,11 @@ interface ConnectionManager {
     )
 
     /**
-     * Pulls [remotePath] to local [destination].
+     * Copies [remotePath] to [output], which may have part of the file if this throws. Caller owns closing [output].
      */
     suspend fun pullFile(
         remotePath: String,
-        destination: File,
+        output: OutputStream,
         maxBytes: Long = MAX_BOOT_IMAGE_BYTES,
         onProgress: ((Long) -> Unit)? = null
     )
@@ -94,4 +95,14 @@ internal fun quoteRemoteShellPath(remotePath: String): String {
         throw IllegalArgumentException("Invalid remote path: $remotePath")
     }
     return "'$remotePath'"
+}
+
+/** Runs [copy], which returns how many bytes it copied, and makes sure that's all [size] bytes of [remotePath]. */
+internal inline fun pullVerified(remotePath: String, size: Long?, maxBytes: Long, copy: () -> Long) {
+    if (size == null) throw IOException("Unable to stat remote file before pull: $remotePath")
+    if (size <= 0L || size > maxBytes) throw IOException("Unexpected remote file size for $remotePath: $size bytes")
+    val received = copy()
+    if (received != size) {
+        throw IOException("Pull size verification failed for $remotePath: expected $size bytes, got $received")
+    }
 }

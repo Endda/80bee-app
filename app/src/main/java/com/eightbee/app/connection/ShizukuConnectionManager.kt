@@ -1,10 +1,12 @@
 package com.eightbee.app.connection
 
 import android.util.Log
+import com.eightbee.app.features.copyBounded
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,10 +14,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
 import java.io.BufferedReader
-import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
+import java.io.OutputStream
 import java.lang.reflect.Method
 
 class ShizukuConnectionManager : ConnectionManager {
@@ -78,12 +80,28 @@ class ShizukuConnectionManager : ConnectionManager {
 
     override suspend fun pullFile(
         remotePath: String,
-        destination: File,
+        output: OutputStream,
         maxBytes: Long,
         onProgress: ((Long) -> Unit)?
-    ) {
-        throw UnsupportedOperationException("pullFile is only supported over USB OTG.")
+    ): Unit = withWrappedIoError(Dispatchers.IO, "Error reading via Shizuku") {
+        val quoted = quoteRemoteShellPath(remotePath)
+        pullVerified(remotePath, runShellCommand("stat -c %s $quoted").toLongOrNull(), maxBytes) {
+            val process = startProcess("cat $quoted")
+            try {
+                process.inputStream.use { input ->
+                    copyBounded(input, output, maxBytes, "Pulled file exceeded maximum allowed size ($maxBytes bytes)") {
+                        ensureActive()
+                        onProgress?.invoke(it)
+                    }
+                }
+            } finally {
+                process.destroy()
+            }
+        }
     }
+
+    private fun startProcess(command: String): Process =
+        newProcessMethod.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
 
     private suspend fun executeProcess(command: String, input: InputStream?): String = withContext(Dispatchers.IO) {
         if (!isAvailable()) {
@@ -91,7 +109,7 @@ class ShizukuConnectionManager : ConnectionManager {
         }
 
         try {
-            val process = newProcessMethod.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
+            val process = startProcess(command)
             coroutineScope {
                 val inputJob = input?.let { stream ->
                     launch {

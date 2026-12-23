@@ -1,0 +1,25 @@
+$ pm path --user 0 'com.google.android.contacts'
+package:/data/app/~~GpmXmUls0lyo-SriBJztRA==/com.google.android.contacts-e4-34_0O48FVAvMMwqddXQ==/base.apk
+package:/data/app/~~GpmXmUls0lyo-SriBJztRA==/com.google.android.contacts-e4-34_0O48FVAvMMwqddXQ==/split_config.en.apk
+package:/data/app/~~GpmXmUls0lyo-SriBJztRA==/com.google.android.contacts-e4-34_0O48FVAvMMwqddXQ==/split_config.x86_64.apk
+package:/data/app/~~GpmXmUls0lyo-SriBJztRA==/com.google.android.contacts-e4-34_0O48FVAvMMwqddXQ==/split_config.xxhdpi.apk
+[exit 0]
+$ stat -c %s '/data/app/~~GpmXmUls0lyo-SriBJztRA==/com.google.android.contacts-e4-34_0O48FVAvMMwqddXQ==/base.apk' '/data/app/~~GpmXmUls0lyo-SriBJztRA==/com.google.android.contacts-e4-34_0O48FVAvMMwqddXQ==/split_config.en.apk' '/data/app/~~GpmXmUls0lyo-SriBJztRA==/com.google.android.contacts-e4-34_0O48FVAvMMwqddXQ==/split_config.x86_64.apk' '/data/app/~~GpmXmUls0lyo-SriBJztRA==/com.google.android.contacts-e4-34_0O48FVAvMMwqddXQ==/split_config.xxhdpi.apk'
+22215562
+270546
+53570
+139235
+[exit 0]
+$ dumpsys package 'com.google.android.contacts' | grep versionName=
+    versionName=4.92.26.1020425048
+    versionName=4.51.25.737635969
+[exit 0]
+$ pm path --user 0 'com.android.settings'
+package:/system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk
+[exit 0]
+$ stat -c %s '/system_ext/priv-app/SettingsGoogle/SettingsGoogle.apk'
+87348669
+[exit 0]
+$ dumpsys package 'com.android.settings' | grep versionName=
+    versionName=16
+[exit 0]

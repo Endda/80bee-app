@@ -34,7 +34,7 @@
     <!-- Activity -->
     <string name="activity_log">Log</string>
     <string name="activity_undo">Undo</string>
-    <string name="undo_note">80bee saves the old value before it changes a setting. The list is kept in this app, separately for each phone. It covers settings, App Permissions, and the access you turn off in Privacy Check, not removed apps or one-time actions.</string>
+    <string name="undo_note">80bee saves the old value before it changes a setting. The list is kept in this app, separately for each phone. It covers settings, App Permissions, Default Apps, and the access you turn off in Privacy Check, not removed apps or one-time actions.</string>
     <string name="undo_empty">Nothing to undo on this phone.</string>
     <string name="undo_step">Undo</string>
     <string name="undo_step_format">Undo %1$s</string>
@@ -148,12 +148,24 @@
     <string name="tool_used_phone_check_name">Used Phone Check</string>
     <string name="tool_used_phone_check_desc">Before you buy or sell a phone: leftover accounts, company control, payment locks and root.</string>
     <string name="tool_used_phone_check_words">second hand secondhand buying selling trade refurbished ebay locked frp mdm finance loan stolen inspect owner</string>
+    <string name="tool_play_repair_name">Play Store Repair</string>
+    <string name="tool_play_repair_desc">Fix downloads that never start and Google Play services errors, often left behind by removing bloatware.</string>
+    <string name="tool_play_repair_words">google play services keeps stopping stopped download pending waiting checking info broken crash crashing install update apps error debloat</string>
+    <string name="tool_clear_caches_name">Clear Caches</string>
+    <string name="tool_clear_caches_desc">Free up space by clearing every app\'s temporary files at once. Nothing personal is lost.</string>
+    <string name="tool_clear_caches_words">cache storage full space memory junk clean cleaner cleanup delete temporary low</string>
     <string name="tool_debloater_name">Debloater</string>
     <string name="tool_debloater_desc">Uninstall or disable bloatware and system apps, and restore them later.</string>
     <string name="tool_debloater_words">remove delete preinstalled junk carrier ads clean</string>
     <string name="tool_app_permissions_name">App Permissions</string>
     <string name="tool_app_permissions_desc">Give apps like Tasker the special permissions they ask for, and stop Android from closing apps you need.</string>
     <string name="tool_app_permissions_words">grant adb command write secure settings read logs dump usage access overlay draw over automation macrodroid keep alive running background killed kill closes closing stops battery optimization unrestricted alarm notifications late</string>
+    <string name="tool_default_apps_name">Default Apps</string>
+    <string name="tool_default_apps_desc">Choose your browser, home screen, texting, phone, and assistant apps, even if the phone hides the choice.</string>
+    <string name="tool_default_apps_words">launcher default browser sms messages dialer caller id spam assistant gemini bixby links open wrong app set locked</string>
+    <string name="tool_save_app_name">Save an App</string>
+    <string name="tool_save_app_desc">Keep a copy of any app\'s APK, or move it to another phone.</string>
+    <string name="tool_save_app_words">extract extractor apk apks split bundle backup back up download pull export copy transfer old version</string>
     <string name="tool_sideload_name">Sideload</string>
     <string name="tool_sideload_desc">Install apps from APK, APKS, and XAPK files.</string>
     <string name="tool_sideload_words">install apk file app blocked bypass xapk obb</string>
@@ -313,6 +325,73 @@
     <string name="known_app_logcat">Needs permission to show the system log</string>
     <string name="known_app_smart_dock">Needs permission to change protected settings</string>
     <string name="known_app_dns_toggle">Needs permission to switch Private DNS</string>
+
+    <!-- Default Apps: the wording matches the site's (80bee-web/src/js/features/default-apps.js) -->
+    <string name="default_apps_card_title">Pick the app that opens</string>
+    <string name="default_apps_card_desc">For phones that hide or block the choice in Settings. This covers the phone\'s main user, not a work profile or Secure Folder. You can undo every change in the Activity tab.</string>
+    <string name="default_apps_none">None</string>
+    <string name="default_apps_only_one">No other app on this phone can do this.</string>
+    <string name="default_apps_home_title">Home screen</string>
+    <string name="default_apps_home_desc">The launcher that opens when you go home.</string>
+    <string name="default_apps_browser_title">Browser</string>
+    <string name="default_apps_browser_desc">Opens links from other apps.</string>
+    <string name="default_apps_sms_title">Text messages</string>
+    <string name="default_apps_sms_desc">Receives and sends your texts.</string>
+    <string name="default_apps_sms_question_format">Use %1$s for text messages?</string>
+    <string name="default_apps_sms_risk">It can read all your text messages and send new ones. Chats that use RCS may stop working until you go back to the old app.</string>
+    <string name="default_apps_dialer_title">Phone</string>
+    <string name="default_apps_dialer_desc">Shows incoming calls and makes calls.</string>
+    <string name="default_apps_dialer_question_format">Use %1$s for phone calls?</string>
+    <string name="default_apps_dialer_risk">It handles all your calls and can read your call history and contacts.</string>
+    <string name="default_apps_assistant_title">Digital assistant</string>
+    <string name="default_apps_assistant_desc">Opens when you hold the power or home button, or swipe from a corner.</string>
+    <string name="default_apps_assistant_question_format">Use %1$s as your digital assistant?</string>
+    <string name="default_apps_assistant_risk">It can read what\'s on your screen when you open it.</string>
+    <string name="default_apps_caller_title">Caller ID and spam</string>
+    <string name="default_apps_caller_desc">Tells you who is calling and can block spam calls.</string>
+    <string name="default_apps_caller_question_format">Use %1$s for caller ID and spam?</string>
+    <string name="default_apps_caller_risk">It can see who calls you, and block calls.</string>
+    <string name="default_apps_question_note">Only choose an app you trust. You can change it back here or in the Activity tab.</string>
+    <string name="default_apps_use">Use it</string>
+
+    <!-- Save an App: the wording matches the site's (80bee-web/src/modules/save-app.html) -->
+    <string name="save_app_card_title">Keep a copy of an app</string>
+    <string name="save_app_card_desc">Save an app before you remove or update it, or to put it on another phone. Only the app itself is saved. Your sign-ins, settings, and files in it aren\'t. An app made for one brand, or one that came with the phone, may not work on a different phone.</string>
+    <string name="save_app_size_format">%1$s in total.</string>
+    <string name="save_app_version_size_format">Version %1$s, %2$s in total.</string>
+    <string name="save_app_parts_format">It comes in %1$d parts, chosen for this phone\'s screen, processor, and language. They\'re saved together in one .apks file.</string>
+    <string name="save_app_button">Choose where to save it</string>
+    <string name="save_app_no_picker">This device has no app for choosing where to save a file.</string>
+    <string name="save_app_progress">Copying the app</string>
+    <string name="save_app_note">To put a saved app back, open it with Sideload.</string>
+
+    <!-- Play Store Repair: the wording matches the site's (80bee-web/src/js/features/play-repair.js) -->
+    <string name="play_repair_card_title">Get the Play Store working again</string>
+    <string name="play_repair_card_desc">The Play Store stops working when apps it needs were removed or turned off, often while removing bloatware. Check the phone first, and try the Play Store after each fix. This covers the phone\'s main user.</string>
+    <string name="play_repair_apps_title">Apps the Play Store needs</string>
+    <string name="play_repair_broken">These have to be on before the Play Store can work.</string>
+    <string name="play_repair_removed_format">%1$s: removed</string>
+    <string name="play_repair_disabled_format">%1$s: turned off</string>
+    <string name="play_repair_paused_format">%1$s: paused</string>
+    <string name="play_repair_missing_format">Didn\'t come with this phone\'s system, so 80bee can\'t put it back: %1$s</string>
+    <string name="play_repair_good">They\'re all on. If the Play Store still doesn\'t work, clear the caches first (below), then clear the Play Store\'s data.</string>
+    <string name="play_repair_turn_on">Turn them back on</string>
+    <string name="play_repair_turn_on_title">Turn these apps back on?</string>
+    <string name="play_repair_turn_on_message_format">%1$s\n\nIf you removed Google\'s apps on purpose, only do this if you want the Play Store back.</string>
+    <string name="play_repair_turn_on_confirm">Turn on</string>
+    <string name="play_repair_clear">Clear Play Store data</string>
+    <string name="play_repair_clear_title">Clear Play Store data?</string>
+    <string name="play_repair_clear_message">The Play Store\'s settings go back to their defaults: automatic updates, asking before purchases, and parental controls. Set them again afterwards. Your apps, purchases, and Google account stay.\n\nThis can\'t be undone.</string>
+    <string name="play_repair_clear_confirm">Clear data</string>
+    <string name="play_repair_caches_header">Clear caches</string>
+    <string name="play_repair_caches_desc">Damaged temporary files can stop downloads. Nothing personal is lost.</string>
+    <string name="play_repair_caches_open">Open Clear Caches</string>
+
+    <!-- Clear Caches: the wording matches the site's (80bee-web/src/modules/clear-caches.html) -->
+    <string name="clear_caches_card_title">Free up space without losing anything</string>
+    <string name="clear_caches_card_desc">This clears the temporary files of every app at once. Photos, messages, downloads, and sign-ins stay. Apps can open a little slower the first time, and they fill their caches again as you use them.</string>
+    <string name="clear_caches_space_format">%1$s free of %2$s for apps and files.</string>
+    <string name="clear_caches_button">Clear all caches</string>
 
     <!-- Pages of read-only checks: see PhoneCheck.kt -->
     <string name="check_run">Check this phone</string>

@@ -423,12 +423,10 @@ class MagiskPatcherController internal constructor(
                 val remotePatchedPath = "$workspace/new-boot.img"
                 val patchedFile = File.createTempFile("patched_boot_", ".img", cacheDirProvider())
                 try {
-                    connection.pullFile(
-                        remotePath = remotePatchedPath,
-                        destination = patchedFile,
-                        maxBytes = MAX_BOOT_IMAGE_BYTES
-                    ) { received ->
-                        patchStep(0.85f, "Pulling patched image (${formatMegabytes(received)})...")
+                    patchedFile.outputStream().buffered().use { output ->
+                        connection.pullFile(remotePatchedPath, output, MAX_BOOT_IMAGE_BYTES) { received ->
+                            patchStep(0.85f, "Pulling patched image (${formatMegabytes(received)})...")
+                        }
                     }
                     MagiskPatcherHelper.validateBootImageForPartition(
                         patchedFile,

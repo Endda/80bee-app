@@ -10,9 +10,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.Closeable
-import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.CharBuffer
 import java.nio.charset.CodingErrorAction
@@ -283,38 +283,25 @@ internal class AdbStreamOps(
 
     suspend fun pullFile(
         remotePath: String,
-        destination: File,
+        output: OutputStream,
         maxBytes: Long,
         onProgress: ((Long) -> Unit)?
     ): Unit = withContext(ioDispatcher) {
         requireConnected()
         val quotedPath = quoteRemoteShellPath(remotePath)
-        val expectedSize = statRemoteSize(remotePath)
-            ?: throw IOException("Unable to stat remote file before pull: $remotePath")
-        if (expectedSize <= 0L || expectedSize > maxBytes) {
-            throw IOException("Unexpected remote file size for $remotePath: $expectedSize bytes")
-        }
-
-        try {
+        pullVerified(remotePath, statRemoteSize(remotePath), maxBytes) {
             withStream("exec:cat $quotedPath") { stream ->
                 var received = 0L
-                destination.outputStream().buffered().use { out ->
-                    readStreamFully(stream) { bytes ->
-                        received += bytes.size
-                        if (received > maxBytes) {
-                            throw IOException("Pulled file exceeded maximum allowed size ($maxBytes bytes)")
-                        }
-                        out.write(bytes)
-                        onProgress?.invoke(received)
+                readStreamFully(stream) { bytes ->
+                    received += bytes.size
+                    if (received > maxBytes) {
+                        throw IOException("Pulled file exceeded maximum allowed size ($maxBytes bytes)")
                     }
+                    output.write(bytes)
+                    onProgress?.invoke(received)
                 }
-                if (received != expectedSize) {
-                    throw IOException("Pull size verification failed for $remotePath: expected $expectedSize bytes, got $received")
-                }
+                received
             }
-        } catch (e: Exception) {
-            destination.delete()
-            throw e
         }
     }
 }

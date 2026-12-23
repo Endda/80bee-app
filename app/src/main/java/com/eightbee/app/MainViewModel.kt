@@ -15,14 +15,18 @@ import com.eightbee.app.features.AppPermissionsController
 import com.eightbee.app.features.BackgroundOperationCoordinator
 import com.eightbee.app.features.BatteryOptimizerController
 import com.eightbee.app.features.BootloaderWizardController
+import com.eightbee.app.features.ClearCachesController
 import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.DebloaterController
+import com.eightbee.app.features.DefaultAppsController
 import com.eightbee.app.features.DeviceTweaksController
 import com.eightbee.app.features.MagiskPatcherController
+import com.eightbee.app.features.PLAY_REPAIR_CHECKS
 import com.eightbee.app.features.PRIVACY_CHECKS
 import com.eightbee.app.features.PhoneCheckController
 import com.eightbee.app.features.PrefsTweakStore
 import com.eightbee.app.features.PrefsWirelessTargetStore
+import com.eightbee.app.features.SaveAppController
 import com.eightbee.app.features.SideloadController
 import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.UndoController
@@ -84,6 +88,27 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         loadDatabase = { PackageDatabase.loadUltimateDb(application) }
     )
 
+    val defaultAppsController = DefaultAppsController(
+        scope = viewModelScope,
+        connectionProvider = { _activeConnection.value },
+        runner = commandRunner,
+        engine = tweakEngine,
+        loadDatabase = { PackageDatabase.loadUltimateDb(application) }
+    )
+
+    val saveAppController = SaveAppController(
+        scope = viewModelScope,
+        connectionProvider = { _activeConnection.value },
+        runner = commandRunner,
+        loadDatabase = { PackageDatabase.loadUltimateDb(application) }
+    )
+
+    val clearCachesController = ClearCachesController(
+        scope = viewModelScope,
+        connectionProvider = { _activeConnection.value },
+        runner = commandRunner
+    )
+
     val batteryOptimizerController = BatteryOptimizerController(
         scope = viewModelScope,
         connectionProvider = { _activeConnection.value },
@@ -110,6 +135,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         runner = commandRunner,
         engine = tweakEngine,
         checks = PRIVACY_CHECKS
+    )
+
+    val playRepair = PhoneCheckController(
+        connectionProvider = { _activeConnection.value },
+        runner = commandRunner,
+        engine = tweakEngine,
+        checks = PLAY_REPAIR_CHECKS
     )
 
     val undoController = UndoController(
@@ -155,16 +187,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             activeConnection.collectLatest { conn ->
                 deviceTweaksController.forgetDevice()
                 undoController.onConnectionChanged()
-                appPermissionsController.onConnectionChanged()
-                usedPhoneCheck.onConnectionChanged()
-                privacyCheck.onConnectionChanged()
+                forgetPhone()
                 conn?.connectionState?.collect { state ->
                     magiskPatcherController.onConnectionStateChanged(state)
                     deviceTweaksController.onConnectionStateChanged(state)
                     undoController.onConnectionChanged()
-                    appPermissionsController.onConnectionChanged()
-                    usedPhoneCheck.onConnectionChanged()
-                    privacyCheck.onConnectionChanged()
+                    forgetPhone()
                     // A dropped wireless link can't come back by itself (unlike OTG), so leave the dashboard.
                     if (conn === wirelessManager && state == ConnectionState.Disconnected) {
                         setActiveConnection(null)
@@ -172,6 +200,17 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    /** Drops what the tools read, which may be another phone's. */
+    private fun forgetPhone() {
+        appPermissionsController.onConnectionChanged()
+        defaultAppsController.onConnectionChanged()
+        saveAppController.onConnectionChanged()
+        clearCachesController.onConnectionChanged()
+        usedPhoneCheck.onConnectionChanged()
+        playRepair.onConnectionChanged()
+        privacyCheck.onConnectionChanged()
     }
 
     override fun onCleared() {

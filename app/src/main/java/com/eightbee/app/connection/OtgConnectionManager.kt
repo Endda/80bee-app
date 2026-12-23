@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 
 class OtgConnectionManager internal constructor(
     private val filesDirProvider: () -> File,
@@ -302,10 +303,10 @@ class OtgConnectionManager internal constructor(
 
     override suspend fun pullFile(
         remotePath: String,
-        destination: File,
+        output: OutputStream,
         maxBytes: Long,
         onProgress: ((Long) -> Unit)?
-    ) = adbOps.pullFile(remotePath, destination, maxBytes, onProgress)
+    ) = adbOps.pullFile(remotePath, output, maxBytes, onProgress)
 
     override suspend fun sendFastbootCommand(command: String): FastbootReply =
         withWrappedIoError(ioDispatcher, "Error executing Fastboot via OTG") {

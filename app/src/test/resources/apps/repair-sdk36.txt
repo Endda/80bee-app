@@ -1,0 +1,19 @@
+$ for p in com.android.providers.downloads com.android.providers.media com.google.android.providers.media.module com.android.providers.media.module com.google.android.gsf com.google.android.gms com.android.vending; do echo "$p $(dumpsys package $p 2>/dev/null | grep -E '^ +User 0: .*installed=' | head -1)"; done
+com.android.providers.downloads     User 0: ceDataInode=999513 deDataInode=794780 installed=true hidden=false suspended=false distractionFlags=0 stopped=true notLaunched=true enabled=0 instant=false virtual=false quarantined=false
+com.android.providers.media     User 0: ceDataInode=999459 deDataInode=794735 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=1 instant=false virtual=false quarantined=false
+com.google.android.providers.media.module     User 0: ceDataInode=999555 deDataInode=794822 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+com.android.providers.media.module 
+com.google.android.gsf     User 0: ceDataInode=999846 deDataInode=795089 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+com.google.android.gms     User 0: ceDataInode=999843 deDataInode=795086 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false quarantined=false
+com.android.vending     User 0: ceDataInode=999591 deDataInode=794858 installed=true hidden=false suspended=false distractionFlags=0 stopped=true notLaunched=false enabled=1 instant=false virtual=false quarantined=false
+[exit 0]
+$ pm clear --user 0 com.android.vending
+Success
+[exit 0]
+$ df -k /data
+Filesystem       1K-blocks    Used Available Use% Mounted on
+/dev/block/dm-55  16337876 7539444   8650976  47% /data/user/0
+[exit 0]
+$ pm trim-caches 4096G
+
+[exit 0]

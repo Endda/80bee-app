@@ -1,0 +1,120 @@
+$ for p in com.android.providers.downloads com.android.providers.media com.google.android.providers.media.module com.android.providers.media.module com.google.android.gsf com.google.android.gms com.android.vending; do echo "$p $(dumpsys package $p 2>/dev/null | grep -E '^ +User 0: .*installed=' | head -1)"; done
+com.android.providers.downloads     User 0: ceDataInode=0 installed=false hidden=false suspended=false stopped=true notLaunched=true enabled=0 instant=false
+com.android.providers.media     User 0: ceDataInode=114802 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=3 instant=false
+com.google.android.providers.media.module 
+com.android.providers.media.module 
+com.google.android.gsf     User 0: ceDataInode=114925 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+com.google.android.gms     User 0: ceDataInode=114922 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=0 instant=false
+com.android.vending     User 0: ceDataInode=114836 installed=true hidden=false suspended=false stopped=false notLaunched=false enabled=3 instant=false
+[exit 0]
+$ cmd package install-existing --user 0 com.android.providers.downloads
+Package com.android.providers.downloads installed for user: 0
+[exit 0]
+$ pm enable --user 0 com.android.providers.media
+Package com.android.providers.media new state: enabled
+[exit 0]
+$ pm unsuspend --user 0 com.google.android.gsf
+Error: unknown command 'unsuspend'
+usage: pm path [--user USER_ID] PACKAGE
+       pm dump PACKAGE
+       pm install [-lrtsfd] [-i PACKAGE] [--user USER_ID] [PATH]
+       pm install-create [-lrtsfdp] [-i PACKAGE] [-S BYTES]
+               [--install-location 0/1/2]
+               [--force-uuid internal|UUID]
+       pm install-write [-S BYTES] SESSION_ID SPLIT_NAME [PATH]
+       pm install-commit SESSION_ID
+       pm install-abandon SESSION_ID
+       pm uninstall [-k] [--user USER_ID] [--versionCode VERSION_CODE] PACKAGE
+       pm set-installer PACKAGE INSTALLER
+       pm move-package PACKAGE [internal|UUID]
+       pm move-primary-storage [internal|UUID]
+       pm clear [--user USER_ID] PACKAGE
+       pm enable [--user USER_ID] PACKAGE_OR_COMPONENT
+       pm disable [--user USER_ID] PACKAGE_OR_COMPONENT
+       pm disable-user [--user USER_ID] PACKAGE_OR_COMPONENT
+       pm disable-until-used [--user USER_ID] PACKAGE_OR_COMPONENT
+       pm default-state [--user USER_ID] PACKAGE_OR_COMPONENT
+       pm set-user-restriction [--user USER_ID] RESTRICTION VALUE
+       pm hide [--user USER_ID] PACKAGE_OR_COMPONENT
+       pm unhide [--user USER_ID] PACKAGE_OR_COMPONENT
+       pm grant [--user USER_ID] PACKAGE PERMISSION
+       pm revoke [--user USER_ID] PACKAGE PERMISSION
+       pm reset-permissions
+       pm set-app-link [--user USER_ID] PACKAGE {always|ask|never|undefined}
+       pm get-app-link [--user USER_ID] PACKAGE
+       pm set-install-location [0/auto] [1/internal] [2/external]
+       pm get-install-location
+       pm set-permission-enforced PERMISSION [true|false]
+       pm trim-caches DESIRED_FREE_SPACE [internal|UUID]
+       pm create-user [--profileOf USER_ID] [--managed] [--restricted] [--ephemeral] [--guest] USER_NAME
+       pm remove-user USER_ID
+       pm get-max-users
+
+NOTE: 'pm list' commands have moved! Run 'adb shell cmd package'
+  to display the new commands.
+
+pm path: print the path to the .apk of the given PACKAGE.
+
+pm dump: print system state associated with the given PACKAGE.
+
+pm install: install a single legacy package
+pm install-create: create an install session
+    -l: forward lock application
+    -r: replace existing application
+    -t: allow test packages
+    -i: specify the installer package name
+    -s: install application on sdcard
+    -f: install application on internal flash
+    -d: allow version code downgrade (debuggable packages only)
+    -p: partial application install
+    -g: grant all runtime permissions
+    -S: size in bytes of entire session
+
+pm install-write: write a package into existing session; path may
+  be '-' to read from stdin
+    -S: size in bytes of package, required for stdin
+
+pm install-commit: perform install of fully staged session
+pm install-abandon: abandon session
+
+pm set-installer: set installer package name
+
+pm uninstall: removes a package from the system. Options:
+    -k: keep the data and cache directories around after package removal.
+
+pm clear: deletes all data associated with a package.
+
+pm enable, disable, disable-user, disable-until-used, default-state:
+  these commands change the enabled state of a given package or
+  component (written as "package/class").
+
+pm grant, revoke: these commands either grant or revoke permissions
+    to apps. The permissions must be declared as used in the app's
+    manifest, be runtime permissions (protection level dangerous),
+    and the app targeting SDK greater than Lollipop MR1.
+
+pm reset-permissions: revert all runtime permissions to their default state.
+
+pm get-install-location: returns the current install location.
+    0 [auto]: Let system decide the best location
+    1 [internal]: Install on internal device storage
+    2 [external]: Install on external media
+
+pm set-install-location: changes the default install location.
+  NOTE: this is only intended for debugging; using this can cause
+  applications to break and other undersireable behavior.
+    0 [auto]: Let system decide the best location
+    1 [internal]: Install on internal device storage
+    2 [external]: Install on external media
+
+pm trim-caches: trim cache files to reach the given free space.
+
+pm create-user: create a new user with the given USER_NAME,
+  printing the new user identifier of the user.
+
+pm remove-user: remove the user with the given USER_IDENTIFIER,
+  deleting all data associated with that user
+[exit 1]
+$ pm enable --user 0 com.android.vending
+Package com.android.vending new state: enabled
+[exit 0]

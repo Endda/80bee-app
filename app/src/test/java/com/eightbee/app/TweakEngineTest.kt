@@ -430,7 +430,8 @@ class TweakEngineTest {
         val good = listOf(
             "settings/global/x", "device_config/activity_manager/x", "wm/density", "config_sync/config_sync_pause",
             "app_access/accessibility/t.spy/t.spy.Inner\$Acc", "app_access/notifications/t.spy/.Notif",
-            "app_permission/a.b/android.permission.DUMP", "app_op/a.b/GET_USAGE_STATS", "battery_exempt/a.b"
+            "app_permission/a.b/android.permission.DUMP", "app_op/a.b/GET_USAGE_STATS", "battery_exempt/a.b",
+            "app_role/BROWSER"
         )
         for (id in good) {
             assertEquals(id, PhoneSetting.fromId(id)?.id)
@@ -441,7 +442,8 @@ class TweakEngineTest {
             "app_access/accessibility/a.b/c'; reboot", "app_access/accessibility/a.b/c/d", "app_access/accessibility/.b/c",
             "app_permission/a.b", "app_permission/a.b/DUMP", "app_permission/a.b/android.permission.DUMP; reboot",
             "app_permission/a b/android.permission.DUMP", "app_op/a.b/CAMERA", "app_op/a;b/GET_USAGE_STATS", "app_op/a.b",
-            "battery_exempt", "battery_exempt/a.b; reboot", "battery_exempt/a.b/c"
+            "battery_exempt", "battery_exempt/a.b; reboot", "battery_exempt/a.b/c",
+            "app_role", "app_role/SYSTEM_SHELL", "app_role/HOME/x"
         )
         for (id in bad) {
             assertNull(id, PhoneSetting.fromId(id))

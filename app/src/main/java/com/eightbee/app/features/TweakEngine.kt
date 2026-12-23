@@ -169,8 +169,8 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
 
     /**
      * Puts the old values of [settings] back, newest first. A failed one stays in the list, along with what's left of
-     * its step: half a step can be worse than none. Other steps carry on. Changes to an app that has been removed are
-     * forgotten: they went with it.
+     * its step: half a step can be worse than none. Other steps carry on. Changes that need an app that has been
+     * removed are forgotten: there's nothing to go back to.
      */
     suspend fun undo(conn: ConnectionManager, settings: Set<PhoneSetting>): UndoResult {
         val phone = connectedPhone(conn)
@@ -184,7 +184,7 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
                 restore(conn, tweak.setting, old, readIfPossible(conn, tweak.setting))
                 phone.replace(tweak.setting, null)
             } catch (e: TweakException) {
-                if (tweak.setting.app?.let { isAppGone(conn, it) } == true) {
+                if (tweak.setting.appNeededFor(tweak.old?.text)?.let { isAppGone(conn, it) } == true) {
                     phone.replace(tweak.setting, null)
                     continue
                 }

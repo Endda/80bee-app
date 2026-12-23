@@ -1,0 +1,9 @@
+$ pm path --user 0 'com.android.chrome'
+package:/system/app/Chrome/Chrome.apk
+[exit 0]
+$ stat -c %s '/system/app/Chrome/Chrome.apk'
+148799759
+[exit 0]
+$ dumpsys package 'com.android.chrome' | grep versionName=
+    versionName=69.0.3497.100
+[exit 0]

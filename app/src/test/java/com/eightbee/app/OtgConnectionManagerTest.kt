@@ -299,7 +299,7 @@ class OtgConnectionManagerTest {
     }
 
     @Test
-    fun pullFile_writesDestinationAndDeletesOnSizeMismatch() = runBlocking {
+    fun pullFile_copiesTheFileAndFailsOnSizeMismatch() = runBlocking {
         val goodData = "payload-bytes".toByteArray(StandardCharsets.UTF_8)
         FakeAdbServer { dest, server, localId, remoteId ->
             when {
@@ -320,19 +320,17 @@ class OtgConnectionManagerTest {
             }
         }.use { server ->
             val manager = createManager(adbConnection = server.connection)
-            val goodDest = File(tempFolder.root, "good.bin")
+            val good = ByteArrayOutputStream()
             val pulledProgress = mutableListOf<Long>()
-            manager.pullFile("/sdcard/good.bin", goodDest, maxBytes = 1024L) { pulledProgress.add(it) }
-            assertArrayEquals(goodData, goodDest.readBytes())
+            manager.pullFile("/sdcard/good.bin", good, maxBytes = 1024L) { pulledProgress.add(it) }
+            assertArrayEquals(goodData, good.toByteArray())
             assertEquals(listOf(goodData.size.toLong()), pulledProgress)
 
-            val shortDest = File(tempFolder.root, "short.bin")
             try {
-                manager.pullFile("/sdcard/short.bin", shortDest, maxBytes = 1024L)
+                manager.pullFile("/sdcard/short.bin", ByteArrayOutputStream(), maxBytes = 1024L)
                 fail("Expected IOException when pulled bytes != stat size")
             } catch (expected: IOException) {
                 assertTrue(expected.message!!.contains("Pull size verification failed"))
-                assertFalse(shortDest.exists())
             } finally {
                 manager.close()
             }

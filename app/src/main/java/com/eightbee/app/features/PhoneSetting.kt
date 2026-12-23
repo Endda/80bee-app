@@ -17,6 +17,7 @@ enum class TweakError(val text: String) {
     INVALID("The phone doesn't accept that value."),
     REFUSED("The phone didn't make this change."),
     NOT_REQUESTED("This app doesn't ask for that permission."),
+    NOT_ACCEPTED("The phone doesn't accept this app as the default."),
     NO_OLD_VALUE("80bee couldn't read the old value of this setting, so it can't put it back.")
 }
 
@@ -42,6 +43,9 @@ sealed class PhoneSetting(val id: String) {
     /** The app this setting belongs to. When the app is removed, the setting goes with it. */
     open val app: String? = null
 
+    /** The app that has to be on the phone for this setting to go back to [old]. */
+    open fun appNeededFor(old: String?): String? = app
+
     /** Whether the phone can take a moment to show a new value. */
     open val isSlow: Boolean = false
 
@@ -57,7 +61,7 @@ sealed class PhoneSetting(val id: String) {
         fun fromId(id: String): PhoneSetting? {
             if (id == ScreenDensity.id) return ScreenDensity
             if (id == ConfigSyncPause.id) return ConfigSyncPause
-            (AppAccess.fromId(id) ?: appSettingFromId(id))?.let { return it }
+            (AppAccess.fromId(id) ?: AppRole.fromId(id) ?: appSettingFromId(id))?.let { return it }
             val parts = id.split('/')
             return if (parts.size == 3 && KeyValueSetting.isSafe(parts[0], parts[1], parts[2])) {
                 KeyValueSetting(parts[0], parts[1], parts[2])
@@ -241,6 +245,7 @@ private val EXPLANATIONS = listOf(
     "not found|(unknown|invalid) command|no shell command|can't find service|unknown operation string" to TweakError.UNSUPPORTED,
     "allowlist|WRITE_DEVICE_CONFIG" to TweakError.LOCKED,
     "has not requested permission" to TweakError.NOT_REQUESTED,
+    "ExecutionException: java\\.lang\\.RuntimeException: Failed" to TweakError.NOT_ACCEPTED,
     "SecurityException|permission denia" to TweakError.BLOCKED,
     "IllegalArgumentException|NumberFormatException|invalid value" to TweakError.INVALID
 ).map { (pattern, error) -> Regex(pattern, RegexOption.IGNORE_CASE) to error }

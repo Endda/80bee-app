@@ -53,6 +53,10 @@ class ToolCatalogTest {
         assertEquals(listOf(Tool.USED_PHONE_CHECK), find("buying a second-hand phone"))
         assertEquals(listOf(Tool.PRIVACY_CHECK), find("hidden spyware"))
         assertEquals(Tool.APP_PERMISSIONS, find("app closes in background").single())
+        assertEquals(listOf(Tool.DEFAULT_APPS), find("links open in the wrong app"))
+        assertEquals(listOf(Tool.SAVE_APP), find("extract apk"))
+        assertEquals(listOf(Tool.PLAY_REPAIR), find("download pending"))
+        assertEquals(listOf(Tool.CLEAR_CACHES), find("storage full"))
         assertEquals(emptyList<Tool>(), find("zzzz"))
         assertEquals("only the start of a word counts", emptyList<Tool>(), find("attery"))
     }
@@ -76,6 +80,7 @@ class ToolCatalogTest {
             why(Tool.MAGISK_PATCHER, galaxy)
         )
         assertEquals(TextRes(R.string.reason_android, listOf("9")), why(Tool.PRIVATE_DNS, galaxy))
+        assertEquals(TextRes(R.string.reason_android, listOf("10")), why(Tool.DEFAULT_APPS, galaxy))
         assertNull("not read yet", why(Tool.PRIVATE_DNS, ConnectedPhone()))
         assertNull("not read yet", why(Tool.MAGISK_PATCHER, ConnectedPhone(supportsFastboot = true)))
 

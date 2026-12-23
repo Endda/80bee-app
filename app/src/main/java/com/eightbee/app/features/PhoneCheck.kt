@@ -25,7 +25,7 @@ enum class CheckResult(@param:StringRes val labelRes: Int, val count: (Int) -> S
 }
 
 /** Asked before a [CheckAction] that changes something. */
-data class CheckQuestion(val title: TextRes, val message: TextRes)
+data class CheckQuestion(val title: TextRes, val message: TextRes, @param:StringRes val confirmRes: Int = R.string.check_turn_off)
 
 /** A button on a check's card. [run] returns how it went, then the check runs again. */
 class CheckAction(

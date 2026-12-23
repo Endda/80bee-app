@@ -14,6 +14,8 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
+import java.util.Locale
+import kotlin.math.roundToInt
 
 internal const val MAX_SIDELOAD_APK_ENTRIES = 200
 internal const val MAX_SIDELOAD_BYTES = 4L * 1024 * 1024 * 1024
@@ -185,6 +187,13 @@ internal suspend fun ConnectionManager.runShellExact(command: String): ShellResu
 
 /** [text] as one word for the phone's shell, whatever it contains. */
 internal fun shellQuote(text: String): String = "'${text.replace("'", "'\\''")}'"
+
+/** A size to show, in thousands like Android's own settings. */
+internal fun formatBytes(bytes: Long): String = when {
+    bytes >= 1_000_000_000 -> String.format(Locale.US, "%.1f GB", bytes / 1e9)
+    bytes >= 1_000_000 -> "${(bytes / 1e6).roundToInt()} MB"
+    else -> "${(bytes / 1e3).roundToInt()} KB"
+}
 
 internal fun sha256Hex(bytes: ByteArray): String =
     MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

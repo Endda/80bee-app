@@ -57,7 +57,10 @@ internal fun PhoneCheckScreen(
     content(state, isConnected && !isExecuting)
 }
 
-/** A page of checks: what it does, a button to run them, and a card for each result. [note] goes above the button. */
+/**
+ * A page of checks: what it does, a button to run them, and a card for each result.
+ * [note] goes above the button and [footer] below the results.
+ */
 @Composable
 fun PhoneCheckContent(
     title: String,
@@ -68,6 +71,7 @@ fun PhoneCheckContent(
     onStart: () -> Unit,
     onAction: (PhoneCheck, CheckAction) -> Unit,
     onBack: () -> Unit,
+    footer: @Composable () -> Unit = {},
     note: @Composable () -> Unit = {}
 ) {
     // Belongs to these results: with another phone's, or newer ones, the question is gone.
@@ -77,7 +81,7 @@ fun PhoneCheckContent(
             ConfirmDialog(
                 title = question.title.text().wrapAfterDots(),
                 message = question.message.text(),
-                confirmLabel = stringResource(R.string.check_turn_off),
+                confirmLabel = stringResource(question.confirmRes),
                 onConfirm = {
                     asking = null
                     onAction(check, action)
@@ -110,6 +114,7 @@ fun PhoneCheckContent(
                 }
             }
         }
+        footer()
     }
 }
 

@@ -1,20 +1,11 @@
 package com.eightbee.app.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.BuildConfig
 import com.eightbee.app.R
@@ -121,50 +112,14 @@ private fun VisionControlRow(row: VisionRow, state: VisionState, onChange: (Stri
             note = note
         )
     } else {
-        ChoiceRow(title, description, note, state, onChange)
-    }
-}
-
-/** A setting with a list of values. Tapping anywhere on it opens the list. */
-@Composable
-private fun ChoiceRow(title: String, description: String, note: String?, state: VisionState, onChange: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = state.value != null, role = Role.DropdownList) { expanded = true }
-                .padding(vertical = 8.dp)
-        ) {
-            SettingText(title, description, note)
-            if (state.value != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        state.valueLabel,
-                        modifier = Modifier.weight(1f, fill = false),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            state.options.orEmpty().forEach { option ->
-                val isCurrent = option.value == state.value
-                DropdownMenuItem(
-                    text = { Text(option.label) },
-                    onClick = {
-                        expanded = false
-                        if (!isCurrent) onChange(option.value)
-                    },
-                    modifier = Modifier.semantics { selected = isCurrent },
-                    trailingIcon = if (isCurrent) {
-                        { Icon(Icons.Filled.Check, contentDescription = null) }
-                    } else null
-                )
-            }
-        }
+        ChoiceRow(
+            title = title,
+            description = description,
+            valueLabel = state.valueLabel.takeIf { state.value != null },
+            choices = state.options.orEmpty().map { option ->
+                Choice(option.label, isCurrent = option.value == state.value) { onChange(option.value) }
+            },
+            note = note
+        )
     }
 }
