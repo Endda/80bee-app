@@ -30,6 +30,8 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
     val connectionState by connection.connectionState.collectAsState()
     val settings by viewModel.deviceTweaksController.settings.collectAsState()
     val resources = LocalResources.current
+    val blocks by viewModel.internetBlockController.state.collectAsState()
+    val isExecuting by viewModel.isExecuting.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
     var showSideloadSheet by remember { mutableStateOf(false) }
 
@@ -77,6 +79,12 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
             }
         }
 
+        BlockOffer(
+            blocks.content.orEmpty(),
+            enabled = !isExecuting,
+            onBlockAgain = viewModel.internetBlockController::blockAgain,
+            onLeave = viewModel.internetBlockController::unblock
+        )
         Spacer(modifier = Modifier.height(8.dp))
         SearchField(query = query, onQueryChange = { query = it }, label = stringResource(R.string.search_label))
         if (query.isNotBlank()) {

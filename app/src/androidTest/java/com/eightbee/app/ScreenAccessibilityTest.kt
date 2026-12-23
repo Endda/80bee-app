@@ -121,6 +121,17 @@ import com.eightbee.app.ui.UndoListContent
 import com.eightbee.app.ui.VisionComfortContent
 import com.eightbee.app.ui.WorkingIndicator
 import com.eightbee.app.ui.theme.EightBeeAppTheme
+import com.eightbee.app.features.BlockQuestion
+import com.eightbee.app.features.BlockedApp
+import com.eightbee.app.features.ClosingKind
+import com.eightbee.app.features.Closings
+import com.eightbee.app.features.DEVELOPER_CHECKS
+import com.eightbee.app.features.WhyAppsCloseState
+import com.eightbee.app.ui.BlockDialog
+import com.eightbee.app.ui.DeveloperCheckScreen
+import com.eightbee.app.ui.InternetBlockContent
+import com.eightbee.app.ui.WhyAppsCloseContent
+import java.time.LocalDateTime
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -345,7 +356,7 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
         compose.assertAccessible()
     }
 
-    private val tasker = PhoneApp("net.dinglisch.android.taskerm", "Tasker", R.string.known_app_tasker)
+    private val tasker = PhoneApp("net.dinglisch.android.taskerm", "Tasker", TextRes(R.string.known_app_tasker))
 
     @Test
     fun appPicker() {
@@ -529,6 +540,68 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
         compose.assertAccessible()
         compose.onNodeWithText(string(R.string.play_repair_clear_confirm)).performClick()
         assertEquals(healthy.actions, pressed)
+    }
+
+    @Test
+    fun whyAppsClose() {
+        val closings = ClosingKind.entries.mapIndexed { i, kind -> Closings(kind, times = i + 1, LocalDateTime.of(2026, 12, 23, 10, 27)) }
+        val opened = mutableListOf<Screen>()
+        var refreshed = 0
+        checkEach(
+            WhyAppsCloseState(tasker),
+            WhyAppsCloseState(tasker, problem = "The phone didn't give its whole record. Try again."),
+            WhyAppsCloseState(tasker, record = emptyMap()),
+            WhyAppsCloseState(tasker, record = mapOf(tasker.packageName to closings))
+        ) { state -> WhyAppsCloseContent(state, onRefresh = { refreshed++ }, onOpen = { opened += it }, onBack = {}) }
+        compose.onNodeWithText(string(R.string.closings_refresh)).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.closings_open_permissions)).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.closings_open_developer)).performScrollTo().performClick()
+        assertEquals(1, refreshed)
+        assertEquals(listOf(Screen.AppPermissions, Screen.DeveloperCheck), opened)
+    }
+
+    @Test
+    fun developerCheck() {
+        val connection = FakeConnectionManager(shellResponder = ::deviceShell)
+        val controller = PhoneCheckController({ connection }, eagerRunner(scope, connection), engine, DEVELOPER_CHECKS)
+        controller.start()
+        compose.waitUntil(20_000) { controller.state.value.findings.isNotEmpty() }
+        checkTool { DeveloperCheckScreen(controller, connection, isExecuting = false, onBack = {}) }
+        compose.onNodeWithText(controller.state.value.status).assert(isPoliteLiveRegion)
+    }
+
+    @Test
+    fun internetBlock() {
+        val on = BlockedApp("com.example.game.with.a.long.name", "Example Game", isOn = true)
+        val ended = BlockedApp(tasker.packageName, tasker.name, isOn = false)
+        val unblocked = mutableListOf<List<BlockedApp>>()
+        var again = 0
+        checkEach(
+            SettingPageState(status = "Reading the blocked apps..."),
+            SettingPageState(emptyList()),
+            SettingPageState(listOf(on, ended), "Tasker: internet blocked.")
+        ) { state ->
+            InternetBlockContent(
+                state, AppPickerState(listOf(tasker)), enabled = true, onIncludeSystem = {}, onPick = {},
+                onUnblock = { unblocked += it }, onBlockAgain = { again++ }, onBack = {}
+            )
+        }
+        compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(0)
+        compose.onNodeWithText("Tasker: internet blocked.").performScrollTo().assert(isPoliteLiveRegion)
+        compose.onNodeWithText(string(R.string.block_again)).performScrollTo().performClick()
+        compose.onNodeWithText(string(R.string.block_leave)).performScrollTo().performClick()
+        compose.onNodeWithContentDescription("${string(R.string.block_unblock)} ${on.name}").performScrollTo().performClick()
+        assertEquals(1, again)
+        assertEquals(listOf(listOf(ended), listOf(on)), unblocked)
+    }
+
+    @Test
+    fun internetBlockQuestion() {
+        var confirmed = 0
+        show { BlockDialog(BlockQuestion(tasker, listOf("com.example.first.shared", "com.example.second.shared")), { confirmed++ }, {}) }
+        compose.assertAccessible()
+        compose.onNodeWithText(string(R.string.block_confirm)).performClick()
+        assertEquals(1, confirmed)
     }
 
     @Test

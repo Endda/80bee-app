@@ -65,13 +65,16 @@ class SettingPageController<T : Any>(
     }
 
     /** Makes a change that can be undone, then shows what the phone has now. */
-    fun change(step: TweakStep) {
+    fun change(step: TweakStep) = perform { conn -> if (engine.apply(conn, step)) "${step.label}." else TweakEngine.NOT_CHANGED }
+
+    /** Like [change], for a [task] of its own. It returns how it went. */
+    fun perform(task: suspend (ConnectionManager) -> String) {
         if (_state.value.content == null) return
         val changed = phone
         runner.run("Changing $what...") { conn ->
             if (phone != changed) throw IOException("Nothing was changed: the phone was disconnected.")
             val outcome = try {
-                if (engine.apply(conn, step)) "${step.label}." else TweakEngine.NOT_CHANGED
+                task(conn)
             } catch (e: TweakException) {
                 showAfter(e.message.orEmpty(), conn, changed)
                 throw e

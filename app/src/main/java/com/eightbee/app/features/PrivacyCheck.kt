@@ -1,5 +1,6 @@
 package com.eightbee.app.features
 
+import com.eightbee.app.PackageDatabase
 import com.eightbee.app.R
 import com.eightbee.app.TextRes
 import com.eightbee.app.connection.ConnectionManager
@@ -186,12 +187,17 @@ private fun MutableMap<String, OpenedScreen>.putLast(opened: OpenedScreen) {
     put(opened.app, opened)
 }
 
+/** The apps of [user] that are allowed to do this. */
+internal suspend fun readAppsAllowed(conn: ConnectionManager, op: AppOpKind, user: String): List<String> {
+    val lines = conn.readLines("appops query-op --user $user ${op.name} allow && echo $DONE")
+    if (DONE !in lines) throw UnusableAnswerException(R.string.check_no_app_list)
+    return lines.filter { it != DONE && PackageDatabase.isValidPackageName(it) } // "No operations." if there are none
+}
+
 private suspend fun checkOverlays(conn: ConnectionManager): CheckFinding {
     val user = readCurrentUser(conn)
     val added = readAddedApps(conn, user).map { it.name }
-    val lines = conn.readLines("appops query-op --user $user SYSTEM_ALERT_WINDOW allow && echo $DONE")
-    if (DONE !in lines) throw UnusableAnswerException(R.string.check_no_app_list)
-    val allowed = lines.filter { it in added }
+    val allowed = readAppsAllowed(conn, AppOpKind.SYSTEM_ALERT_WINDOW, user).filter { it in added }
     if (allowed.isEmpty()) return CheckFinding(CheckResult.GOOD, R.string.privacy_overlays_none)
     return CheckFinding(CheckResult.WARN, R.string.privacy_overlays_found, allowed.map { named(R.string.check_name_only, it) })
 }

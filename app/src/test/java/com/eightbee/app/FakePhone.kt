@@ -2,6 +2,7 @@ package com.eightbee.app
 
 import com.eightbee.app.features.AppOpKind
 import com.eightbee.app.features.CommandRunner
+import com.eightbee.app.features.DataSaver
 import com.eightbee.app.features.FixedRotation
 import com.eightbee.app.features.IgnoredAppDirections
 import com.eightbee.app.features.PhoneSetting
@@ -52,6 +53,17 @@ internal class FakePhone(vararg values: Pair<String, String>) {
     var size = "1080x2400"
     var sizeOverride: String? = null
     val missingApps = mutableSetOf<String>()
+
+    /** Installed apps with their numbers, for what asks for those. */
+    val uids = mutableMapOf<String, Int>()
+    var blockListIsOn = false
+    val blockedApps = mutableSetOf<String>()
+
+    /** Android forgets which apps are blocked. */
+    fun restart() {
+        blockListIsOn = false
+        blockedApps.clear()
+    }
 
     /** The special permissions that apps ask for, without "android.permission.". */
     val requested = mutableMapOf<String, List<String>>()
@@ -113,6 +125,7 @@ internal class FakePhone(vararg values: Pair<String, String>) {
         }
         answerApps(command)?.let { return it }
         answerRotation(command)?.let { return it }
+        answerNetwork(command)?.let { return it }
         return when (command) {
             "getprop ro.serialno" -> Reply(serial)
             "getprop ro.build.version.sdk" -> Reply(sdk.toString())
@@ -166,6 +179,10 @@ internal class FakePhone(vararg values: Pair<String, String>) {
             }
             return Reply() // Android 16 says nothing either way
         }
+        ALLOWED_APPS.matchEntire(command)?.destructured?.let { (name) ->
+            val apps = values.filter { (id, mode) -> id.startsWith("app_op/") && id.endsWith("/$name") && mode == "allow" }.keys
+            return Reply((apps.map { it.split('/')[1] }.ifEmpty { listOf("No operations.") } + "done").joinToString("\n"))
+        }
         if (command == "dumpsys deviceidle whitelist") {
             val apps = values.keys.filter { it.startsWith("battery_exempt/") }.map { "user,${it.substringAfter('/')},10123" }
             return Reply((listOf("system,com.android.shell,2000") + apps).joinToString("\n"))
@@ -180,6 +197,32 @@ internal class FakePhone(vararg values: Pair<String, String>) {
             return Reply((listOf("Package [$app] (1):", "requested permissions:") + names + "install permissions:" + granted).joinToString("\n"))
         }
         return null
+    }
+
+    /** As captured in test/resources/tweaks/internet-* and data-saver-*. */
+    private fun answerNetwork(command: String): Reply? {
+        if (command == "pm list packages --user 0 -U") return Reply(uids.map { (app, uid) -> "package:$app uid:$uid" }.joinToString("\n"))
+        if (command == DataSaver.readCommand) {
+            return Reply("Restrict background status: ${if (values[DataSaver.id] == DataSaver.ON) "enabled" else "disabled"}")
+        }
+        if (command.startsWith("cmd netpolicy set restrict-background ")) {
+            values[DataSaver.id] = if (command.endsWith("true")) DataSaver.ON else DataSaver.OFF
+            return Reply()
+        }
+        val (verb, value, app) = INTERNET.find(command)?.destructured ?: return null
+        val action = "$verb $value".trim()
+        if (sdk < 33) return Reply("No shell command implementation.\nNo shell command implementation.")
+        val list = if (action == "get") "chain:${if (blockListIsOn) "enabled" else "disabled"}\n" else ""
+        val uid = uids[app] ?: return Reply("${list}android.content.pm.PackageManager\$NameNotFoundException: $app", 255)
+        when (action) {
+            "get" -> return Reply("$list$app:${if (app in blockedApps) "deny" else "allow"}")
+            "set false" -> {
+                blockedApps += app
+                blockListIsOn = true
+            }
+            else -> blockedApps -= app
+        }
+        return Reply("${if (action == "set false") "Disabled" else "Enabled"} networking for $app, appId $uid")
     }
 
     /** As captured in test/resources/tweaks/rotation-*. */
@@ -213,6 +256,8 @@ internal class FakePhone(vararg values: Pair<String, String>) {
         private val APP_OP = Regex("appops (get|set) --user 0 (\\S+) (\\S+)(?: (\\S+))?")
         private val EXEMPTION = Regex("dumpsys deviceidle whitelist ([+-])(\\S+)")
         private val PERMISSION_CHANGE = Regex("pm (grant|revoke) --user 0 (\\S+) android\\.permission\\.(\\S+)")
+        private val INTERNET = Regex("cmd connectivity (get|set)-package-networking-enabled (?:(true|false) )?(\\S+)")
+        private val ALLOWED_APPS = Regex("appops query-op --user 0 (\\S+) allow && echo done")
         private val ROTATION = Regex("wm (fixed-to-user-rotation|[gs]et-ignore-orientation-request)(?: (\\S+))?")
         private val ACCESS_LIST = Regex("settings --user 0 get secure (enabled_\\w+)")
         private val ACCESS_CHANGE = Regex("settings --user 0 put secure (enabled_\\w+)")

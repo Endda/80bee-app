@@ -28,7 +28,7 @@ import com.eightbee.app.R
 import com.eightbee.app.features.AppPickerState
 import com.eightbee.app.features.PhoneApp
 
-/** A page with the phone's apps, to choose one from. */
+/** A page with the phone's apps, to choose one from. [header] goes between the introduction and the list. */
 @Composable
 fun AppPickerContent(
     title: String,
@@ -37,7 +37,8 @@ fun AppPickerContent(
     state: AppPickerState,
     onIncludeSystem: (Boolean) -> Unit,
     onPick: (PhoneApp) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    header: @Composable () -> Unit = {}
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val shown = remember(state.apps, query) { state.apps?.filter { it.matches(query) } }
@@ -46,6 +47,7 @@ fun AppPickerContent(
         LazyColumn(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
             item {
                 ToolIntroCard(title = introTitle, description = intro)
+                header()
                 Spacer(modifier = Modifier.height(24.dp))
                 ToolSectionHeader(stringResource(R.string.app_picker_header))
                 Spacer(modifier = Modifier.height(8.dp))
@@ -81,8 +83,8 @@ private fun AppRow(app: PhoneApp, onClick: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        app.noteRes?.let {
-            Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+        app.note?.let {
+            Text(it.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
         }
     }
     HorizontalDivider()

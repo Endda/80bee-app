@@ -13,6 +13,7 @@ internal fun appSettingFromId(id: String): PhoneSetting? {
     val parts = id.split('/')
     val app = parts.getOrNull(1)?.takeIf(PackageDatabase::isValidPackageName) ?: return null
     return when {
+        parts[0] == AppInternet.PREFIX && parts.size == 2 -> AppInternet(app)
         parts[0] == BatteryExemption.PREFIX && parts.size == 2 -> BatteryExemption(app)
         parts[0] == AppPermission.PREFIX && parts.size == 3 && AppPermission.isSafe(parts[2]) -> AppPermission(app, parts[2])
         parts[0] == AppOp.PREFIX && parts.size == 3 -> AppOpKind.entries.find { it.name == parts[2] }?.let { AppOp(app, it) }
@@ -59,7 +60,8 @@ enum class AppOpKind(val unset: String) {
     RUN_ANY_IN_BACKGROUND(AppOp.ALLOW),
 
     /** Android 11 and newer. */
-    AUTO_REVOKE_PERMISSIONS_IF_UNUSED(AppOp.DEFAULT)
+    AUTO_REVOKE_PERMISSIONS_IF_UNUSED(AppOp.DEFAULT),
+    MOCK_LOCATION(AppOp.DENY)
 }
 
 data class AppOp(override val app: String, val kind: AppOpKind) : PhoneSetting("$PREFIX/$app/${kind.name}") {
@@ -85,8 +87,9 @@ data class AppOp(override val app: String, val kind: AppOpKind) : PhoneSetting("
         const val PREFIX = "app_op"
         const val ALLOW = "allow"
         const val IGNORE = "ignore"
+        const val DENY = "deny"
         const val DEFAULT = "default"
-        private val MODES = setOf(ALLOW, IGNORE, "deny", DEFAULT, "foreground")
+        private val MODES = setOf(ALLOW, IGNORE, DENY, DEFAULT, "foreground")
     }
 }
 

@@ -1,8 +1,8 @@
 package com.eightbee.app.features
 
-import androidx.annotation.StringRes
 import com.eightbee.app.BloatInfo
 import com.eightbee.app.PackageDatabase
+import com.eightbee.app.TextRes
 import com.eightbee.app.connection.ConnectionManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
 
-/** An app on the phone. One with a note is listed first. */
-data class PhoneApp(val packageName: String, val name: String, @param:StringRes val noteRes: Int? = null) {
+/** An app on the phone. One with a [note] is listed first. */
+data class PhoneApp(val packageName: String, val name: String, val note: TextRes? = null) {
     fun matches(query: String): Boolean = "$name $packageName".contains(query.trim(), ignoreCase = true)
 }
 
@@ -41,10 +41,12 @@ class AppPicker(
     private val _state = MutableStateFlow(AppPickerState())
     val state: StateFlow<AppPickerState> = _state.asStateFlow()
     private var refreshJob: Job? = null
+    private var notes: Map<String, TextRes> = emptyMap()
 
     /** Drops the list, which may be another phone's. */
     fun clear() {
         refreshJob?.cancel()
+        notes = emptyMap()
         _state.value = AppPickerState()
     }
 
@@ -53,8 +55,9 @@ class AppPicker(
         refresh()
     }
 
-    /** Reads the list again. The old one stays until then. */
-    fun refresh() {
+    /** Reads the list again. The old one stays until then. [notes] are about single apps, by package name. */
+    fun refresh(notes: Map<String, TextRes> = this.notes) {
+        this.notes = notes
         refreshJob?.cancel()
         val conn = connectionProvider()
         if (conn?.isShellReady != true) {
@@ -64,7 +67,7 @@ class AppPicker(
         val includesSystem = _state.value.includesSystem
         refreshJob = scope.launch(dispatcher) {
             val read = try {
-                AppPickerState(readApps(conn, includesSystem), includesSystem)
+                AppPickerState(readApps(conn, includesSystem, notes), includesSystem)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -74,7 +77,7 @@ class AppPicker(
         }
     }
 
-    private suspend fun readApps(conn: ConnectionManager, includesSystem: Boolean): List<PhoneApp> {
+    private suspend fun readApps(conn: ConnectionManager, includesSystem: Boolean, notes: Map<String, TextRes>): List<PhoneApp> {
         val result = conn.runShellExact("pm list packages --user 0" + if (includesSystem) "" else " -3")
         if (result.hasFailed) throw IOException(result.output)
         val database = loadDatabase()
@@ -82,8 +85,8 @@ class AppPicker(
             .filter(PackageDatabase::isValidPackageName)
             .map { app ->
                 val known = featured[app]
-                PhoneApp(app, known?.name ?: appName(app, database[app]), known?.noteRes)
+                PhoneApp(app, known?.name ?: appName(app, database[app]), notes[app] ?: known?.let { TextRes(it.noteRes) })
             }
-            .sortedWith(compareBy<PhoneApp> { it.noteRes == null }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+            .sortedWith(compareBy<PhoneApp> { it.note == null }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     }
 }

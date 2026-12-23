@@ -60,6 +60,9 @@ class ToolCatalogTest {
         assertEquals(listOf(Tool.FORCE_ROTATION), find("lock landscape"))
         assertEquals(listOf(Tool.PLAY_REPAIR), find("download pending"))
         assertEquals(listOf(Tool.CLEAR_CACHES), find("storage full"))
+        assertEquals(listOf(Tool.WHY_APPS_CLOSE), find("app keeps crashing").filter { it != Tool.PLAY_REPAIR })
+        assertEquals(listOf(Tool.DEVELOPER_CHECK), find("mock location"))
+        assertEquals(listOf(Tool.INTERNET_BLOCK), find("firewall"))
         assertEquals(emptyList<Tool>(), find("zzzz"))
         assertEquals("only the start of a word counts", emptyList<Tool>(), find("attery"))
     }
@@ -85,6 +88,8 @@ class ToolCatalogTest {
         assertEquals(TextRes(R.string.reason_android, listOf("9")), why(Tool.PRIVATE_DNS, galaxy))
         assertEquals(TextRes(R.string.reason_android, listOf("10")), why(Tool.DEFAULT_APPS, galaxy))
         assertEquals(TextRes(R.string.reason_android, listOf("12")), why(Tool.CUSTOM_COLORS, galaxy))
+        assertEquals(TextRes(R.string.reason_android, listOf("11")), why(Tool.WHY_APPS_CLOSE, galaxy))
+        assertEquals(TextRes(R.string.reason_android, listOf("13")), why(Tool.INTERNET_BLOCK, galaxy))
         assertNull("not read yet", why(Tool.PRIVATE_DNS, ConnectedPhone()))
         assertNull("not read yet", why(Tool.MAGISK_PATCHER, ConnectedPhone(supportsFastboot = true)))
 

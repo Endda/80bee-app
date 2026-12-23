@@ -27,7 +27,7 @@ import org.junit.Test
 /** The rules are the site's: see 80bee-web/scripts/test-app-permissions.js. */
 class AppPermissionsTest {
     private val engine = TweakEngine(FakeTweakStore())
-    private val tasker = PhoneApp("net.dinglisch.android.taskerm", "Tasker", R.string.known_app_tasker)
+    private val tasker = PhoneApp("net.dinglisch.android.taskerm", "Tasker", TextRes(R.string.known_app_tasker))
     private val names = listOf("WRITE_SECURE_SETTINGS", "READ_LOGS", "DUMP", "BATTERY_STATS", "PACKAGE_USAGE_STATS", "SYSTEM_ALERT_WINDOW")
 
     private fun permissions(vararg names: String) = names.map { "android.permission.$it" }.toSet()

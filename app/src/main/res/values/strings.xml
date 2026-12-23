@@ -154,6 +154,12 @@
     <string name="tool_clear_caches_name">Clear Caches</string>
     <string name="tool_clear_caches_desc">Free up space by clearing every app\'s temporary files at once. Nothing personal is lost.</string>
     <string name="tool_clear_caches_words">cache storage full space memory junk clean cleaner cleanup delete temporary low</string>
+    <string name="tool_why_apps_close_name">Why Apps Close</string>
+    <string name="tool_why_apps_close_desc">See why an app keeps closing: a crash, too little memory, or something that stopped it.</string>
+    <string name="tool_why_apps_close_words">crash crashes crashing crashed killed kill stops stopping quits freezes frozen not responding background reload restarts music memory ram died</string>
+    <string name="tool_developer_check_name">Developer Settings Check</string>
+    <string name="tool_developer_check_desc">Find forgotten developer settings that make a phone act strangely, and turn them off.</string>
+    <string name="tool_developer_check_words">options debug debugging leftover forgotten weird strange odd slow animation mock fake location gps touches pointer lines borders right to left data saver wireless adb reset</string>
     <string name="tool_debloater_name">Debloater</string>
     <string name="tool_debloater_desc">Uninstall or disable bloatware and system apps, and restore them later.</string>
     <string name="tool_debloater_words">remove delete preinstalled junk carrier ads clean</string>
@@ -199,6 +205,9 @@
     <string name="tool_private_dns_name">Private DNS</string>
     <string name="tool_private_dns_desc">Encrypt DNS lookups and block ads and trackers without installing an app.</string>
     <string name="tool_private_dns_words">adblock adblocker blocker internet web malware security</string>
+    <string name="tool_internet_block_name">Internet Block</string>
+    <string name="tool_internet_block_desc">Cut one app off from the internet until the phone restarts, without a VPN.</string>
+    <string name="tool_internet_block_words">firewall offline deny access app data wifi mobile cellular netguard stop ads network restrict</string>
     <string name="tool_boot_manager_name">Boot Manager</string>
     <string name="tool_boot_manager_desc">Restart into Recovery, the bootloader (Fastboot), or Fastbootd.</string>
     <string name="tool_boot_manager_words">restart reset oem stuck</string>

@@ -67,6 +67,15 @@ enum class Tool(
         ToolGroup.CHECK, R.string.tool_clear_caches_name, R.string.tool_clear_caches_desc,
         R.string.tool_clear_caches_words, ToolState.BETA, Screen.ClearCaches
     ),
+    WHY_APPS_CLOSE(
+        ToolGroup.CHECK, R.string.tool_why_apps_close_name, R.string.tool_why_apps_close_desc,
+        R.string.tool_why_apps_close_words, ToolState.BETA, Screen.WhyAppsClose,
+        ToolNeeds(minSdk = Build.VERSION_CODES.R, minAndroid = "11")
+    ),
+    DEVELOPER_CHECK(
+        ToolGroup.CHECK, R.string.tool_developer_check_name, R.string.tool_developer_check_desc,
+        R.string.tool_developer_check_words, ToolState.BETA, Screen.DeveloperCheck
+    ),
     DEBLOATER(
         ToolGroup.APPS, R.string.tool_debloater_name, R.string.tool_debloater_desc,
         R.string.tool_debloater_words, ToolState.STABLE, Screen.Debloater
@@ -129,6 +138,11 @@ enum class Tool(
         ToolGroup.NETWORK, R.string.tool_private_dns_name, R.string.tool_private_dns_desc,
         R.string.tool_private_dns_words, ToolState.STABLE, Screen.DnsToggle,
         ToolNeeds(minSdk = Build.VERSION_CODES.P, minAndroid = "9")
+    ),
+    INTERNET_BLOCK(
+        ToolGroup.NETWORK, R.string.tool_internet_block_name, R.string.tool_internet_block_desc,
+        R.string.tool_internet_block_words, ToolState.BETA, Screen.InternetBlock,
+        ToolNeeds(minSdk = Build.VERSION_CODES.TIRAMISU, minAndroid = "13")
     ),
     BOOT_MANAGER(
         ToolGroup.BOOT, R.string.tool_boot_manager_name, R.string.tool_boot_manager_desc,

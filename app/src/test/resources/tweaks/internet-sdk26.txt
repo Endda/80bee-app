@@ -1,0 +1,4 @@
+$ cmd connectivity get-chain3-enabled && cmd connectivity get-package-networking-enabled com.android.chrome
+No shell command implementation.
+No shell command implementation.
+[exit 0]

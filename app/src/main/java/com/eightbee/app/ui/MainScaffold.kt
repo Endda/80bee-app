@@ -182,6 +182,24 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                         activeConnection = activeConnection,
                         onBack = onBack
                     )
+                    Screen.WhyAppsClose -> WhyAppsCloseScreen(
+                        controller = viewModel.whyAppsCloseController,
+                        activeConnection = activeConnection,
+                        onOpen = viewModel::navigateTo,
+                        onBack = onBack
+                    )
+                    Screen.DeveloperCheck -> DeveloperCheckScreen(
+                        controller = viewModel.developerCheck,
+                        activeConnection = activeConnection,
+                        isExecuting = isExecuting,
+                        onBack = onBack
+                    )
+                    Screen.InternetBlock -> InternetBlockScreen(
+                        controller = viewModel.internetBlockController,
+                        activeConnection = activeConnection,
+                        isExecuting = isExecuting,
+                        onBack = onBack
+                    )
                     Screen.StatusBarIcons -> StatusBarIconsScreen(
                         controller = viewModel.statusBarIconsController,
                         activeConnection = activeConnection,

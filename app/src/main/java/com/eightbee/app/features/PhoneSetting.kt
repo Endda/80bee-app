@@ -62,7 +62,7 @@ sealed class PhoneSetting(val id: String) {
         fun deviceConfig(namespace: String, key: String): PhoneSetting = KeyValueSetting("device_config", namespace, key)
 
         fun fromId(id: String): PhoneSetting? {
-            listOf(ScreenDensity, ConfigSyncPause, FixedRotation, IgnoredAppDirections).find { it.id == id }?.let { return it }
+            listOf(ScreenDensity, ConfigSyncPause, DataSaver, FixedRotation, IgnoredAppDirections).find { it.id == id }?.let { return it }
             (AppAccess.fromId(id) ?: AppRole.fromId(id) ?: appSettingFromId(id))?.let { return it }
             val parts = id.split('/')
             return if (parts.size == 3 && KeyValueSetting.isSafe(parts[0], parts[1], parts[2])) {
@@ -162,6 +162,25 @@ data object ConfigSyncPause : PhoneSetting("config_sync/config_sync_pause") {
     }
 
     override fun writeCommand(value: String?): String = "device_config set_sync_disabled_for_tests $value"
+}
+
+/** Whether most apps are kept from using mobile data in the background, [ON] or [OFF]. */
+data object DataSaver : PhoneSetting("data_saver/data_saver") {
+    const val ON = "on"
+    const val OFF = "off"
+    private val STATE = Regex("Restrict background status: (enabled|disabled)")
+
+    override val readCommand = "cmd netpolicy get restrict-background"
+
+    override fun accepts(value: String?): Boolean = value == ON || value == OFF
+
+    override suspend fun read(conn: ConnectionManager): String {
+        val result = conn.runForTweak(readCommand)
+        val (state) = STATE.matchEntire(result.output.trim())?.destructured ?: throw result.explain()
+        return if (state == "enabled") ON else OFF
+    }
+
+    override fun writeCommand(value: String?): String = "cmd netpolicy set restrict-background ${value == ON}"
 }
 
 /** What an app was allowed to do, and the setting that lists the services with this access. */

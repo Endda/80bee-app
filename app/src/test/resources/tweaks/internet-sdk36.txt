@@ -1,0 +1,26 @@
+$ cmd connectivity get-chain3-enabled && cmd connectivity get-package-networking-enabled com.android.chrome
+chain:disabled
+com.android.chrome:allow
+[exit 0]
+
+$ cmd connectivity set-package-networking-enabled false com.android.chrome && cmd connectivity set-chain3-enabled true
+Disabled networking for com.android.chrome, appId 10150
+[exit 0]
+
+$ cmd connectivity get-chain3-enabled && cmd connectivity get-package-networking-enabled com.android.settings
+chain:enabled
+com.android.settings:allow
+[exit 0]
+
+$ cmd connectivity get-chain3-enabled && cmd connectivity get-package-networking-enabled no.such.app
+chain:enabled
+android.content.pm.PackageManager$NameNotFoundException: no.such.app
+[exit 255]
+
+$ cmd connectivity set-package-networking-enabled false no.such.app && cmd connectivity set-chain3-enabled true
+android.content.pm.PackageManager$NameNotFoundException: no.such.app
+[exit 255]
+
+$ cmd connectivity set-package-networking-enabled true com.android.chrome
+Enabled networking for com.android.chrome, appId 10150
+[exit 0]

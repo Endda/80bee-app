@@ -19,9 +19,12 @@ import com.eightbee.app.features.ClearCachesController
 import com.eightbee.app.features.CommandRunner
 import com.eightbee.app.features.DebloaterController
 import com.eightbee.app.features.CustomColors
+import com.eightbee.app.features.DEVELOPER_CHECKS
+import com.eightbee.app.features.InternetBlockController
 import com.eightbee.app.features.ScreenRotation
 import com.eightbee.app.features.SettingPageController
 import com.eightbee.app.features.StatusBarIcons
+import com.eightbee.app.features.WhyAppsCloseController
 import com.eightbee.app.features.readDefaultApps
 import com.eightbee.app.features.DeviceTweaksController
 import com.eightbee.app.features.MagiskPatcherController
@@ -147,12 +150,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         checks = PLAY_REPAIR_CHECKS
     )
 
+    val developerCheck = PhoneCheckController(
+        connectionProvider = { _activeConnection.value },
+        runner = commandRunner,
+        engine = tweakEngine,
+        checks = DEVELOPER_CHECKS
+    )
+
+    val whyAppsCloseController = WhyAppsCloseController(
+        scope = viewModelScope,
+        connectionProvider = { _activeConnection.value },
+        loadDatabase = { PackageDatabase.loadUltimateDb(application) }
+    )
+
+    val internetBlockController = InternetBlockController(
+        scope = viewModelScope,
+        connectionProvider = { _activeConnection.value },
+        runner = commandRunner,
+        engine = tweakEngine,
+        loadDatabase = { PackageDatabase.loadUltimateDb(application) }
+    )
+
     val undoController = UndoController(
         scope = viewModelScope,
         connectionProvider = { _activeConnection.value },
         runner = commandRunner,
         engine = tweakEngine,
-        onUndone = deviceTweaksController::refreshSettings
+        onUndone = {
+            deviceTweaksController.refreshSettings()
+            internetBlockController.refresh() // Home may be offering to block an app again
+        }
     )
 
     val bootloaderWizardController = BootloaderWizardController(
@@ -218,6 +245,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         usedPhoneCheck.onConnectionChanged()
         playRepair.onConnectionChanged()
         privacyCheck.onConnectionChanged()
+        developerCheck.onConnectionChanged()
+        whyAppsCloseController.onConnectionChanged()
+        internetBlockController.onConnectionChanged()
     }
 
     override fun onCleared() {

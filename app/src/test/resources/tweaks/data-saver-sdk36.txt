@@ -1,0 +1,11 @@
+$ cmd netpolicy get restrict-background
+Restrict background status: disabled
+[exit 0]
+
+$ cmd netpolicy set restrict-background true
+
+[exit 0]
+
+$ cmd netpolicy set restrict-background false
+
+[exit 0]
