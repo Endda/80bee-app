@@ -61,6 +61,15 @@ class TweakEngineTest {
         throw AssertionError()
     }
 
+    @Test
+    fun whereNobodyCanAnswerAChangeThatCantBeUndoneIsNotMade() = runBlocking {
+        val quiet = TweakEngine(FakeTweakStore(), canAsk = false)
+        val phone = FakePhone().apply { serial = "" } // no serial number, so nowhere to save the old value
+        val step = TweakStep(Tool.PRIVATE_DNS, "Test change", listOf(SettingChange(PhoneSetting.global("private_dns_mode"), "off")))
+        assertFalse(quiet.apply(phone.connection, step))
+        assertEquals(emptyList<String>(), phone.writes)
+    }
+
     /** Runs [block], giving [reply] to every question. Returns how many there were and the last one's `canRead`. */
     private fun answering(reply: Boolean, block: suspend () -> Unit): Pair<Int, Boolean?> = runBlocking {
         var count = 0

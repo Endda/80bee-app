@@ -49,6 +49,7 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
         }
     }
 
+    SideloadBottomSheet(viewModel.sideloadController)
     noUndoQuestion?.let { NoUndoDialog(it) }
     keepQuestion?.let { KeepChangeDialog(it) }
 
@@ -220,6 +221,7 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                     )
                     Screen.DnsToggle -> DnsToggleScreen(
                         controller = viewModel.deviceTweaksController,
+                        isLocal = activeConnection?.isLocal == true,
                         onBack = onBack
                     )
                     Screen.BootloaderUtilities -> BootloaderUtilitiesScreen(

@@ -3,6 +3,7 @@ package com.eightbee.app
 import android.app.Application
 import android.content.Context
 import android.hardware.usb.UsbManager
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.eightbee.app.connection.AdbServiceDiscovery
@@ -59,7 +60,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _activeConnection = MutableStateFlow<ConnectionManager?>(null)
     val activeConnection: StateFlow<ConnectionManager?> = _activeConnection.asStateFlow()
 
-    private val commandRunner = CommandRunner(viewModelScope, connectionProvider = { _activeConnection.value })
+    private val commandRunner = CommandRunner(
+        viewModelScope,
+        connectionProvider = { _activeConnection.value },
+        lock = (application as EightBeeApplication).commandLock
+    )
     val output: StateFlow<String> = commandRunner.output
     val isExecuting: StateFlow<Boolean> = commandRunner.isExecuting
     val snackbarEvents: SharedFlow<String> = commandRunner.snackbarEvents
@@ -194,6 +199,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         connectionProvider = { _activeConnection.value }
     )
 
+    private val _waitingApk = MutableStateFlow<Uri?>(null)
+
+    /** An APK from another app, to be loaded once a phone is connected. */
+    val waitingApk: StateFlow<Uri?> = _waitingApk.asStateFlow()
+
     val magiskPatcherController = MagiskPatcherController(
         application = application,
         scope = viewModelScope,
@@ -284,6 +294,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _currentScreen.value = Screen.Dashboard
     }
 
+    /**
+     * Loads an APK that another app sent, now or once a phone is connected. Any app can do that at any time, so it never
+     * replaces a file that's already loaded or waiting: a tap meant for one app could install another.
+     * Returns false if 80bee is in the middle of something.
+     */
+    fun openApk(uri: Uri): Boolean {
+        val isFlashing = bootloaderWizardController.state.value !is BootloaderWizardState.Idle ||
+            magiskPatcherController.state.value.isActive
+        val isAnotherWaiting = _waitingApk.value.let { it != null && it != uri }
+        if (sideloadController.isBusy || isFlashing || isAnotherWaiting) return false
+        if (_activeConnection.value == null) {
+            _waitingApk.value = uri
+        } else {
+            sideloadController.startSideload(uri, isFromOtherApp = true)
+        }
+        return true
+    }
+
+    fun forgetWaitingApk() {
+        _waitingApk.value = null
+    }
+
     fun setActiveConnection(connection: ConnectionManager?) {
         if (_activeConnection.value === wirelessManager && connection !== wirelessManager) {
             viewModelScope.launch { wirelessManager.disconnect() }
@@ -292,6 +324,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         backgroundOperations.connectionManager = connection
         if (connection == null) {
             resetNavigation()
+            // It was read for this phone. A running install reports its own error.
+            if (sideloadController.state.value !is SideloadState.Installing) sideloadController.clear()
+        } else {
+            _waitingApk.value?.let { sideloadController.startSideload(it, isFromOtherApp = true) }
+            forgetWaitingApk()
         }
     }
 }

@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,7 +46,15 @@ class SideloadController internal constructor(
     val state: StateFlow<SideloadState> = _state.asStateFlow()
     private var activeJob: Job? = null
 
-    fun startSideload(uri: Uri) {
+    /** Whether a file is being loaded or installed, or waits for the user's answer. */
+    val isBusy: Boolean
+        get() = when (_state.value) {
+            is SideloadState.CopyingAndParsing, is SideloadState.ConfigReady, is SideloadState.Installing -> true
+            is SideloadState.Idle, is SideloadState.Success, is SideloadState.Error -> false
+        }
+
+    /** Loads the file and shows what's in it. Only [executeInstall] installs it. */
+    fun startSideload(uri: Uri, isFromOtherApp: Boolean = false) {
         val app = checkNotNull(application) { "Application is required to parse sideload URIs." }
         activeJob?.cancel()
         deletePendingApkFiles()
@@ -143,6 +152,7 @@ class SideloadController internal constructor(
                     connectionProvider()?.takeIf { it.isAvailable() }?.sdkInt() ?: 0
                 }.getOrDefault(0)
 
+                ensureActive() // the user may have closed it while the file was still being copied
                 _state.value = SideloadState.ConfigReady(
                     appLabel = appLabel,
                     packageName = packageName,
@@ -152,13 +162,15 @@ class SideloadController internal constructor(
                     apkFiles = tempFiles,
                     isArchive = isArchive,
                     archiveName = fileName,
-                    targetDeviceSdk = targetDeviceSdk
+                    targetDeviceSdk = targetDeviceSdk,
+                    isFromOtherApp = isFromOtherApp
                 )
             } catch (e: CancellationException) {
                 deleteApkFiles(tempFiles)
                 throw e
             } catch (e: Exception) {
                 deleteApkFiles(tempFiles)
+                ensureActive()
                 _state.value = SideloadState.Error(
                     "Failed to parse APK: ${e.localizedMessage ?: e.message}",
                     InstallStep.CHECK_CONNECTION

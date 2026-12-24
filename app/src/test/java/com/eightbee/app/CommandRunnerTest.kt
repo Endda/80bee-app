@@ -4,6 +4,7 @@ import com.eightbee.app.connection.ConnectionManager
 import com.eightbee.app.connection.ConnectionState
 import com.eightbee.app.connection.FastbootReply
 import com.eightbee.app.features.CommandRunner
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,6 +12,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -45,6 +48,20 @@ class CommandRunnerTest {
         body(runner)
         collector.cancel()
         events
+    }
+
+    @Test
+    fun runnersThatShareALockTakeTurns() = runBlocking {
+        val lock = Mutex()
+        val (app, tile) = List(2) { CommandRunner(this, { StubConnection }, Dispatchers.Unconfined, lock) }
+        val finish = CompletableDeferred<Unit>()
+        val steps = mutableListOf<String>()
+        app.run("Working...") { finish.await(); steps += "app"; "" }
+        tile.run("Working...") { steps += "tile"; "" }
+        assertEquals(emptyList<String>(), steps)
+        finish.complete(Unit)
+        yield()
+        assertEquals(listOf("app", "tile"), steps)
     }
 
     @Test

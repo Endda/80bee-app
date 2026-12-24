@@ -3,13 +3,19 @@ package com.eightbee.app
 import android.app.PendingIntent
 import android.util.Log
 import android.content.BroadcastReceiver
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
+import android.database.ContentObserver
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
@@ -21,6 +27,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import com.eightbee.app.connection.OtgConnectionManager
+import com.eightbee.app.features.DeviceTweaksController
 import androidx.compose.foundation.layout.Box
 import com.eightbee.app.ui.DeviceDetectionScreen
 import com.eightbee.app.ui.MainScaffold
@@ -59,6 +66,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The tile and Android's own Settings can change this phone's Private DNS while 80bee shows it. */
+    private val dnsObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean) {
+            if (viewModel.activeConnection.value?.isLocal == true) viewModel.deviceTweaksController.refreshSettings()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -66,6 +80,12 @@ class MainActivity : ComponentActivity() {
 
         registerUsbReceiver()
         checkInitialUsbDevices()
+        listOf(DeviceTweaksController.DNS_MODE_KEY, DeviceTweaksController.DNS_HOST_KEY).forEach {
+            contentResolver.registerContentObserver(Settings.Global.getUriFor(it), false, dnsObserver)
+        }
+
+        // A restored or reopened activity gets its old intent again.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) openApk(intent)
 
         setContent {
             EightBeeAppTheme {
@@ -75,6 +95,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     val activeConnection by viewModel.activeConnection.collectAsState()
                     val bootloaderWizardState by viewModel.bootloaderWizardController.state.collectAsState()
+                    val waitingApk by viewModel.waitingApk.collectAsState()
                     val patcherState by viewModel.magiskPatcherController.state.collectAsState()
 
                     Box(modifier = Modifier.fillMaxSize()) {
@@ -94,6 +115,8 @@ class MainActivity : ComponentActivity() {
                                 onRequestShizukuPermission = {
                                     viewModel.shizukuManager.requestPermission(SHIZUKU_REQUEST_CODE)
                                 },
+                                hasWaitingApk = waitingApk != null,
+                                onForgetApk = viewModel::forgetWaitingApk,
                                 onConnect = { connection ->
                                     viewModel.setActiveConnection(connection)
                                 }
@@ -182,6 +205,15 @@ class MainActivity : ComponentActivity() {
         if (UsbManager.ACTION_USB_DEVICE_ATTACHED == intent.action) {
             intent.usbDeviceExtra()?.let { handleUsbDevice(it) }
         }
+        openApk(intent)
+    }
+
+    /** "Open with": loads the APK that another app sent. Installing it takes a tap on Install. */
+    private fun openApk(intent: Intent) {
+        val uri = intent.data ?: return
+        // Only content, since 80bee could read its own private files through a file address.
+        if (intent.action != Intent.ACTION_VIEW || uri.scheme != ContentResolver.SCHEME_CONTENT) return
+        if (!viewModel.openApk(uri)) Toast.makeText(this, R.string.open_apk_busy, Toast.LENGTH_LONG).show()
     }
 
     private fun Intent.usbDeviceExtra(): UsbDevice? =
@@ -195,6 +227,7 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         super.onDestroy()
         unregisterReceiver(usbReceiver)
+        contentResolver.unregisterContentObserver(dnsObserver)
     }
 
     companion object {

@@ -33,12 +33,10 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
     val blocks by viewModel.internetBlockController.state.collectAsState()
     val isExecuting by viewModel.isExecuting.collectAsState()
     var query by rememberSaveable { mutableStateOf("") }
-    var showSideloadSheet by remember { mutableStateOf(false) }
 
     val apkPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             viewModel.sideloadController.startSideload(uri)
-            showSideloadSheet = true
         }
     }
     val openTool: (Tool) -> Unit = { tool ->
@@ -117,12 +115,5 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                 )
             }
         }
-    }
-
-    if (showSideloadSheet) {
-        SideloadBottomSheet(
-            controller = viewModel.sideloadController,
-            onDismiss = { showSideloadSheet = false }
-        )
     }
 }

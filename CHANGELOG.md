@@ -24,6 +24,8 @@ All notable changes to **80bee** are documented in this file.
 - New **Why Apps Close** tool (Beta), the same as on 80bee.com. Does an app keep closing on you? It reads Android's own record and tells you if the app crashed, froze, ran out of memory, or was stopped by something else. It needs Android 11 or newer.
 - New **Developer Settings Check** tool (Beta), the same as on 80bee.com. It finds developer settings that were left on and make a phone act strangely, such as "Don't keep activities" or a fake location app, and turns them off. You can undo every change.
 - New **Internet Block** tool (Beta). Cut one app off from the internet without a VPN. Android forgets the block when the phone restarts, so 80bee offers to block the same apps again on Home. It needs Android 13 or newer.
+- New **Private DNS tile** (Beta) for Quick Settings, the panel you swipe down. Tap it to turn Private DNS off (some hotel and airport Wi-Fi needs that), and tap it again to go back to your last server. It needs Shizuku and Android 9 or newer. You can add it from the Private DNS tool.
+- You can now open an APK with 80bee from your file manager or browser (Beta). 80bee shows you what's in it first, and nothing is installed until you tap **Install**.
 - Changing the display size, in Vision and Comfort or in UI Adjustments, now asks if your phone still looks right. If you don't tap **Keep** within 15 seconds, the old size comes back.
 - Screen readers can jump between headings on every screen. They also tell you when 80bee is working, when it's ready again, and when Sideload, the Bootloader wizard, or the Magisk Patcher moves to its next step.
 - Checkboxes and switches now read out what they're for, and you can tap anywhere on the row to change them.

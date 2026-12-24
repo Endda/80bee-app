@@ -19,7 +19,9 @@ import kotlinx.coroutines.sync.withLock
 class CommandRunner(
     private val scope: CoroutineScope,
     private val connectionProvider: () -> ConnectionManager?,
-    private val dispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** Runners that share a lock take turns. */
+    private val lock: Mutex = Mutex()
 ) {
     private val _output = MutableStateFlow("Ready.")
     val output: StateFlow<String> = _output.asStateFlow()
@@ -29,8 +31,6 @@ class CommandRunner(
 
     private val _snackbarEvents = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val snackbarEvents: SharedFlow<String> = _snackbarEvents.asSharedFlow()
-
-    private val mutex = Mutex()
 
     /**
      * Runs [block] exclusively, showing [initialStatus] while it works and its result (or error) when done.
@@ -43,7 +43,7 @@ class CommandRunner(
     ) {
         val connection = connectionProvider() ?: return
         scope.launch(dispatcher) {
-            mutex.withLock {
+            lock.withLock {
                 _isExecuting.value = true
                 _output.value = initialStatus
                 try {

@@ -66,7 +66,12 @@ class KeepQuestion {
  * Failures are thrown as [TweakException]. Except for [list], call it from a [CommandRunner] job, so only one change
  * runs at a time.
  */
-class TweakEngine(private val store: TweakStore, private val now: () -> Long = System::currentTimeMillis) {
+class TweakEngine(
+    private val store: TweakStore,
+    /** False where nobody can answer a question. Changes that can't be undone aren't made there. */
+    private val canAsk: Boolean = true,
+    private val now: () -> Long = System::currentTimeMillis
+) {
     private val _question = MutableStateFlow<NoUndoQuestion?>(null)
 
     /** The question the user has to answer before the current change goes on. */
@@ -239,6 +244,7 @@ class TweakEngine(private val store: TweakStore, private val now: () -> Long = S
         }
 
     private suspend fun ask(label: String, canRead: Boolean): Boolean {
+        if (!canAsk) return false
         val question = NoUndoQuestion(label, canRead)
         _question.value = question
         try {

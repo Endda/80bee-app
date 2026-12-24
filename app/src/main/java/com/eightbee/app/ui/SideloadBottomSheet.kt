@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -101,34 +102,35 @@ private val SIDELOAD_TROUBLESHOOTING_TIPS = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SideloadBottomSheet(
-    controller: SideloadController,
-    onDismiss: () -> Unit
-) {
+fun SideloadBottomSheet(controller: SideloadController) {
     val sideloadState by controller.state.collectAsState()
-    val dismissAndClear = {
-        controller.clear()
-        onDismiss()
-    }
+    if (sideloadState is SideloadState.Idle) return
 
     ModalBottomSheet(
         onDismissRequest = {
-            if (sideloadState !is SideloadState.Installing &&
-                sideloadState !is SideloadState.CopyingAndParsing
-            ) {
-                dismissAndClear()
-            }
+            if (sideloadState !is SideloadState.Installing) controller.clear()
         },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         // The default handle is narrower than a 48dp touch target.
         dragHandle = { BottomSheetDefaults.DragHandle(width = 48.dp) }
     ) {
+        IgnoreCoveredTaps()
         SideloadSheetContent(
             state = sideloadState,
             onInstall = controller::executeInstall,
-            onDismiss = dismissAndClear
+            onDismiss = controller::clear
         )
     }
+}
+
+/**
+ * Another app can open this sheet, and Android won't ask again before 80bee installs something. So taps don't count
+ * while another app's window covers it. Android 12 and newer block most of those taps already.
+ */
+@Composable
+internal fun IgnoreCoveredTaps() {
+    val window = LocalView.current.rootView
+    SideEffect { window.filterTouchesWhenObscured = true }
 }
 
 @Composable
@@ -254,6 +256,14 @@ private fun ConfigView(
 
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     Spacer(modifier = Modifier.height(16.dp))
+
+    if (config.isFromOtherApp) {
+        AlertBanner(
+            message = stringResource(R.string.sideload_from_other_app),
+            tone = AlertTone.Info,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+    }
 
     if (config.isArchive) {
         Surface(

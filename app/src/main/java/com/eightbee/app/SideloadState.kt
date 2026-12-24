@@ -17,7 +17,9 @@ sealed class SideloadState {
         val apkFiles: List<File>,
         val isArchive: Boolean,
         val archiveName: String,
-        val targetDeviceSdk: Int = 0
+        val targetDeviceSdk: Int = 0,
+        /** Another app sent this file, perhaps without the user asking for it. */
+        val isFromOtherApp: Boolean = false
     ) : SideloadState()
 
     data class Installing(

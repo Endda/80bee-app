@@ -251,7 +251,7 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
     fun bootManager() = checkTool { BootManagerScreen(tweaks) {} }
 
     @Test
-    fun privateDns() = checkTool { DnsToggleScreen(tweaks) {} }
+    fun privateDns() = checkTool { DnsToggleScreen(tweaks, isLocal = true) {} }
 
     @Test
     fun homeAssistant() = checkTool { HaInstallerScreen(tweaks) {} }
@@ -659,6 +659,7 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
         checkEach(
             SideloadState.CopyingAndParsing,
             ready,
+            ready.copy(isFromOtherApp = true),
             SideloadState.Installing(InstallStep.STREAM_APKS, setOf(InstallStep.CHECK_CONNECTION), "File 1 of 2"),
             SideloadState.Success("Example Mail"),
             SideloadState.Error("INSTALL_FAILED_VERSION_DOWNGRADE", InstallStep.COMMIT_INSTALL)
@@ -806,7 +807,7 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
     }
 
     private fun showConnections() = show {
-        DeviceDetectionScreen(viewModel.shizukuManager, viewModel.otgManager, viewModel.wirelessController, {}, {})
+        DeviceDetectionScreen(viewModel.shizukuManager, viewModel.otgManager, viewModel.wirelessController, {}, hasWaitingApk = true, {}, {})
     }
 
     private fun checkTool(screen: @Composable () -> Unit) {

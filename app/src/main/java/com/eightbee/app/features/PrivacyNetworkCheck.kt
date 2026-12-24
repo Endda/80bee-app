@@ -96,11 +96,11 @@ private val TURN_OFF_PROXY = CheckAction(
 }
 
 private suspend fun checkDns(conn: ConnectionManager): CheckFinding {
-    val mode = conn.read("settings get global private_dns_mode")
-    if (mode == "off") return CheckFinding(CheckResult.GOOD, R.string.privacy_dns_off)
+    val mode = conn.read("settings get global ${DeviceTweaksController.DNS_MODE_KEY}")
+    if (mode == DeviceTweaksController.DNS_OFF) return CheckFinding(CheckResult.GOOD, R.string.privacy_dns_off)
     if (mode == "null" || mode == "opportunistic") return CheckFinding(CheckResult.GOOD, R.string.privacy_dns_automatic)
-    val host = conn.read("settings get global private_dns_specifier")
-    if (mode != "hostname" || host.isEmpty() || host == "null") throw UnusableAnswerException(R.string.privacy_dns_unreadable)
+    val host = conn.read("settings get global ${DeviceTweaksController.DNS_HOST_KEY}")
+    if (mode != DeviceTweaksController.DNS_HOSTNAME || host.isEmpty() || host == "null") throw UnusableAnswerException(R.string.privacy_dns_unreadable)
     if (PrivateDnsServer.entries.any { it.host == host }) return CheckFinding(CheckResult.GOOD, named(R.string.privacy_dns_known_format, host))
     return CheckFinding(CheckResult.WARN, R.string.privacy_dns_found, listOf(named(R.string.check_name_only, host)))
 }

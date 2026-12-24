@@ -1,17 +1,23 @@
 package com.eightbee.app.ui
 
+import android.app.StatusBarManager
+import android.content.ComponentName
+import android.graphics.drawable.Icon
+import android.os.Build
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.eightbee.app.PrivateDnsTileService
 import com.eightbee.app.R
 import com.eightbee.app.features.DeviceTweaksController
 import com.eightbee.app.features.PrivateDnsServer
 
 @Composable
-fun DnsToggleScreen(controller: DeviceTweaksController, onBack: () -> Unit) {
+fun DnsToggleScreen(controller: DeviceTweaksController, isLocal: Boolean, onBack: () -> Unit) {
     val settings by controller.settings.collectAsState()
     var customDnsHost by remember { mutableStateOf("") }
 
@@ -105,5 +111,38 @@ fun DnsToggleScreen(controller: DeviceTweaksController, onBack: () -> Unit) {
         ) {
             Text(stringResource(R.string.dns_apply_custom))
         }
+
+        if (isLocal) {
+            Spacer(modifier = Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(16.dp))
+            TileSection()
+        }
+    }
+}
+
+/** The Quick Settings tile, which changes the phone 80bee is on. */
+@Composable
+private fun TileSection() {
+    ToolSectionHeader(stringResource(R.string.dns_tile_header), stringResource(R.string.dns_tile_desc))
+    Spacer(modifier = Modifier.height(16.dp))
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        val context = LocalContext.current
+        val name = stringResource(R.string.tool_private_dns_name)
+        FilledTonalButton(
+            onClick = {
+                context.getSystemService(StatusBarManager::class.java).requestAddTileService(
+                    ComponentName(context, PrivateDnsTileService::class.java),
+                    name,
+                    Icon.createWithResource(context, R.drawable.ic_tile_dns),
+                    context.mainExecutor
+                ) {}
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(stringResource(R.string.dns_tile_add))
+        }
+    } else {
+        Text(stringResource(R.string.dns_tile_add_by_hand), style = MaterialTheme.typography.bodyMedium)
     }
 }

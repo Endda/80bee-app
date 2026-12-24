@@ -794,6 +794,14 @@
     <string name="dns_custom_desc">Supply any TLS-capable DNS provider URL endpoint (DoT hostname).</string>
     <string name="dns_custom_label">Private DNS Hostname (e.g. dns.quad9.net)</string>
     <string name="dns_apply_custom">Apply Custom Hostname</string>
+    <string name="dns_tile_header">Quick Settings tile (Beta)</string>
+    <string name="dns_tile_desc">Turn Private DNS off and on from the panel you swipe down. Turning it on goes back to your last server, or to Automatic if you never picked one. It needs Shizuku to be running. If it isn\'t, the tile opens 80bee.</string>
+    <string name="dns_tile_add">Add the tile</string>
+    <string name="dns_tile_add_by_hand">To add it, swipe down twice from the top of the screen, tap the pencil, and drag Private DNS up to your other tiles.</string>
+    <string name="dns_tile_off">Off</string>
+    <string name="dns_tile_automatic">Automatic</string>
+    <string name="dns_tile_changing">Changing…</string>
+    <string name="dns_tile_label_format">Private DNS: %1$s</string>
 
     <!-- Home Assistant Setup -->
     <string name="ha_card_title">Home Assistant Core on Android</string>
@@ -917,6 +925,11 @@
     <string name="patcher_return_to_tools">Return to Tools</string>
 
     <!-- Sideload Bottom Sheet -->
+    <string name="open_apk_label">Install with 80bee</string>
+    <string name="open_apk_waiting">Connect a phone to install the APK you opened. You\'ll see what\'s in it first.</string>
+    <string name="open_apk_forget">Don\'t install it</string>
+    <string name="open_apk_busy">Close what\'s open in 80bee first, then open the APK again.</string>
+    <string name="sideload_from_other_app">Another app sent this file to 80bee. If you didn\'t open it yourself, tap Cancel.</string>
     <string name="sideload_idle_prompt">Select a file to begin</string>
     <string name="sideload_preparing_title">Preparing Installer…</string>
     <string name="sideload_preparing_desc">Extracting and parsing package information</string>

@@ -251,6 +251,28 @@ class DeviceTweaksControllerTest {
     }
 
     @Test
+    fun theTileTurnsPrivateDnsOffAndBackToTheLastServer() {
+        val mode = "settings/global/private_dns_mode"
+        val host = "settings/global/private_dns_specifier"
+        fun tap(phone: FakePhone) = phone.tweak(TweakEngine(FakeTweakStore(), canAsk = false)) {
+            switchPrivateDns(phone.values[mode], phone.values[host])
+        }
+        val withServer = FakePhone(mode to "hostname", host to "dns.quad9.net")
+        tap(withServer)
+        assertEquals(mapOf(mode to "off", host to "dns.quad9.net"), withServer.values)
+        tap(withServer)
+        assertEquals(mapOf(mode to "hostname", host to "dns.quad9.net"), withServer.values)
+
+        for (unusable in listOf(null, "", "null", "dns.quad9.net; id")) {
+            val phone = FakePhone(*listOfNotNull(unusable?.let { host to it }).toTypedArray())
+            tap(phone)
+            assertEquals("never set counts as on", "off", phone.values[mode])
+            tap(phone)
+            assertEquals("$unusable", "opportunistic", phone.values[mode])
+        }
+    }
+
+    @Test
     fun privateDnsHostnameIsWrittenBeforeTheMode() {
         val phone = FakePhone()
         phone.tweak(TweakEngine(FakeTweakStore())) { setPrivateDnsHostname("dns.quad9.net") }

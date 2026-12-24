@@ -57,7 +57,30 @@
             <meta-data
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/device_filter" />
+            <!-- "Open with 80bee" on an APK. It only loads the file; installing takes a tap. -->
+            <intent-filter android:label="@string/open_apk_label">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/vnd.android.package-archive" />
+            </intent-filter>
         </activity>
+
+        <!-- Private DNS needs Android 9. -->
+        <service
+            android:name=".PrivateDnsTileService"
+            android:enabled="@bool/has_private_dns"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_dns"
+            android:label="@string/tool_private_dns_name"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.TOGGLEABLE_TILE"
+                android:value="true" />
+        </service>
 
         <service
             android:name=".BackgroundOperationService"

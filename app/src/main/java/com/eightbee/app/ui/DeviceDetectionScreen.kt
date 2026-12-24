@@ -21,6 +21,8 @@ fun DeviceDetectionScreen(
     otgManager: OtgConnectionManager,
     wirelessController: WirelessController,
     onRequestShizukuPermission: () -> Unit,
+    hasWaitingApk: Boolean,
+    onForgetApk: () -> Unit,
     onConnect: (ConnectionManager) -> Unit
 ) {
     val isShizukuAvailable by shizukuManager.isAvailableFlow.collectAsState()
@@ -40,6 +42,13 @@ fun DeviceDetectionScreen(
                 text = stringResource(R.string.device_connections_title),
                 modifier = Modifier.padding(bottom = 32.dp)
             )
+
+            if (hasWaitingApk) {
+                AlertBanner(message = stringResource(R.string.open_apk_waiting), tone = AlertTone.Info)
+                TextButton(onClick = onForgetApk, modifier = Modifier.padding(bottom = 16.dp)) {
+                    Text(stringResource(R.string.open_apk_forget))
+                }
+            }
 
             Card(
                 modifier = Modifier

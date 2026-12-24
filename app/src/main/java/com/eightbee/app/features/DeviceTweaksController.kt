@@ -115,9 +115,16 @@ class DeviceTweaksController(
     }
 
     // --- Private DNS ---
+    /** Turns Private DNS off, or back on with the server in [host] if there is one. */
+    fun switchPrivateDns(mode: String?, host: String?) = when {
+        mode != DNS_OFF -> setPrivateDnsOff()
+        host != null && isValidPrivateDnsHost(host) -> setPrivateDnsHostname(host)
+        else -> setPrivateDnsAuto()
+    }
+
     fun setPrivateDnsOff() = applyTweak(
         "Disabling Private DNS...",
-        TweakStep(Tool.PRIVATE_DNS, "Private DNS: off", listOf(SettingChange(DNS_MODE, "off"))),
+        TweakStep(Tool.PRIVATE_DNS, "Private DNS: off", listOf(SettingChange(DNS_MODE, DNS_OFF))),
         "Private DNS turned off."
     )
 
@@ -139,7 +146,7 @@ class DeviceTweaksController(
             TweakStep(
                 Tool.PRIVATE_DNS,
                 "Private DNS: $host",
-                listOf(SettingChange(PhoneSetting.global("private_dns_specifier"), host), SettingChange(DNS_MODE, "hostname"))
+                listOf(SettingChange(PhoneSetting.global(DNS_HOST_KEY), host), SettingChange(DNS_MODE, DNS_HOSTNAME))
             ),
             "Private DNS set to $host."
         )
@@ -437,7 +444,11 @@ class DeviceTweaksController(
     }
 
     companion object {
-        private val DNS_MODE = PhoneSetting.global("private_dns_mode")
+        const val DNS_MODE_KEY = "private_dns_mode"
+        const val DNS_HOST_KEY = "private_dns_specifier"
+        const val DNS_OFF = "off"
+        const val DNS_HOSTNAME = "hostname"
+        private val DNS_MODE = PhoneSetting.global(DNS_MODE_KEY)
 
         private val ANIMATION_SCALES =
             listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale").map(PhoneSetting::global)
@@ -462,8 +473,8 @@ class DeviceTweaksController(
         )
 
         private val SETTINGS_QUERIES = linkedMapOf(
-            "dns_mode" to "settings get global private_dns_mode",
-            "dns_host" to "settings get global private_dns_specifier",
+            "dns_mode" to "settings get global $DNS_MODE_KEY",
+            "dns_host" to "settings get global $DNS_HOST_KEY",
             "win_scale" to "settings get global window_animation_scale",
             "trans_scale" to "settings get global transition_animation_scale",
             "anim_scale" to "settings get global animator_duration_scale",
