@@ -612,8 +612,8 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
         )
         val connection = FakeConnectionManager(shellResponder = { command ->
             when (command) {
-                "pm list packages" -> packages.joinToString("\n") { "package:${it.id}" }
-                "pm list packages -d" -> "package:com.example.mail"
+                "pm list packages --user 0" -> packages.joinToString("\n") { "package:${it.id}" }
+                "pm list packages --user 0 -d" -> "package:com.example.mail"
                 else -> ""
             }
         })

@@ -32,7 +32,7 @@ ro.build.type=user
 $ command -v su
 
 [exit 1]
-$ pm list packages | grep -E '^package:(android|com.topjohnwu.magisk|me.weishu.kernelsu|com.rifsxd.ksunext|com.sukisu.nova|me.bmax.apatch)$'
+$ pm list packages --user 0 | grep -E '^package:(android|com.topjohnwu.magisk|me.weishu.kernelsu|com.rifsxd.ksunext|com.sukisu.nova|me.bmax.apatch)$'
 package:android
 [exit 0]
 $ tradeinmode getstatus

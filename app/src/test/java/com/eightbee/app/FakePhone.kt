@@ -103,6 +103,7 @@ internal class FakePhone(vararg values: Pair<String, String>) {
     }
 
     fun answer(command: String): Reply {
+        if (" && sleep 1 && " in command) return command.split(" && sleep 1 && ").map(::answer).last()
         val queries = QUERY.findAll(command).map { it.destructured }.toList() // queryKeyValues
         if (queries.isNotEmpty()) return Reply(queries.joinToString("\n") { (marker, query) -> marker + answerQuery(query) })
         ACCESS_LIST.matchEntire(command)?.destructured?.let { (key) ->

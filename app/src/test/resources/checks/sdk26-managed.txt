@@ -18,7 +18,7 @@ Current Device Policy Manager state:
     com.google.android.gms/.mdm.receivers.MdmDeviceAdminReceiver:
     t.dummy/.Admin:
 [exit 0]
-$ pm list packages | grep -E '^package:(android|com.google.android.apps.devicelock|com.trustonic.telecoms.standard.dlc|com.trustonic.telecoms.standard.dpc|com.payjoy.access)$'
+$ pm list packages --user 0 | grep -E '^package:(android|com.google.android.apps.devicelock|com.trustonic.telecoms.standard.dlc|com.trustonic.telecoms.standard.dpc|com.payjoy.access)$'
 package:android
 [exit 0]
 $ for p in ro.boot.verifiedbootstate ro.boot.flash.locked ro.boot.vbmeta.device_state ro.boot.warranty_bit ro.build.tags ro.build.type; do echo "$p=$(getprop $p)"; done
@@ -32,6 +32,6 @@ ro.build.type=userdebug
 $ command -v su
 /system/xbin/su
 [exit 0]
-$ pm list packages | grep -E '^package:(android|com.topjohnwu.magisk|me.weishu.kernelsu|com.rifsxd.ksunext|com.sukisu.nova|me.bmax.apatch)$'
+$ pm list packages --user 0 | grep -E '^package:(android|com.topjohnwu.magisk|me.weishu.kernelsu|com.rifsxd.ksunext|com.sukisu.nova|me.bmax.apatch)$'
 package:android
 [exit 0]

@@ -92,7 +92,7 @@ class BackgroundOperationCoordinatorTest {
         withTimeout(5_000L) {
             val coordinator = createCoordinator()
             val conn = FakeConnectionManager { cmd ->
-                if (cmd == "pm list packages") "package:com.alpha\npackage:com.evil; reboot\npackage:com.beta\n" else ""
+                if (cmd == "pm list packages --user 0") "package:com.alpha\npackage:com.evil; reboot\npackage:com.beta\n" else ""
             }
             coordinator.connectionManager = conn
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -104,7 +104,7 @@ class BackgroundOperationCoordinatorTest {
                 assertEquals("Compilation complete! Compiled 2 apps.", coordinator.compileProgress.value)
                 assertEquals(
                     listOf(
-                        "pm list packages",
+                        "pm list packages --user 0",
                         "pm compile -f -m speed com.alpha",
                         "pm compile -f -m speed com.beta"
                     ),
@@ -168,7 +168,7 @@ class BackgroundOperationCoordinatorTest {
             val gate = CompletableDeferred<Unit>()
             val coordinator = createCoordinator(batteryPollIntervalMs = 5_000L)
             coordinator.connectionManager = FakeConnectionManager { cmd ->
-                if (cmd == "pm list packages") {
+                if (cmd == "pm list packages --user 0") {
                     compileEntered.complete(Unit)
                     gate.await()
                     "package:com.alpha"
@@ -214,7 +214,7 @@ class BackgroundOperationCoordinatorTest {
             val releaseShellCommand = CompletableDeferred<Unit>()
             val coordinator = createCoordinator()
             coordinator.connectionManager = FakeConnectionManager { cmd ->
-                if (cmd == "pm list packages") {
+                if (cmd == "pm list packages --user 0") {
                     "package:com.alpha"
                 } else {
                     inShellCommand.complete(Unit)
@@ -249,7 +249,7 @@ class BackgroundOperationCoordinatorTest {
         withTimeout(5_000L) {
             val coordinator = createCoordinator()
             coordinator.connectionManager = FakeConnectionManager { cmd ->
-                if (cmd == "pm list packages") "package:com.alpha" else ""
+                if (cmd == "pm list packages --user 0") "package:com.alpha" else ""
             }
             val deadScope = CoroutineScope(SupervisorJob() + Dispatchers.Default).apply { cancel() }
             coordinator.startCompile(deadScope)

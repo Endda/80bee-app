@@ -66,7 +66,7 @@ class BackgroundOperationCoordinator internal constructor(
     fun startCompile(scope: CoroutineScope) {
         launchOperation(scope, BackgroundOpKind.COMPILE) { conn, updateStatus ->
             updateStatus("Fetching installed packages...")
-            val packages = parsePmListPackages(conn.runShellCommand("pm list packages"))
+            val packages = parsePmListPackages(conn.runShellCommand("pm list packages --user 0"))
                 .filter(PackageDatabase::isValidPackageName)
             val total = packages.size
             if (total == 0) {

@@ -78,8 +78,8 @@ class DebloaterController internal constructor(
     }
 
     private suspend fun queryInstalledAndDisabled(conn: ConnectionManager): Set<String> {
-        val installed = runPmListPackages(conn, "pm list packages").toSet()
-        val disabled = runPmListPackages(conn, "pm list packages -d").toSet()
+        val installed = runPmListPackages(conn, "pm list packages --user 0").toSet()
+        val disabled = runPmListPackages(conn, "pm list packages --user 0 -d").toSet()
         _disabledPackages.value = disabled
         return installed
     }
@@ -216,7 +216,7 @@ class DebloaterController internal constructor(
 
     fun scanDisabledPackages() {
         runner.run("Scanning disabled packages...") { conn ->
-            val disabled = runPmListPackages(conn, "pm list packages -d")
+            val disabled = runPmListPackages(conn, "pm list packages --user 0 -d")
             _disabledPackages.value = disabled.toSet()
             _restoreList.value = disabled.map { PresetPkg(it, it, 1, "Currently disabled package.", "") }
             _snapshotFeedback.value = null
@@ -229,7 +229,7 @@ class DebloaterController internal constructor(
     internal fun exportSnapshot(openStream: () -> OutputStream?) {
         runner.run("Exporting package snapshot...") { conn ->
             try {
-                val packages = runPmListPackages(conn, "pm list packages")
+                val packages = runPmListPackages(conn, "pm list packages --user 0")
                 val payload = encodeSnapshot(packages)
                 val outputStream = openStream()
                     ?: throw IOException("Unable to open destination file.")

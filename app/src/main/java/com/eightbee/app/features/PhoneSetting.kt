@@ -94,11 +94,17 @@ private data class KeyValueSetting(val tool: String, val namespace: String, val 
         return if (listed.output == line) "null" else null
     }
 
-    override fun writeCommand(value: String?): String =
-        if (value == null) "$tool delete $namespace $key" else "$tool put $namespace $key ${shellQuote(value)}"
+    override fun writeCommand(value: String?): String {
+        if (value != null) return "$tool put $namespace $key ${shellQuote(value)}"
+        val empty = EMPTIED_FIRST[key]?.let { "${writeCommand(it)} && sleep 1 && " }.orEmpty()
+        return "$empty$tool delete $namespace $key"
+    }
 
     companion object {
         private val TOOLS = setOf("settings", "device_config")
+
+        /** One UI 9 keeps the old colors on screen when this setting is only deleted, so it's emptied first. */
+        private val EMPTIED_FIRST = mapOf("theme_customization_overlay_packages" to "{}")
         private val SAFE_NAME = Regex("[A-Za-z0-9._-]{1,128}")
 
         fun isSafe(tool: String, namespace: String, key: String): Boolean =

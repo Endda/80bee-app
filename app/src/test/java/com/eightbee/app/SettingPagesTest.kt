@@ -6,6 +6,7 @@ import com.eightbee.app.features.FixedRotation
 import com.eightbee.app.features.IgnoredAppDirections
 import com.eightbee.app.features.PhoneSetting
 import com.eightbee.app.features.ScreenRotation
+import com.eightbee.app.features.SettingChange
 import com.eightbee.app.features.SettingPageController
 import com.eightbee.app.features.SettingPageState
 import com.eightbee.app.features.StatusBarIcon
@@ -13,6 +14,7 @@ import com.eightbee.app.features.StatusBarIcons
 import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.TweakError
 import com.eightbee.app.features.TweakException
+import com.eightbee.app.features.TweakStep
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -114,6 +116,17 @@ class SettingPagesTest {
         val state = FakePhone().apply { intercept = { if (it.startsWith("settings get")) blocked else null } }.page(StatusBarIcons::read)
         assertNull(state.content)
         assertEquals("80bee couldn't read the page. ${TweakError.BLOCKED.text}", state.status)
+    }
+
+    @Test
+    fun undoEmptiesColorsBeforeDeletingThem() {
+        val phone = FakePhone()
+        val theme = PhoneSetting.secure("theme_customization_overlay_packages")
+        runBlocking { engine.apply(phone.connection, TweakStep(Tool.CUSTOM_COLORS, "Colors", listOf(SettingChange(theme, "{\"a\":1}")))) }
+        phone.undoAll(engine)
+        val key = "secure theme_customization_overlay_packages"
+        assertEquals("One UI ignores a delete alone", "settings put $key '{}' && sleep 1 && settings delete $key", phone.writes.last())
+        assertNull(phone.values[theme.id])
     }
 
     @Test

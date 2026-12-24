@@ -17,8 +17,8 @@ class DebloaterControllerTest {
                 when (cmd) {
                     "getprop ro.product.manufacturer" -> "Google"
                     "getprop ro.product.brand" -> "google"
-                    "pm list packages" -> "package:com.example.bloat\npackage:com.example.gapp\npackage:com.samsung.app"
-                    "pm list packages -d" -> "package:com.example.gapp"
+                    "pm list packages --user 0" -> "package:com.example.bloat\npackage:com.example.gapp\npackage:com.samsung.app"
+                    "pm list packages --user 0 -d" -> "package:com.example.gapp"
                     else -> ""
                 }
             }
@@ -56,7 +56,7 @@ class DebloaterControllerTest {
 
         controller.scanDesamsung(1)
         assertEquals(listOf("com.samsung.app"), controller.desamsungList.value.map { it.id })
-        assertEquals(3, fakeConn.executedShellCommands.count { it == "pm list packages -d" })
+        assertEquals(3, fakeConn.executedShellCommands.count { it == "pm list packages --user 0 -d" })
     }
 
     @Test
@@ -64,8 +64,8 @@ class DebloaterControllerTest {
         val fakeConn = FakeConnectionManager(
             shellResponder = { cmd ->
                 when {
-                    cmd == "pm list packages" -> "package:com.example.a\npackage:com.example.b"
-                    cmd == "pm list packages -d" -> "package:com.example.a"
+                    cmd == "pm list packages --user 0" -> "package:com.example.a\npackage:com.example.b"
+                    cmd == "pm list packages --user 0 -d" -> "package:com.example.a"
                     cmd.startsWith("pm disable-user --user 0 ") -> "Package com.example.b new state: disabled-user"
                     cmd.startsWith("pm uninstall -k --user 0 ") -> "Success"
                     cmd.startsWith("pm enable ") -> "Package com.example.a new state: enabled"
@@ -114,8 +114,8 @@ class DebloaterControllerTest {
         val fakeConn = FakeConnectionManager(
             shellResponder = { cmd ->
                 when (cmd) {
-                    "pm list packages" -> "package:com.example.installed"
-                    "pm list packages -d" -> "package:com.example.disabled"
+                    "pm list packages --user 0" -> "package:com.example.installed"
+                    "pm list packages --user 0 -d" -> "package:com.example.disabled"
                     else -> ""
                 }
             }

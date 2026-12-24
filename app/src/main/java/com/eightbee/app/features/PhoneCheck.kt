@@ -58,7 +58,7 @@ internal fun named(@StringRes format: Int, name: Any) = TextRes(format, listOf(n
 /** The names of the listed [apps] that are installed. Also asks for `android`, which every phone has, to tell "none" from "no answer". */
 internal suspend fun installedNames(conn: ConnectionManager, apps: Map<String, String>): List<String> {
     val packages = (listOf("android") + apps.keys).joinToString("|")
-    val found = parsePmListPackages(conn.read("pm list packages | grep -E '^package:($packages)$'"))
+    val found = parsePmListPackages(conn.read("pm list packages --user 0 | grep -E '^package:($packages)$'"))
     if ("android" !in found) throw UnusableAnswerException(R.string.check_no_app_list)
     return found.mapNotNull(apps::get).distinct()
 }
