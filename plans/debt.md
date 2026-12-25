@@ -19,14 +19,11 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet`; for `80bee-web` items, 
 - [ ] 26. 80bee-web/src/modals/dns.html:13 - "Pick a Provider" button does nothing -> remove it or focus the provider list · size S · from feature-expansion 2026-12-25
 - [ ] 27. 80bee-web/src/js/features/debloater.js:141 - the "unsafe" level allows only "unsafe", which no database entry uses, so it finds nothing beyond Advanced -> decide which of Expert/Danger it should list · size S · from feature-expansion 2026-12-25
 - [ ] 28. 80bee-web/src/js/features/battery-optimizer.js - 13 features have code but no buttons in the page -> decided 2026-12-25: add cards for 60 Hz (`btn-refresh-60-*`) and window blurs (`btn-window-blurs-*`), delete the code for the other 11 (kept in `docs/research-later.md`). Test 60 Hz on a Samsung, which has its own `secure refresh_rate_mode` · size M · from feature-expansion 2026-12-25
-- [ ] 29. 80bee-web/src/js/features/debloater.js:107-215 - leftover `console.log('DEBUG...')` lines -> delete · size S · from feature-expansion 2026-12-25
-- [ ] 30. 80bee-web/src/js/features/app-manager.js:581, debloater.js:260, tiered-debloater.js:260 - the same "Confirm disable/uninstall" options written three times -> one helper, e.g. `CommonUtils.confirmPackageAction(action, count)` · size S · from feature-expansion 2026-12-25
 - [ ] 31. 80bee-web/scripts/test-boot-manager.js:155 - own inline Modal stub -> `createFakeModal()` · size S · from feature-expansion 2026-12-25
 - [ ] 32. 80bee-web/src/js/home.js `updatePhone` - one more place that reads brand and Android version (also vision-comfort.js, audio-mods.js, bluetooth-repair.js, bloat-library.js, debloater.js) -> one cached device-info helper in `CommonUtils` · size M · from feature-expansion 2026-12-25
 - [ ] 33. 80bee-web/src/modules/{ha-installer,pixel-magisk-tool,battery-diagnostic,bluetooth-repair,gcam-detector}.html - BETA badges in headings are hard-coded, so they go stale when a tool's state changes -> render from `tool.state` · size S · from feature-expansion 2026-12-25
 - [ ] 34. app features/MagiskPatcherController.kt:208,226 and MagiskPatcherHelper.kt:181-207 - firmware progress labels are English text in code, two of them repeated -> phase enum or string id, resolved in `StepFirmwareHandoff` · size M · from feature-expansion 2026-12-25
 - [ ] 35. app features/TweakEngine.kt `apply` with `askToKeep` - in Local mode, swiping 80bee away during the countdown kills it, so the new size stays (it can still be undone in Activity) The same can happen over OTG and Wireless when the app closes: `MainViewModel.onCleared` closes the connection before the old size is written -> when the app starts or reconnects, put back a change nobody answered · size M · from feature-expansion 2026-12-25
-- [ ] 41. 80bee-web/src/js/apk-verifier.js:218 - hashes and hex-encodes by hand -> `CommonUtils.sha256Hex`, if its tests can load common.js · size S · from feature-expansion 2026-12-25
 - [ ] 42. 80bee-web/src/js/tweak-engine.js `KINDS.wm.read` - parses `wm` output a second time (also `CommonUtils.readScreen` in common.js) -> one shared parser · size S · from feature-expansion 2026-12-25
 - [ ] 43. 80bee-web/src/js - the `{ kind: 'settings', namespace, key, value }` change is built separately in vision-comfort, audio-mods, connectivity-manager, pixelized-oneui, battery-optimizer and common.js -> one `settingChange(namespace, key, value)` helper · size M · from feature-expansion 2026-12-25
 - [ ] 44. 80bee-web/scripts/fake-page.js `settle` - waits about 10 ms, so test-app-permissions.js and test-audio-mods.js each failed once while five bench browsers were running (16 of 16 repeats passed afterwards) -> wait for the page's pending work instead. Until then, don't run unit tests and the bench at the same time · size M · from feature-expansion 2026-12-25
@@ -53,6 +50,9 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet`; for `80bee-web` items, 
 - [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
 
 ## Done
+- [x] 41. `apk-verifier.js` hashes the certificate with `CommonUtils.sha256Hex` - 2026-12-25
+- [x] 30. One `PackageTools.confirmRemoval(method, count)` asks before disabling or uninstalling in App Manager and both debloaters; all three now say "N selected app(s)" - 2026-12-25
+- [x] 29. Removed the debloater's 11 leftover `DEBUG` log lines - 2026-12-25
 - [x] 36. Overtaken by #37: the two Doze switches that shared `min_time_to_alarm` can no longer be turned on - 2026-12-25
 - [x] 37. Battery Optimizer (app): removed Super Dim and Background Drain Monitor, which did nothing; Maximum Hibernation and Zero Maintenance show only while on - 2026-12-25
 - [x] 49. `formatSize` and `formatMegabytes` are gone; Sideload and the Magisk Patcher use `formatBytes` - 2026-12-25
@@ -65,6 +65,3 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet`; for `80bee-web` items, 
 - [x] 11. libadb write lock is fair, and the untimed `tryLock()` is skipped while others are queued. No test: one was tried, but it passed without the fix too - 2026-12-21
 - [x] 9. Streams hold back OKAY once 8 packets are unread, until the reader catches up; a peer that sends anyway is disconnected. Not "OKAY only after each read", because `pushFile` never reads its stream - 2026-12-21
 - [x] 10. A sender waits at most 15 s for the libadb write lock, then closes the socket (not on idle expiry, so a healthy connection survives a silent command) - 2026-12-21
-- [x] 8. Shell output is decoded with `Utf8ChunkDecoder`, so split characters stay whole - 2026-12-21
-- [x] 6. Extracted `markConnecting()` / `markConnected(): Int` next to `markDisconnected()`; all connection-state writes now live in those three helpers - 2026-12-14
-- [x] 5. `markDisconnected()` now takes `stateLock`, and `connect()`'s failure path uses it, so every connection-state write goes through the lock - 2026-12-14
