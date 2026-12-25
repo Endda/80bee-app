@@ -97,44 +97,14 @@ class TweakEngine(
         val phone = connectedPhone(conn)
         val changes = step.changes.map { it.copy(value = it.setting.normalize(it.value, conn)) }
         val before = changes.map { it.setting }.associateWith { readIfPossible(conn, it) }
-        fun isNeeded(change: SettingChange) = before[change.setting] != SettingValue(change.value)
-
-        if (changes.none(::isNeeded)) {
+        if (changes.all { before[it.setting] == SettingValue(it.value) }) {
             phone.confirm(before.keys) // the user has now asked for these values again
             return true
         }
         if (before.containsValue(null) && !ask(step.label, canRead = false)) return false
 
         val saved = phone.load()
-        // Steps are told apart by their time, so it always goes up.
-        val time = maxOf(now(), (saved.maxOfOrNull { it.time } ?: 0) + 1)
-        // A part that already has its value joins this step if it was saved before, so the whole step is undone together.
-        val items = changes.mapNotNull { change ->
-            val earlier = saved.find { it.setting == change.setting }
-            if (earlier == null && !isNeeded(change)) return@mapNotNull null
-            val old = before[change.setting]
-            // Keep the value from before 80bee's first change, unless something else has changed the setting since.
-            val stillOurs = earlier != null && (earlier.pending || old == null || old == SettingValue(earlier.value))
-            Item(
-                before = old,
-                earlier = earlier,
-                entry = SavedTweak(
-                    setting = change.setting,
-                    old = if (stillOurs) earlier.old else old,
-                    value = change.value,
-                    pending = isNeeded(change),
-                    tool = step.tool,
-                    label = step.label,
-                    time = time,
-                    // If the last change was never confirmed either, go back to before that one.
-                    unconfirmed = if (step.askToKeep) {
-                        (if (stillOurs) earlier.unconfirmed else null) ?: old?.let { Unconfirmed(it, earlier) }
-                    } else {
-                        null
-                    }
-                )
-            )
-        }
+        val items = itemsFor(step, changes, before, saved)
         val touched = items.map { it.entry.setting }.toSet()
         val stored = phone.save(saved.filter { it.setting !in touched } + items.map { it.entry })
         if (!stored) {
@@ -250,6 +220,48 @@ class TweakEngine(
     suspend fun list(conn: ConnectionManager): List<SavedTweak> = connectedPhone(conn).load()
 
     private class Item(val before: SettingValue?, val earlier: SavedTweak?, val entry: SavedTweak)
+
+    /**
+     * What to write and save for [step]. [changes] are its changes with normalized values, [before] the values the phone
+     * has now, and [saved] the changes saved so far.
+     */
+    private fun itemsFor(
+        step: TweakStep,
+        changes: List<SettingChange>,
+        before: Map<PhoneSetting, SettingValue?>,
+        saved: List<SavedTweak>
+    ): List<Item> {
+        // Steps are told apart by their time, so it always goes up.
+        val time = maxOf(now(), (saved.maxOfOrNull { it.time } ?: 0) + 1)
+        // A part that already has its value joins this step if it was saved before, so the whole step is undone together.
+        return changes.mapNotNull { change ->
+            val earlier = saved.find { it.setting == change.setting }
+            val old = before[change.setting]
+            val isNeeded = old != SettingValue(change.value)
+            if (earlier == null && !isNeeded) return@mapNotNull null
+            // Keep the value from before 80bee's first change, unless something else has changed the setting since.
+            val stillOurs = earlier != null && (earlier.pending || old == null || old == SettingValue(earlier.value))
+            Item(
+                before = old,
+                earlier = earlier,
+                entry = SavedTweak(
+                    setting = change.setting,
+                    old = if (stillOurs) earlier.old else old,
+                    value = change.value,
+                    pending = isNeeded,
+                    tool = step.tool,
+                    label = step.label,
+                    time = time,
+                    // If the last change was never confirmed either, go back to before that one.
+                    unconfirmed = if (step.askToKeep) {
+                        (if (stillOurs) earlier.unconfirmed else null) ?: old?.let { Unconfirmed(it, earlier) }
+                    } else {
+                        null
+                    }
+                )
+            )
+        }
+    }
 
     /** Saved changes under one phone's [key], which is null if the phone doesn't say its serial number. */
     private inner class PhoneList(private val key: String?) {

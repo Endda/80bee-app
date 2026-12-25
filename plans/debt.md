@@ -14,9 +14,9 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 65. app features/ScreenRotation (Force Rotation, now STABLE) - once in 12 tries on the Samsung, Android turned the screen to upside-down portrait right after the tap; undo was exact -> find the cause (`device-checks.md`, "App on a Samsung") · size M · from feature-expansion 2026-12-25
 - [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
 - [ ] 74. 80bee-web/scripts/bench-smoke.js:260 - "rotation: a portrait app does not" fails every time on the Android 16 emulator (got 90, not 0; 3 of 3 runs, also before debt #46), so either Android keeps the landscape lock there or the step reads the wrong window -> find out which, then correct the step or the comment at the top of force-rotation.js · size S · from debt #46 2026-12-25
-- [ ] 78. app features/TweakEngine.kt `apply` - about 90 lines -> move the block that builds the `Item`s into its own function · size S · from debt #35 2026-12-25
 
 ## Done
+- [x] 78. The block that builds the `Item`s is `TweakEngine.itemsFor`, out of `apply` - 2026-12-25
 - [x] 77. The same on the site: `TweakEngine.putBackUnconfirmed`, called by app.js at each connection, puts back a change made with `keep` that nobody confirmed (80bee-web 708c9d2) - 2026-12-25
 - [x] 35. A change nobody confirmed (`SavedTweak.unconfirmed`) goes back at the next connection, through `TweakEngine.putBackUnconfirmed`, unless something else has changed the setting since - 2026-12-25
 - [x] 28. Battery Optimizer has cards for 60 Hz and window blurs; the code for the 11 other features without buttons is gone (kept in `docs/research-later.md`). 60 Hz on a Samsung is in `device-checks.md`, Manual checks (80bee-web 3b3a07d) - 2026-12-25
@@ -31,5 +31,3 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [x] 61. Used Phone Check: a root app with no other sign gets its own message; "modified" is kept for the other signs (80bee-web 353fc25) - 2026-12-25
 - [x] 15. `silentTarget_isDroppedWhenPingTimesOut` waits for the socket to close, which happens just after the state changes - 2026-12-25
 - [x] 63. Request Permission shows a message to start Shizuku when 80bee can't reach it (`requestPermission` returns whether it could ask) - 2026-12-25
-- [x] 46. Default Apps uses `SettingPage`, which gained `samePage()` for pages that ask before a change; its read error now has the shared wording (80bee-web aac24d6) - 2026-12-25
-- [x] 72. App Manager's safety badges get their tint and border from `color-mix` (80bee-web 9021001) - 2026-12-25
