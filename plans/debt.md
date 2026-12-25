@@ -4,7 +4,6 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 ## Open
 - [ ] 1. libadb/.../AdbConnection.java:~544 - every IOException after STLS maps to "pairing required", including timeouts and Wi-Fi drops -> once Phase 2 shows the error, narrow it to TLS alerts, EOF and connection reset (check what adbd actually sends on device). · size S · from wireless-adb 2026-12-14
 - [ ] 2. app/.../features/WirelessController.kt:62 - `pairWithQr` uses `service.hosts.first()`. On an API 30-33 host the legacy resolver gives one address, maybe IPv6 link-local with `%wlan0`, so pairing or the connect-port match may fail and the user lands in the port dialog -> check on an API 30-33 host. If it fails, strip the scope id or look up an IPv4 address. · size S · from wireless-adb 2026-12-14
-- [ ] 15. app app/src/test/.../WirelessConnectionManagerTest.kt:135 - `silentTarget_isDroppedWhenPingTimesOut` fails now and then when the PC is busy: the app says Disconnected just before it closes the socket, and the test looks in between -> wait for `client.connected` to turn false · size S · from feature-expansion 2026-12-25
 - [ ] 18. 80bee-web/src/js/features/privacy-check.js - lists package names only -> show the known name beside it (`CommonUtils.getAppLabel` common.js:262, but not its guessed names) · size S · from feature-expansion 2026-12-25
 - [ ] 21. 80bee-web/src/js - icon spans built in JS (about 60, e.g. ha-installer.js:325, pixel-magisk-tool.js:97) are still read aloud -> add `aria-hidden="true"` · size M · from feature-expansion 2026-12-25
 - [ ] 27. 80bee-web/src/js/features/debloater.js:141 - the "unsafe" level allows only "unsafe", which no database entry uses, so it finds nothing beyond Advanced -> decide which of Expert/Danger it should list · size S · from feature-expansion 2026-12-25
@@ -21,12 +20,13 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 55. 80bee-web/scripts/test-chat-backup.js - the file lists are made up, not captured from an emulator (the bench runs the real commands) (test-photo-backup.js and test-game-saves.js too) -> capture one · size S · from feature-expansion 2026-12-25
 - [ ] 61. app features/UsedPhoneCheck.kt:149, web features/used-phone-check.js:114 - a root app alone gives "This phone has been modified", also on a locked phone with verified boot green (seen on the Samsung with KernelSU's app) -> say a root app is installed, and keep "modified" for the other signs. · size S · from feature-expansion 2026-12-25
 - [ ] 62. app features/WhyAppsClose.kt ClosingKind.STOPPED, and the site's - One UI stops about 100 apps at 4 AM on some nights (reason 10, subreason 24, "kill background"), so most apps say "Stopped on purpose" and come first -> decide whether subreason 24 counts as worth a look. · size S · from feature-expansion 2026-12-25
-- [ ] 63. app connection/ShizukuConnectionManager.kt:176 - Request Permission does nothing and says nothing when Shizuku's service isn't running or hasn't reached 80bee -> say to start Shizuku, then reopen 80bee. · size S · from feature-expansion 2026-12-25
 - [ ] 65. app features/ScreenRotation (Force Rotation, now STABLE) - once in 12 tries on the Samsung, Android turned the screen to upside-down portrait right after the tap; undo was exact -> find the cause (`device-checks.md`, "App on a Samsung") · size M · from feature-expansion 2026-12-25
 - [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
 - [ ] 74. 80bee-web/scripts/bench-smoke.js:260 - "rotation: a portrait app does not" fails every time on the Android 16 emulator (got 90, not 0; 3 of 3 runs, also before debt #46), so either Android keeps the landscape lock there or the step reads the wrong window -> find out which, then correct the step or the comment at the top of force-rotation.js · size S · from debt #46 2026-12-25
 
 ## Done
+- [x] 15. `silentTarget_isDroppedWhenPingTimesOut` waits for the socket to close, which happens just after the state changes - 2026-12-25
+- [x] 63. Request Permission shows a message to start Shizuku when 80bee can't reach it (`requestPermission` returns whether it could ask) - 2026-12-25
 - [x] 46. Default Apps uses `SettingPage`, which gained `samePage()` for pages that ask before a change; its read error now has the shared wording (80bee-web aac24d6) - 2026-12-25
 - [x] 72. App Manager's safety badges get their tint and border from `color-mix` (80bee-web 9021001) - 2026-12-25
 - [x] 73. The Magisk patcher's Cancel Extraction and Abort Operation buttons are gone, since nothing can stop those steps; so are the two unstyled dots, as the status text beside them already shows the state (80bee-web 9021001) - 2026-12-25
@@ -40,5 +40,3 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [x] 22. The install-mode cards set `aria-pressed` (80bee-web 98a1fc9) - 2026-12-25
 - [x] 26. The DNS dialog's "Pick a Provider" button is gone; the list is right beside it (80bee-web 98a1fc9) - 2026-12-25
 - [x] 33. Page-heading badges come from `tool.state` (`data-state-of`, filled in by home.js), and Battery Diagnostic's no longer covers Connect Device (80bee-web 98a1fc9) - 2026-12-25
-- [x] 20. bench-smoke.js has one `undoThroughEngine(browser)` (80bee-web 12502cd) - 2026-12-25
-- [x] 31. test-boot-manager.js uses `createFakeModal()` (80bee-web 12502cd) - 2026-12-25

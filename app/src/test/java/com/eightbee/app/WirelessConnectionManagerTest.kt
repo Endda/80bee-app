@@ -9,6 +9,7 @@ import com.eightbee.app.connection.loadOrGenerateAdbCrypto
 import com.eightbee.app.connection.selfSignedAdbCertificate
 import io.github.muntashirakon.adb.AdbPairingRequiredException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -132,7 +133,8 @@ class WirelessConnectionManagerTest {
 
         withTimeout(2_000) { manager.connectionState.first { it == ConnectionState.Disconnected } }
         assertFalse(manager.isAvailableFlow.value)
-        assertFalse("the socket is closed so stuck commands end", client.connected)
+        // The socket is closed so stuck commands end, but only just after the state changes.
+        withTimeout(2_000) { while (client.connected) delay(10) }
     }
 
     @Test

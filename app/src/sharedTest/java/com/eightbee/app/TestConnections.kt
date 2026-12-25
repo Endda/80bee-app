@@ -88,7 +88,7 @@ internal class FakeAdbStream(chunks: List<String>) : AdbStreamPort {
 internal class FakeWirelessClient : WirelessAdbClient {
     var pairError: Exception? = null
     var connectError: Exception? = null
-    var connected = false
+    @Volatile var connected = false
     val openedDestinations = mutableListOf<String>()
     val pairs = mutableListOf<Triple<String, Int, String>>()
     val connects = mutableListOf<Pair<String, Int>>()

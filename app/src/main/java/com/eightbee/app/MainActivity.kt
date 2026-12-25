@@ -112,9 +112,7 @@ class MainActivity : ComponentActivity() {
                                 shizukuManager = viewModel.shizukuManager,
                                 otgManager = viewModel.otgManager,
                                 wirelessController = viewModel.wirelessController,
-                                onRequestShizukuPermission = {
-                                    viewModel.shizukuManager.requestPermission(SHIZUKU_REQUEST_CODE)
-                                },
+                                onRequestShizukuPermission = ::requestShizukuPermission,
                                 hasWaitingApk = waitingApk != null,
                                 onForgetApk = viewModel::forgetWaitingApk,
                                 onConnect = { connection ->
@@ -142,6 +140,12 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+        }
+    }
+
+    private fun requestShizukuPermission() {
+        if (!viewModel.shizukuManager.requestPermission(SHIZUKU_REQUEST_CODE)) {
+            Toast.makeText(this, R.string.connection_shizuku_unreachable, Toast.LENGTH_LONG).show()
         }
     }
 

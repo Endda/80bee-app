@@ -172,19 +172,16 @@ class ShizukuConnectionManager : ConnectionManager {
 
     private fun currentConnectionState(): ConnectionState =
         if (isAvailable()) ConnectionState.LocalConnected else ConnectionState.Disconnected
-    
-    fun requestPermission(requestCode: Int) {
-        try {
-            if (!Shizuku.pingBinder()) {
-                // If binder is not available, we can't request permission
-                return
-            }
-            if (Shizuku.isPreV11() || Shizuku.getVersion() < 11) {
-                return
-            }
+
+    /** False when Shizuku couldn't be asked: it isn't running, hasn't reached 80bee yet, or is too old. */
+    fun requestPermission(requestCode: Int): Boolean {
+        return try {
+            if (!Shizuku.pingBinder() || Shizuku.isPreV11() || Shizuku.getVersion() < 11) return false
             Shizuku.requestPermission(requestCode)
+            true
         } catch (e: Exception) {
             Log.e("ShizukuConnectionManager", "Failed to request Shizuku permission", e)
+            false
         }
     }
 

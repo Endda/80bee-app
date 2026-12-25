@@ -91,6 +91,7 @@
     <string name="connection_shizuku_title">Local (Shizuku)</string>
     <string name="connection_shizuku_ready">Connected &amp; Authorized</string>
     <string name="connection_shizuku_not_ready">Not Authorized or Not Running</string>
+    <string name="connection_shizuku_unreachable">80bee can\'t reach Shizuku. Start it in the Shizuku app, then reopen 80bee.</string>
     <string name="action_request_permission">Request Permission</string>
     <string name="action_open_dashboard">Open Tools</string>
     <string name="connection_otg_title">OTG (USB Host)</string>
