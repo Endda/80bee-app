@@ -16,6 +16,7 @@ import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.TweakError
 import com.eightbee.app.features.TweakException
 import com.eightbee.app.features.TweakStep
+import com.eightbee.app.features.Unconfirmed
 import com.eightbee.app.features.VisionControl
 import com.eightbee.app.features.VisionReading
 import com.eightbee.app.features.queryKeyValues
@@ -148,10 +149,13 @@ class TweakEngineDeviceTest {
 
     @Test
     fun savedChangesSurviveARestartOfTheApp() {
+        val reset = SavedTweak(ScreenDensity, SettingValue("450"), null, pending = true, Tool.UI_ADJUSTMENTS, "Reset", 2)
         val tweaks = listOf(
             SavedTweak(probe, SettingValue(null), "1", pending = false, Tool.PRIVATE_DNS, "Never set", 1),
-            SavedTweak(ScreenDensity, SettingValue("450"), null, pending = true, Tool.UI_ADJUSTMENTS, "Reset", 2),
-            SavedTweak(ConfigSyncPause, null, "persistent", pending = false, null, "Unknown old value", 3)
+            reset,
+            SavedTweak(ConfigSyncPause, null, "persistent", pending = false, null, "Unknown old value", 3),
+            reset.copy(time = 4, unconfirmed = Unconfirmed(SettingValue(null), earlier = reset)),
+            reset.copy(time = 5, unconfirmed = Unconfirmed(SettingValue("440"), earlier = null))
         )
         assertTrue(store.save("phone", tweaks))
         assertEquals(tweaks, PrefsTweakStore(context, PREFS).load("phone"))

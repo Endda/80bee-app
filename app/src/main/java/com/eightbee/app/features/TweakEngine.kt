@@ -99,7 +99,10 @@ class TweakEngine(
         val before = changes.map { it.setting }.associateWith { readIfPossible(conn, it) }
         fun isNeeded(change: SettingChange) = before[change.setting] != SettingValue(change.value)
 
-        if (changes.none(::isNeeded)) return true
+        if (changes.none(::isNeeded)) {
+            phone.confirm(before.keys) // the user has now asked for these values again
+            return true
+        }
         if (before.containsValue(null) && !ask(step.label, canRead = false)) return false
 
         val saved = phone.load()
@@ -122,7 +125,13 @@ class TweakEngine(
                     pending = isNeeded(change),
                     tool = step.tool,
                     label = step.label,
-                    time = time
+                    time = time,
+                    // If the last change was never confirmed either, go back to before that one.
+                    unconfirmed = if (step.askToKeep) {
+                        (if (stillOurs) earlier.unconfirmed else null) ?: old?.let { Unconfirmed(it, earlier) }
+                    } else {
+                        null
+                    }
                 )
             )
         }
@@ -138,10 +147,7 @@ class TweakEngine(
         /** Puts everything back. Returns a sentence to add to an error, or "" if it worked. */
         suspend fun cancel(): String {
             for (item in items - started.toSet()) phone.replace(item.entry.setting, item.earlier)
-            val left = rollBack(conn, phone, started)
-            if (left.isEmpty()) return ""
-            val canUndo = stored && left.any { it.entry.old != null }
-            return " Part of the change may still be in place." + if (canUndo) " If so, you can undo it in the Activity tab." else ""
+            return describeLeft(rollBack(conn, phone, started), stored)
         }
 
         try {
@@ -168,8 +174,34 @@ class TweakEngine(
             }
         }
         // Back to how it was, so nothing to undo. Only now: a failed step still needs these old values.
-        if (stored) phone.save(phone.load().filter { it.setting !in touched || it.old != SettingValue(it.value) })
+        if (stored) {
+            phone.confirm(touched)
+            phone.save(phone.load().filter { it.setting !in touched || it.old != SettingValue(it.value) })
+        }
         return true
+    }
+
+    /**
+     * Finishes what [apply] couldn't because 80bee closed, or lost the phone, before the user chose to keep a change:
+     * puts it back. A setting that something else has changed since is left alone. Returns the labels of what went back.
+     */
+    suspend fun putBackUnconfirmed(conn: ConnectionManager): List<String> {
+        val phone = connectedPhone(conn)
+        val items = phone.load().mapNotNull { tweak ->
+            val (before, earlier) = tweak.unconfirmed ?: return@mapNotNull null
+            val now = readIfPossible(conn, tweak.setting)
+            if (now != null && now != before && now != SettingValue(tweak.value)) {
+                phone.confirm(setOf(tweak.setting))
+                return@mapNotNull null
+            }
+            Item(before, earlier, tweak)
+        }
+        val labels = items.map { it.entry.label }.distinct()
+        val problem = describeLeft(rollBack(conn, phone, items), stored = true)
+        if (problem.isNotEmpty()) {
+            throw TweakException(TweakError.REFUSED, "80bee couldn't put back ${labels.joinToString { "\"$it\"" }}.$problem")
+        }
+        return labels
     }
 
     /**
@@ -228,6 +260,13 @@ class TweakEngine(
         /** Swaps the saved change of [setting] for [tweak], or removes it. The order stays the same. */
         fun replace(setting: PhoneSetting, tweak: SavedTweak?) {
             save(load().mapNotNull { if (it.setting == setting) tweak else it })
+        }
+
+        /** The changes of [settings] stay, so [putBackUnconfirmed] leaves them alone. */
+        fun confirm(settings: Set<PhoneSetting>) {
+            val saved = load()
+            val confirmed = saved.map { if (it.setting in settings) it.copy(unconfirmed = null) else it }
+            if (confirmed != saved) save(confirmed)
         }
     }
 
@@ -307,6 +346,13 @@ class TweakEngine(
                 true // its saved entry stays, so it can still be undone later
             }
         }
+
+    /** Returns a sentence to add to an error about what [rollBack] left in place, or "" if that's nothing. */
+    private fun describeLeft(left: List<Item>, stored: Boolean): String {
+        if (left.isEmpty()) return ""
+        val canUndo = stored && left.any { it.entry.old != null }
+        return " Part of the change may still be in place." + if (canUndo) " If so, you can undo it in the Activity tab." else ""
+    }
 
     companion object {
         /** What tools say when [apply] or [restore] returns false. */

@@ -559,6 +559,79 @@ class TweakEngineTest {
         assertEquals(SettingValue("450"), phone.list().single().old)
     }
 
+    /** Starts a change that needs an answer, then loses the phone, so the change stays without one. */
+    private fun leaveUnconfirmed(phone: FakePhone, density: String?) = runTest {
+        launch { runCatching { engine.apply(phone.connection, toKeep(density)) } }
+        advanceTimeBy(3_000)
+        phone.connected = false
+        engine.dismissQuestions()
+        advanceUntilIdle()
+        phone.connected = true
+        assertEquals(density, phone.values[FakePhone.DENSITY])
+    }
+
+    private fun FakePhone.putBackUnconfirmed() = runBlocking { engine.putBackUnconfirmed(connection) }
+
+    @Test
+    fun aChangeNobodyConfirmedGoesBackLater() {
+        val phone = FakePhone(FakePhone.DENSITY to "450")
+        runBlocking { engine.apply(phone.connection, toKeep("440").copy(askToKeep = false)) }
+        val saved = phone.list()
+        leaveUnconfirmed(phone, "300")
+        leaveUnconfirmed(phone, "200") // goes back to before the first of the two
+        assertEquals(listOf("Test change"), phone.putBackUnconfirmed())
+        assertEquals("440", phone.values[FakePhone.DENSITY])
+        assertEquals("the undo entry from before is back too", saved, phone.list())
+        assertEquals(emptyList<String>(), phone.putBackUnconfirmed())
+    }
+
+    @Test
+    fun aSettingChangedElsewhereSinceIsNotPutBack() {
+        val phone = FakePhone(FakePhone.DENSITY to "450")
+        leaveUnconfirmed(phone, "300")
+        phone.values[FakePhone.DENSITY] = "420"
+        assertEquals(emptyList<String>(), phone.putBackUnconfirmed())
+        phone.values[FakePhone.DENSITY] = "300"
+        assertEquals("not later either", emptyList<String>(), phone.putBackUnconfirmed())
+        assertEquals("300", phone.values[FakePhone.DENSITY])
+        assertEquals(SettingValue("450"), phone.list().single().old)
+    }
+
+    @Test
+    fun aKeptChangeIsNotPutBackLater() = runTest {
+        val phone = FakePhone(FakePhone.DENSITY to "450")
+        launch { engine.apply(phone.connection, toKeep("300")) }
+        advanceTimeBy(3_000)
+        engine.keepQuestion.value?.answer(keep = true)
+        advanceUntilIdle()
+        assertEquals(emptyList<String>(), phone.putBackUnconfirmed())
+        assertEquals("300", phone.values[FakePhone.DENSITY])
+    }
+
+    @Test
+    fun choosingTheUnconfirmedValueAgainKeepsIt() {
+        val phone = FakePhone(FakePhone.DENSITY to "450")
+        leaveUnconfirmed(phone, "300")
+        assertTrue(runBlocking { engine.apply(phone.connection, toKeep("300")) })
+        assertEquals(emptyList<String>(), phone.putBackUnconfirmed())
+        assertEquals("300", phone.values[FakePhone.DENSITY])
+        assertEquals(SettingValue("450"), phone.list().single().old)
+    }
+
+    @Test
+    fun anUnconfirmedChangeThatCantGoBackIsTriedAgainNextTime() {
+        val phone = FakePhone(FakePhone.DENSITY to "450")
+        leaveUnconfirmed(phone, "300")
+        phone.refuse("wm density 450")
+        assertEquals(
+            "80bee couldn't put back \"Test change\". Part of the change may still be in place. If so, you can undo it in the Activity tab.",
+            failure { phone.putBackUnconfirmed() }.message
+        )
+        phone.intercept = { null }
+        assertEquals(listOf("Test change"), phone.putBackUnconfirmed())
+        assertEquals("450", phone.values[FakePhone.DENSITY])
+    }
+
     private companion object {
         const val LISTENERS = "settings/secure/enabled_notification_listeners"
     }

@@ -22,8 +22,13 @@ data class SavedTweak(
     val pending: Boolean,
     val tool: Tool?,
     val label: String,
-    val time: Long
+    val time: Long,
+    /** Set until the user keeps a change that goes back otherwise. */
+    val unconfirmed: Unconfirmed? = null
 )
+
+/** What to go back to if the user never keeps a change: the value [before] it, and the undo entry there was, if any. */
+data class Unconfirmed(val before: SettingValue, val earlier: SavedTweak?)
 
 /** Each phone's changes that can be undone, oldest first. */
 interface TweakStore {
@@ -55,7 +60,7 @@ class PrefsTweakStore(context: Context, name: String = "tweak_undo") : TweakStor
         return editor.commit()
     }
 
-    private fun encode(tweak: SavedTweak) = JSONObject().apply {
+    private fun encode(tweak: SavedTweak): JSONObject = JSONObject().apply {
         put(ID, tweak.setting.id)
         tweak.old?.let { put(OLD, it.text ?: JSONObject.NULL) }
         put(VALUE, tweak.value ?: JSONObject.NULL)
@@ -63,6 +68,11 @@ class PrefsTweakStore(context: Context, name: String = "tweak_undo") : TweakStor
         put(TOOL, tweak.tool?.name)
         put(LABEL, tweak.label)
         put(TIME, tweak.time)
+        tweak.unconfirmed?.let {
+            put(UNCONFIRMED, true)
+            put(BEFORE, it.before.text ?: JSONObject.NULL)
+            put(EARLIER, it.earlier?.let(::encode))
+        }
     }
 
     /** Returns null for a setting or value that isn't safe to put in a shell command. */
@@ -71,6 +81,12 @@ class PrefsTweakStore(context: Context, name: String = "tweak_undo") : TweakStor
         val old = if (json.has(OLD)) SettingValue(json.textOrNull(OLD)) else null
         val value = json.textOrNull(VALUE)
         if (old != null && !setting.accepts(old.text)) return null
+        val unconfirmed = if (json.optBoolean(UNCONFIRMED)) {
+            Unconfirmed(SettingValue(json.textOrNull(BEFORE)), json.optJSONObject(EARLIER)?.let(::decode))
+        } else {
+            null
+        }
+        if (unconfirmed != null && !setting.accepts(unconfirmed.before.text)) return null
         return SavedTweak(
             setting = setting,
             old = old,
@@ -78,7 +94,8 @@ class PrefsTweakStore(context: Context, name: String = "tweak_undo") : TweakStor
             pending = json.getBoolean(PENDING),
             tool = Tool.entries.find { it.name == json.optString(TOOL) },
             label = json.getString(LABEL),
-            time = json.getLong(TIME)
+            time = json.getLong(TIME),
+            unconfirmed = unconfirmed
         )
     }
 
@@ -92,5 +109,8 @@ class PrefsTweakStore(context: Context, name: String = "tweak_undo") : TweakStor
         const val TOOL = "tool"
         const val LABEL = "label"
         const val TIME = "time"
+        const val UNCONFIRMED = "unconfirmed"
+        const val BEFORE = "before"
+        const val EARLIER = "earlier"
     }
 }

@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,9 +42,17 @@ class UndoController(
     val state: StateFlow<UndoState> = _state.asStateFlow()
     private var refreshJob: Job? = null
 
-    /** Drops the list, which may be another phone's, and reads the new one. */
+    /** Whether to look for unconfirmed changes at the next [refresh] that can read the list. */
+    @Volatile
+    private var checkUnconfirmed = false
+
+    /**
+     * Drops the list, which may be another phone's, and reads the new one. If 80bee last closed before the user chose
+     * to keep a change, it's put back now.
+     */
     fun onConnectionChanged() {
         _state.value = UndoState()
+        checkUnconfirmed = true
         refresh()
     }
 
@@ -62,6 +71,27 @@ class UndoController(
             }
             // The last result is out of date once something else has changed the list.
             _state.update { if (it.steps == read.steps) read.copy(result = it.result) else read }
+            ensureActive() // the connection may have changed again
+            if (checkUnconfirmed && read.steps != null) {
+                checkUnconfirmed = false
+                if (read.steps.any { step -> step.tweaks.any { it.unconfirmed != null } }) putBackUnconfirmed()
+            }
+        }
+    }
+
+    private fun putBackUnconfirmed() {
+        runner.run("Putting back a change you didn't confirm...") { conn ->
+            try {
+                val labels = engine.putBackUnconfirmed(conn)
+                if (labels.isEmpty()) {
+                    "Left as it is, because the setting has changed since."
+                } else {
+                    "Put back, because you didn't confirm it: ${labels.joinToString()}"
+                }
+            } finally {
+                refresh()
+                onUndone()
+            }
         }
     }
 

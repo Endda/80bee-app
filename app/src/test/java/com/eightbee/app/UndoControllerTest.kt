@@ -2,10 +2,12 @@ package com.eightbee.app
 
 import com.eightbee.app.features.PhoneSetting
 import com.eightbee.app.features.SettingChange
+import com.eightbee.app.features.SettingValue
 import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.TweakStep
 import com.eightbee.app.features.UndoController
 import com.eightbee.app.features.UndoState
+import com.eightbee.app.features.Unconfirmed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -15,12 +17,21 @@ import org.junit.Test
 
 class UndoControllerTest {
     private val phone = FakePhone("settings/global/a" to "own")
-    private val engine = TweakEngine(FakeTweakStore())
+    private val store = FakeTweakStore()
+    private val engine = TweakEngine(store)
     private var connection: FakeConnectionManager? = phone.connection
     private var timesUndone = 0
 
     private fun change(label: String, vararg keys: String) = runBlocking {
         engine.apply(phone.connection, TweakStep(Tool.UI_ADJUSTMENTS, label, keys.map { SettingChange(PhoneSetting.global(it), "1") }))
+    }
+
+    /** A change that was still waiting for an answer when 80bee closed. */
+    private fun changeUnconfirmed(key: String) {
+        change("Unconfirmed", key)
+        store.saved.replaceAll { _, tweaks ->
+            tweaks.map { if (it.label == "Unconfirmed") it.copy(unconfirmed = Unconfirmed(SettingValue(null), earlier = null)) else it }
+        }
     }
 
     /** Runs [action] on a controller that has read the list. Everything it starts is done right away. */
@@ -111,6 +122,40 @@ class UndoControllerTest {
             assertEquals(listOf("Second"), labels)
             assertNull(state.value.result)
         }
+    }
+
+    @Test
+    fun connectingPutsBackAChangeNobodyConfirmed() {
+        change("Kept", "a")
+        changeUnconfirmed("b")
+        val output = undoing {
+            assertEquals("only when the phone connects", listOf("Unconfirmed", "Kept"), labels)
+            onConnectionChanged()
+            assertEquals(listOf("Kept"), labels)
+        }
+        assertEquals("Put back, because you didn't confirm it: Unconfirmed", output)
+        assertEquals(mapOf("settings/global/a" to "1"), phone.values)
+        assertEquals(1, timesUndone)
+    }
+
+    @Test
+    fun aListThatCouldntBeReadIsCheckedForUnconfirmedChangesLater() {
+        changeUnconfirmed("b")
+        val output = undoing {
+            phone.connected = false
+            onConnectionChanged()
+            phone.connected = true
+            refresh()
+        }
+        assertEquals("Put back, because you didn't confirm it: Unconfirmed", output)
+    }
+
+    @Test
+    fun anUnconfirmedChangeThatWasChangedSinceIsLeftAlone() {
+        changeUnconfirmed("b")
+        phone.values["settings/global/b"] = "2"
+        assertEquals("Left as it is, because the setting has changed since.", undoing { onConnectionChanged() })
+        assertEquals("2", phone.values["settings/global/b"])
     }
 
     @Test
