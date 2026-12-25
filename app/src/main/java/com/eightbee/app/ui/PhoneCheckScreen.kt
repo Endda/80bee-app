@@ -79,7 +79,7 @@ fun PhoneCheckContent(
     asking?.let { (check, action) ->
         action.question?.let { question ->
             ConfirmDialog(
-                title = question.title.text().wrapAfterDots(),
+                title = question.title.text().wrapLongNames(),
                 message = question.message.text(),
                 confirmLabel = stringResource(question.confirmRes),
                 onConfirm = {
@@ -118,11 +118,6 @@ fun PhoneCheckContent(
     }
 }
 
-private val INNER_DOT = Regex("(?<=\\w)\\.(?=\\w)")
-
-/** Lets a long package name wrap after a dot (with an invisible zero-width space) instead of in the middle of a word. */
-internal fun String.wrapAfterDots(): String = replace(INNER_DOT, ".\u200B")
-
 @Composable
 private fun FindingCard(check: PhoneCheck, finding: CheckFinding, enabled: Boolean, onAction: (CheckAction) -> Unit) {
     val colors = MaterialTheme.colorScheme
@@ -145,11 +140,11 @@ private fun FindingCard(check: PhoneCheck, finding: CheckFinding, enabled: Boole
                 )
                 Text(finding.summary.text(), style = MaterialTheme.typography.bodyMedium)
                 finding.details.forEach {
-                    Text(it.text().wrapAfterDots(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(it.text().wrapLongNames(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
                 finding.actions.forEach { action ->
                     FilledTonalButton(onClick = { onAction(action) }, modifier = Modifier.fillMaxWidth(), enabled = enabled) {
-                        Text(action.label.text().wrapAfterDots(), textAlign = TextAlign.Center)
+                        Text(action.label.text().wrapLongNames(), textAlign = TextAlign.Center)
                     }
                 }
             }

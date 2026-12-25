@@ -79,7 +79,7 @@ private fun AppRow(app: PhoneApp, onClick: () -> Unit) {
     ) {
         Text(app.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
         Text(
-            app.packageName.wrapAfterDots(),
+            app.packageName.wrapLongNames(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

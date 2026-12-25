@@ -135,6 +135,11 @@ private object SpreadApart : Arrangement.Horizontal by Arrangement.SpaceBetween 
     override val spacing = 8.dp
 }
 
+private val INNER_JOIN = Regex("(?<=\\w)[._](?=\\w)")
+
+/** Lets a package name or error code wrap after a dot or underscore (with a zero-width space), not in the middle of a word. */
+internal fun String.wrapLongNames(): String = replace(INNER_JOIN, "$0\u200B")
+
 /** Items pushed to both ends of a line. They wrap to a second line when large text doesn't fit on one. */
 @Composable
 fun SpreadRow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() -> Unit) {

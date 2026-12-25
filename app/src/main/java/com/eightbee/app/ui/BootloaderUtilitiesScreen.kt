@@ -242,14 +242,8 @@ private fun CuratedFastbootActionRow(
         modifier = Modifier.fillMaxWidth(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
+        val texts: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium,
@@ -261,6 +255,8 @@ private fun CuratedFastbootActionRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+        val button: @Composable () -> Unit = {
             if (action.requiresConfirmation) {
                 FilledTonalButton(onClick = onInvoke, modifier = buttonModifier, enabled = enabled) {
                     Text(stringResource(R.string.bootloader_tools_run_button))
@@ -269,6 +265,22 @@ private fun CuratedFastbootActionRow(
                 Button(onClick = onInvoke, modifier = buttonModifier, enabled = enabled) {
                     Text(stringResource(R.string.bootloader_tools_run_button))
                 }
+            }
+        }
+        // Beside a button, large text has no room for the longer commands
+        if (isLargeFont()) {
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                texts(Modifier)
+                button()
+            }
+        } else {
+            Row(
+                modifier = Modifier.padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                texts(Modifier.weight(1f))
+                button()
             }
         }
     }

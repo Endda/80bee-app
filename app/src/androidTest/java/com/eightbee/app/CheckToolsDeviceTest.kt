@@ -101,14 +101,20 @@ class CheckToolsDeviceTest {
         }
         val picked = use { pick(testApp) }.question.value
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return assertNull(picked)
-        assertEquals(testApp, picked?.app)
-        val page = use {
-            pick(testApp)
-            block()
+        val wasListOff = deviceShell("cmd connectivity get-chain3-enabled") == "chain:disabled"
+        try {
+            assertEquals(testApp, picked?.app)
+            val page = use {
+                pick(testApp)
+                block()
+            }
+            val blocked = page.state.value.content.orEmpty().single()
+            assertEquals(testApp.packageName to true, blocked.packageName to blocked.isOn)
+            assertEquals(emptyList<Any>(), use { unblock(state.value.content.orEmpty()) }.state.value.content)
+            assertEquals(AppInternet.ALLOWED, runBlocking { AppInternet(testApp.packageName).read(connection) })
+        } finally {
+            undoAll()
+            if (wasListOff) deviceShell("cmd connectivity set-chain3-enabled false") // 80bee leaves it on, empty
         }
-        val blocked = page.state.value.content.orEmpty().single()
-        assertEquals(testApp.packageName to true, blocked.packageName to blocked.isOn)
-        assertEquals(emptyList<Any>(), use { unblock(state.value.content.orEmpty()) }.state.value.content)
-        assertEquals(AppInternet.ALLOWED, runBlocking { AppInternet(testApp.packageName).read(connection) })
     }
 }

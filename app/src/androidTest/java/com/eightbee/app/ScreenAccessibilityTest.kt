@@ -1,6 +1,7 @@
 package com.eightbee.app
 
 import android.app.Application
+import android.os.Build
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -35,6 +36,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eightbee.app.connection.ConnectionState
@@ -113,7 +115,7 @@ import com.eightbee.app.ui.PhoneCheckContent
 import com.eightbee.app.ui.PlayRepairContent
 import com.eightbee.app.ui.PrivacyCheckContent
 import com.eightbee.app.ui.SaveAppContent
-import com.eightbee.app.ui.wrapAfterDots
+import com.eightbee.app.ui.wrapLongNames
 import com.eightbee.app.ui.PixelMagiskPatcherContent
 import com.eightbee.app.ui.SideloadSheetContent
 import com.eightbee.app.ui.UiAdjustmentsScreen
@@ -232,6 +234,8 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
 
     @Test
     fun pairingDialogs() {
+        // Android 17 asks first, over the app
+        if (Build.VERSION.SDK_INT >= 37) deviceShell("pm grant ${application.packageName} android.permission.ACCESS_LOCAL_NETWORK")
         showConnections()
         compose.onNodeWithText(string(R.string.action_pair_device)).performScrollTo().performClick()
         compose.assertAccessible()
@@ -340,7 +344,7 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
         }
 
         // It asks first
-        fun pressTurnOff() = compose.onNodeWithText("Turn off for $app".wrapAfterDots()).performScrollTo().performClick()
+        fun pressTurnOff() = compose.onNodeWithText("Turn off for $app".wrapLongNames()).performScrollTo().performClick()
         pressTurnOff()
         compose.assertAccessible()
         compose.onNodeWithText(string(R.string.action_cancel)).performClick()
@@ -830,7 +834,7 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
     }
 
     private fun openDebloaterTab(label: Int) {
-        compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(0)
+        compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToNode(hasText(string(label)))
         compose.onNodeWithText(string(label)).performScrollTo().performClick()
     }
 

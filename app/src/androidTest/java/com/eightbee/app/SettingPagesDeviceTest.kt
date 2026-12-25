@@ -60,20 +60,31 @@ class SettingPagesDeviceTest {
             assertTrue(runCatching { colors() }.exceptionOrNull() is PageUnavailableException)
             return
         }
-        fun accent() = deviceShell("cmd overlay lookup android android:color/system_accent1_500")
+        fun accent() = deviceShell("cmd overlay lookup android android:color/system_accent1_500").substringAfterLast(" ") // Samsung puts more before it
+        fun layers() = deviceShell("cmd overlay list --user 0").lines().filter { it.startsWith("[x] com.android.systemui:") }
         fun waitFor(isDone: () -> Boolean) = repeat(50) { if (!isDone()) Thread.sleep(200) }
         val before = colors()
         val wallpaper = accent()
-        apply(before.step("3B82F6", PaletteStyle.VIBRANT))
-        waitFor { accent() == "#ff0072f2" }
-        assertEquals("the same as on the site", "#ff0072f2", accent())
-        assertTrue(colors().isChosen)
-        assertEquals("3B82F6" to PaletteStyle.VIBRANT, colors().color to colors().style)
-        apply(colors().wallpaperStep())
-        waitFor { accent() == wallpaper }
-        assertEquals(wallpaper, accent())
-        undoAll()
-        assertEquals(before, colors())
+        val layersBefore = layers()
+        try {
+            apply(before.step("3B82F6", PaletteStyle.VIBRANT))
+            waitFor { accent() == "#ff0072f2" }
+            assertEquals("the same as on the site", "#ff0072f2", accent())
+            assertTrue(colors().isChosen)
+            assertEquals("3B82F6" to PaletteStyle.VIBRANT, colors().color to colors().style)
+            apply(colors().wallpaperStep())
+            waitFor { accent() == wallpaper }
+            assertEquals(wallpaper, accent())
+            undoAll()
+            assertEquals(before, colors())
+            waitFor { accent() == wallpaper }
+            assertEquals(wallpaper, accent())
+        } finally {
+            undoAll()
+            waitFor { accent() == wallpaper }
+            // Android leaves its own color layers on, now with the old colors
+            if (layersBefore.isEmpty()) layers().forEach { deviceShell("cmd overlay disable --user 0 ${it.removePrefix("[x] ")}") }
+        }
     }
 
     /** Runs here because it needs Android's JSON. */

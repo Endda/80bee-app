@@ -74,7 +74,7 @@ private fun RoleRow(state: RoleState, enabled: Boolean, onPick: (PhoneApp?) -> U
         description = if (hasChoice) description else "$description\n${stringResource(R.string.default_apps_only_one)}",
         valueLabel = state.current?.name ?: none,
         choices = state.choices.map { app ->
-            Choice(app?.name ?: none, isCurrent = app == state.current, detail = app?.packageName?.wrapAfterDots()) { onPick(app) }
+            Choice(app?.name ?: none, isCurrent = app == state.current, detail = app?.packageName?.wrapLongNames()) { onPick(app) }
         },
         enabled = enabled && hasChoice
     )

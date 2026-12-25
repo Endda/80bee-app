@@ -90,7 +90,7 @@ fun SaveAppContent(state: SaveAppState, enabled: Boolean, onSave: (AppFiles) -> 
     val app = state.app ?: return
     ToolScreenScaffold(title = app.name, onBack = onBack) {
         Text(
-            app.packageName.wrapAfterDots(),
+            app.packageName.wrapLongNames(),
             modifier = Modifier.announceAs(app.name),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant

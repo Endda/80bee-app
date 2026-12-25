@@ -125,7 +125,7 @@ private fun BlockedAppCard(app: BlockedApp, enabled: Boolean, onUnblock: () -> U
         Column(modifier = Modifier.padding(16.dp)) {
             SettingText(
                 app.name,
-                app.packageName.wrapAfterDots(),
+                app.packageName.wrapLongNames(),
                 note = if (app.isOn) null else stringResource(R.string.block_ended)
             )
             Spacer(modifier = Modifier.height(8.dp))
@@ -141,7 +141,7 @@ private fun BlockedAppCard(app: BlockedApp, enabled: Boolean, onUnblock: () -> U
 @Composable
 fun BlockDialog(question: BlockQuestion, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     val sharing = question.sharing.takeIf { it.isNotEmpty() }
-        ?.let { stringResource(R.string.block_question_sharing_format, it.joinToString().wrapAfterDots()) }
+        ?.let { stringResource(R.string.block_question_sharing_format, it.joinToString().wrapLongNames()) }
     ConfirmDialog(
         title = stringResource(R.string.block_question_format, question.app.name),
         message = listOfNotNull(stringResource(R.string.block_question_desc), sharing).joinToString("\n\n"),

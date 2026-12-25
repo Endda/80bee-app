@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.R
 import com.eightbee.app.connection.ConnectionManager
@@ -139,11 +140,15 @@ fun DebloaterScreen(
             item(key = "tab_row") {
                 val tabs: @Composable () -> Unit = {
                     DebloaterTab.entries.forEach { tab ->
-                        Tab(
-                            selected = selectedTab == tab,
-                            onClick = { selectedTab = tab },
-                            text = { Text(stringResource(tab.labelRes)) }
-                        )
+                        // Not Tab's own `text`: its side padding splits "Samsung" on a 360dp wide screen
+                        Tab(selected = selectedTab == tab, onClick = { selectedTab = tab }) {
+                            Text(
+                                text = stringResource(tab.labelRes),
+                                modifier = Modifier.padding(horizontal = if (isLargeFont()) 16.dp else 4.dp, vertical = 14.dp),
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.titleSmall
+                            )
+                        }
                     }
                 }
                 if (isLargeFont()) {

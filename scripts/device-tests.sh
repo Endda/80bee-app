@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the on-device tests on several emulators at once, with the unit tests and lint alongside (about two minutes).
 # Usage: scripts/device-tests.sh [emulator serials]   (default: emulator-5554 emulator-5556)
-# Emulators only: it replaces the installed 80bee and changes the font size while it runs.
+# Emulators only: it replaces the installed 80bee and changes the font size and density while it runs.
 set -u
 cd "$(dirname "$0")/.."
 [ $# -gt 0 ] || set -- emulator-5554 emulator-5556
@@ -14,10 +14,13 @@ mkdir -p "$out"
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --quiet || exit 1
 
 run_on() {
+  # 360dp wide, like many real phones: words that fit on the emulators' own 411dp can break there
+  adb -s "$1" shell wm density $(($(adb -s "$1" shell wm size | tr -d '\r' | sed -n 's/^Physical size: \([0-9]*\)x.*/\1/p') * 160 / 360))
   adb -s "$1" install -r app/build/outputs/apk/debug/app-debug.apk > "$out/$1.txt" 2>&1 &&
     adb -s "$1" install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk >> "$out/$1.txt" 2>&1 &&
     adb -s "$1" shell am instrument -w \
       com.eightybee.app.test/androidx.test.runner.AndroidJUnitRunner >> "$out/$1.txt" 2>&1
+  adb -s "$1" shell wm density reset
   # `am instrument` exits 0 even when tests fail, so go by its summary.
   grep -q '^OK (' "$out/$1.txt"
 }

@@ -27,6 +27,7 @@ class UsedPhoneCheckDeviceTest {
         // Android blocks the trade-in command's output to a test
         val usable = USED_PHONE_CHECKS.filter { it.titleRes != R.string.used_phone_trade_title }
         val results = usable.associate { it.titleRes to run(it.titleRes, ::deviceShell).getOrThrow().result }
+        if (Build.HARDWARE != "ranchu") return // what a real phone answers depends on its owner
         assertEquals(CheckResult.GOOD, results[R.string.used_phone_accounts_title])
         assertEquals(CheckResult.GOOD, results[R.string.used_phone_owner_title])
         assertEquals(CheckResult.GOOD, results[R.string.used_phone_payment_title])

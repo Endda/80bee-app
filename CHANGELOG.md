@@ -42,6 +42,7 @@ All notable changes to **80bee** are documented in this file.
 - The Home Assistant tool can now turn Google's settings updates back on. Versions up to 1.6.1 paused them and left them that way.
 - The Home Assistant setup no longer pauses Google's settings updates on every phone. Only Android 12 needs that. It also works on Android 11 and older now, where it used to stop with an error.
 - On a Samsung with a Secure Folder, Debloater could miss an app when it scanned the phone (a different one each time). Now it finds them all.
+- On phones with a narrower screen, words no longer break in the middle in Debloater's tabs, Bootloader Tools and install errors.
 
 ## [1.6.1] - 2026-12-21 (`versionCode 119`)
 

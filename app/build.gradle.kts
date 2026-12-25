@@ -47,6 +47,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // For a phone that has 80bee from the Play Store: installs beside it instead of needing it removed (scripts/phone-tests.sh).
+            if (project.hasProperty("sideBySide")) applicationIdSuffix = ".debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -116,6 +120,8 @@ dependencies {
     androidTestImplementation(platform("androidx.compose:compose-bom:2026.04.01"))
     androidTestImplementation("androidx.compose.ui:ui-test-junit4-accessibility")
     androidTestImplementation("androidx.test:runner:1.7.0")
+    // Compose asks for 3.5.0, which can't start on Android 17
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
