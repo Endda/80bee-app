@@ -43,10 +43,10 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 64. 80bee-web/scripts/bench-smoke.js:576 - `--only` takes one name; a wrong name or a list runs nothing and says "All passed in 0s" (bench-phone.js also runs nothing for a wrong name) -> take a list like bench-phone.js, and fail if nothing matched · size S · from feature-expansion 2026-12-25
 - [ ] 65. app features/ScreenRotation (Force Rotation, now STABLE) - once in 12 tries on the Samsung, Android turned the screen to upside-down portrait right after the tap; undo was exact -> find the cause (`device-checks.md`, "App on a Samsung") · size M · from feature-expansion 2026-12-25
 - [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
-- [ ] 67. 80bee-web/src/js/features/pixel-magisk-tool.js `flashPatchedImage` - flashes to the partition of the phone scanned last, not the one the image was patched for; patch on a Pixel 8, scan a Pixel 6, then put the Pixel 8 in fastboot, and init_boot goes to `boot` (from reading the code, not tried) -> keep the partition (and slot) in `_patchedFor` and flash to that · size S · from debt #58 2026-12-25
-- [ ] 68. 80bee-web/src/js/features/pixel-magisk-tool.js:434 `handleBootFile` - the status badge stays on "Validating..." when a file is refused or the wrong-firmware question is cancelled -> put the badge back on both paths · size S · from debt #58 2026-12-25
 
 ## Done
+- [x] 67. The Magisk tool flashes to the partition and slot of the phone the image was patched for, not the one scanned last (80bee-web 95028f8) - 2026-12-25
+- [x] 68. The boot file check no longer writes to the phone's scan badge, so it can't stay on "Validating..." (80bee-web 95028f8) - 2026-12-25
 - [x] 58. The site refuses a boot image of the wrong kind, like the app (80bee-web b702663) - 2026-12-25
 - [x] 59. The Magisk tool forgets the last phone when a scan starts and keeps the new one only once its checks pass, so Next stays off after a failed scan - 2026-12-25
 - [x] 53. The Magisk tool shows the "locked" warning only on a clear no (`FastbootInfo.read` and `yesNo`), not on "unknown variable" - 2026-12-25
@@ -60,5 +60,3 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [x] 49. `formatSize` and `formatMegabytes` are gone; Sideload and the Magisk Patcher use `formatBytes` - 2026-12-25
 - [x] 40. Removed the fastboot step's "Connected in Fastboot!" text that could never show - 2026-12-25
 - [x] 39. The Magisk Patcher shows why patching failed in an `AlertBanner` above the Start button - 2026-12-25
-- [x] 38. Removed the unused string `sideload_opt_bypass_sdk_detecting` - 2026-12-25
-- [x] 7. The Home Assistant installer shows `input`'s error when typing into Termux fails, instead of reporting success - 2026-12-21
