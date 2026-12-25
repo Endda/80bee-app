@@ -96,7 +96,8 @@ class DeviceTweaksController(
         val values = connection.queryKeyValues(SETTINGS_QUERIES)
 
         _settings.value = DeviceSettings(
-            privateDnsMode = values["dns_mode"].orEmpty(),
+            // Never set means automatic.
+            privateDnsMode = values["dns_mode"].orEmpty().let { if (it == "null") DNS_AUTOMATIC else it },
             privateDnsHostname = values["dns_host"].orEmpty(),
             windowAnimationScale = values["win_scale"].orEmpty(),
             transitionAnimationScale = values["trans_scale"].orEmpty(),
@@ -130,7 +131,7 @@ class DeviceTweaksController(
 
     fun setPrivateDnsAuto() = applyTweak(
         "Setting Private DNS to automatic...",
-        TweakStep(Tool.PRIVATE_DNS, "Private DNS: automatic", listOf(SettingChange(DNS_MODE, "opportunistic"))),
+        TweakStep(Tool.PRIVATE_DNS, "Private DNS: automatic", listOf(SettingChange(DNS_MODE, DNS_AUTOMATIC))),
         "Private DNS set to Automatic."
     )
 
@@ -447,6 +448,7 @@ class DeviceTweaksController(
         const val DNS_MODE_KEY = "private_dns_mode"
         const val DNS_HOST_KEY = "private_dns_specifier"
         const val DNS_OFF = "off"
+        const val DNS_AUTOMATIC = "opportunistic"
         const val DNS_HOSTNAME = "hostname"
         private val DNS_MODE = PhoneSetting.global(DNS_MODE_KEY)
 

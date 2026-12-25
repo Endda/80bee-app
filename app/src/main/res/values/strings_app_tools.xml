@@ -32,7 +32,7 @@
 
     <!-- Status Bar Icons: the wording matches the site's (80bee-web/src/modules/status-bar-icons.html) -->
     <string name="status_icons_card_title">Tidy up the top of the screen</string>
-    <string name="status_icons_card_desc">Turning an icon off only hides it. What it stands for keeps working. Samsung phones ignore most of this: use QuickStar in Samsung\'s Good Lock app instead. Some other brands, such as OnePlus, may ignore it too. You can undo every change in the Activity tab.</string>
+    <string name="status_icons_card_desc">Turning an icon off only hides it. What it stands for keeps working. Some Samsung phones ignore part of this. If an icon stays, use QuickStar in Samsung\'s Good Lock app instead. Some other brands, such as OnePlus, may ignore it too. You can undo every change in the Activity tab.</string>
     <string name="status_icon_alarm">Alarm</string>
     <string name="status_icon_bluetooth">Bluetooth</string>
     <string name="status_icon_nfc">NFC</string>
@@ -54,7 +54,7 @@
 
     <!-- Custom Colors: the wording matches the site's (80bee-web/src/modules/custom-colors.html) -->
     <string name="colors_card_title">Your own color</string>
-    <string name="colors_card_desc">Works on Pixels and other phones that take their colors from the wallpaper. Samsung phones have their own color palette and may ignore this. You can undo every change in the Activity tab.</string>
+    <string name="colors_card_desc">Works on Pixels and other phones that take their colors from the wallpaper. On Samsung phones it changes apps, but some of Samsung\'s own screens keep their colors. You can undo every change in the Activity tab.</string>
     <string name="colors_now_format">Now: #%1$s</string>
     <string name="colors_now_wallpaper">Now: colors from your wallpaper</string>
     <string name="colors_color_title">Color</string>

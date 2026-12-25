@@ -361,6 +361,17 @@ class DeviceTweaksControllerTest {
     }
 
     @Test
+    fun aPrivateDnsThatWasNeverSetIsAutomatic() = runBlocking {
+        val conn = FakeConnectionManager(shellResponder = { "__K_dns_mode__=null\n" })
+        lateinit var controller: DeviceTweaksController
+        coroutineScope { // returns once the refresh it starts is done
+            controller = DeviceTweaksController(Application(), this, { conn }, eagerRunner(this, conn), TweakEngine(FakeTweakStore()))
+            controller.onConnectionStateChanged(ConnectionState.AdbConnected)
+        }
+        assertEquals("opportunistic", controller.settings.value.privateDnsMode)
+    }
+
+    @Test
     fun brandAndVersionAreReadWhenThePhoneIsReadyAndForgottenWhenItLeaves() = runBlocking {
         val conn = FakeConnectionManager(shellResponder = { "__K_brand__=samsung\n__K_sdk__=26\n__K_dns_mode__=off\n" })
         lateinit var controller: DeviceTweaksController
