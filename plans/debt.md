@@ -6,9 +6,7 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 2. app/.../features/WirelessController.kt:62 - `pairWithQr` uses `service.hosts.first()`. On an API 30-33 host the legacy resolver gives one address, maybe IPv6 link-local with `%wlan0`, so pairing or the connect-port match may fail and the user lands in the port dialog -> check on an API 30-33 host. If it fails, strip the scope id or look up an IPv4 address. · size S · from wireless-adb 2026-12-14
 - [ ] 14. 80bee-web/src/css - the color `--md-outline-variant` is used in about 10 places but never defined, so those borders and dividers don't show -> define it in common.css and look at each page · size S · from feature-expansion 2026-12-25
 - [ ] 15. app app/src/test/.../WirelessConnectionManagerTest.kt:135 - `silentTarget_isDroppedWhenPingTimesOut` fails now and then when the PC is busy: the app says Disconnected just before it closes the socket, and the test looks in between -> wait for `client.connected` to turn false · size S · from feature-expansion 2026-12-25
-- [ ] 17. 80bee-web/src/js/features/privacy-network-checks.js `checkDns` - reads the known DNS servers from the Private DNS dialog's radio buttons -> one provider list shared with dns-toggle.js · size S · from feature-expansion 2026-12-25
 - [ ] 18. 80bee-web/src/js/features/privacy-check.js - lists package names only -> show the known name beside it (`CommonUtils.getAppLabel` common.js:262, but not its guessed names) · size S · from feature-expansion 2026-12-25
-- [ ] 19. 80bee-web/src/js/features/vision-comfort.js `findTalkback` - the same query runs twice on every refresh (`unavailable`, then `read`) -> one result per refresh · size S · from feature-expansion 2026-12-25
 - [ ] 20. 80bee-web/scripts/bench-smoke.js:48,182,210 - the same "undo everything" script text three times -> one `undoAll` constant · size S · from feature-expansion 2026-12-25
 - [ ] 21. 80bee-web/src/js - icon spans built in JS (about 60, e.g. ha-installer.js:325, pixel-magisk-tool.js:97) are still read aloud -> add `aria-hidden="true"` · size M · from feature-expansion 2026-12-25
 - [ ] 22. 80bee-web/src/js/features/sideload-bypass.js:266 - install-mode cards show selection only by class -> set `aria-pressed` · size S · from feature-expansion 2026-12-25
@@ -23,14 +21,12 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 33. 80bee-web/src/modules/{ha-installer,pixel-magisk-tool,battery-diagnostic,bluetooth-repair,gcam-detector}.html - BETA badges in headings are hard-coded, so they go stale when a tool's state changes -> render from `tool.state` · size S · from feature-expansion 2026-12-25
 - [ ] 34. app features/MagiskPatcherController.kt:208,226 and MagiskPatcherHelper.kt:181-207 - firmware progress labels are English text in code, two of them repeated -> phase enum or string id, resolved in `StepFirmwareHandoff` · size M · from feature-expansion 2026-12-25
 - [ ] 35. app features/TweakEngine.kt `apply` with `askToKeep` - in Local mode, swiping 80bee away during the countdown kills it, so the new size stays (it can still be undone in Activity) The same can happen over OTG and Wireless when the app closes: `MainViewModel.onCleared` closes the connection before the old size is written -> when the app starts or reconnects, put back a change nobody answered · size M · from feature-expansion 2026-12-25
-- [ ] 42. 80bee-web/src/js/tweak-engine.js `KINDS.wm.read` - parses `wm` output a second time (also `CommonUtils.readScreen` in common.js) -> one shared parser · size S · from feature-expansion 2026-12-25
 - [ ] 43. 80bee-web/src/js - the `{ kind: 'settings', namespace, key, value }` change is built separately in vision-comfort, audio-mods, connectivity-manager, pixelized-oneui, battery-optimizer and common.js -> one `settingChange(namespace, key, value)` helper · size M · from feature-expansion 2026-12-25
 - [ ] 44. 80bee-web/scripts/fake-page.js `settle` - waits about 10 ms, so test-app-permissions.js and test-audio-mods.js each failed once while five bench browsers were running (16 of 16 repeats passed afterwards) -> wait for the page's pending work instead. Until then, don't run unit tests and the bench at the same time · size M · from feature-expansion 2026-12-25
 - [ ] 45. 80bee-web/src/js/features/save-app.js:15 - reads `pm path` output much like apk-verifier.js:282 -> `PackageTools.apkPaths(app)` if a third caller appears (phases 35 and 36) · size S · from feature-expansion 2026-12-25
 - [ ] 46. 80bee-web/src/js/features/default-apps.js:125-170 - its own read, refresh and unplug handling is what `SettingPage` (setting-page.js) does now -> move it onto `SettingPage` · size M · from feature-expansion 2026-12-25
 - [ ] 47. app features/AppNames.kt `appName` - guessed names are poor for less common apps -> in Local mode ask Android for the real names (needs a launcher `<queries>` entry in the manifest) · size M · from feature-expansion 2026-12-25
 - [ ] 48. scripts/device-tests.sh - took 5 minutes on 2026-12-23, not two; `visionControlsChangeAndGoBack` alone took a minute on Android 8 -> see which tests are slow and correct the time in its header and the plan · size S · from feature-expansion 2026-12-25
-- [ ] 50. 80bee-web/src/js/features/internet-block.js `readUids` - a second parser for `pm list packages -U`; `BatteryParse.parseUidMap` (battery-diagnostic-parse.js:98) already gives the packages per number -> share one · size S · from feature-expansion 2026-12-25
 - [ ] 51. 80bee-web/src/js/features/internet-block.js `render` - the offer to block again stays on screen after Undo Changes took the blocks off the list, until the next connect or visit (pressing it does no harm) -> refresh it when the undo list changes · size S · from feature-expansion 2026-12-25
 - [ ] 52. 80bee-web/scripts/bench-browser.js `settle` - counts a page as done after a short quiet spell, so on a busy computer a step can come too early ("Not usable") -> also wait for the control to be enabled; until then, run the whole suite on one emulator at a time · size M · from feature-expansion 2026-12-25
 - [ ] 54. 80bee-web webadb `Fastboot.receive` - reads 64 bytes, while newer phones may answer with up to 256 -> read more, once it can be tried on a phone · size S · from feature-expansion 2026-12-25
@@ -45,6 +41,10 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
 
 ## Done
+- [x] 17. Privacy Check gets the known DNS servers from `DnsToggle.offeredHostnames()` (80bee-web 6b524be) - 2026-12-25
+- [x] 19. The Vision tool looks TalkBack up once per refresh (80bee-web 6b524be) - 2026-12-25
+- [x] 42. One `CommonUtils.parseScreen` reads `wm size` and `wm density` output, also for the tweak engine (80bee-web 6b524be) - 2026-12-25
+- [x] 50. Internet Block uses `BatteryParse.parseUidMap` (80bee-web 6b524be) - 2026-12-25
 - [x] 67. The Magisk tool flashes to the partition and slot of the phone the image was patched for, not the one scanned last (80bee-web 95028f8) - 2026-12-25
 - [x] 68. The boot file check no longer writes to the phone's scan badge, so it can't stay on "Validating..." (80bee-web 95028f8) - 2026-12-25
 - [x] 58. The site refuses a boot image of the wrong kind, like the app (80bee-web b702663) - 2026-12-25
@@ -56,7 +56,3 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [x] 30. One `PackageTools.confirmRemoval(method, count)` asks before disabling or uninstalling in App Manager and both debloaters; all three now say "N selected app(s)" - 2026-12-25
 - [x] 29. Removed the debloater's 11 leftover `DEBUG` log lines - 2026-12-25
 - [x] 36. Overtaken by #37: the two Doze switches that shared `min_time_to_alarm` can no longer be turned on - 2026-12-25
-- [x] 37. Battery Optimizer (app): removed Super Dim and Background Drain Monitor, which did nothing; Maximum Hibernation and Zero Maintenance show only while on - 2026-12-25
-- [x] 49. `formatSize` and `formatMegabytes` are gone; Sideload and the Magisk Patcher use `formatBytes` - 2026-12-25
-- [x] 40. Removed the fastboot step's "Connected in Fastboot!" text that could never show - 2026-12-25
-- [x] 39. The Magisk Patcher shows why patching failed in an `AlertBanner` above the Start button - 2026-12-25
