@@ -36,13 +36,9 @@ class BatteryOptimizerControllerTest {
     private val settings = mapOf(
         OptimizerTweak.MAX_HIBERNATION to hibernation + longAlarmWindow,
         OptimizerTweak.DOZE_ZERO to zeroMaintenance + longAlarmWindow,
-        OptimizerTweak.BACKGROUND_DRAIN_MONITOR to
-            mapOf("device_config/background_install_control/bg_current_drain_monitor_enable" to "true"),
         OptimizerTweak.LOCK_REFRESH_RATE_60 to
             mapOf("settings/system/peak_refresh_rate" to "60.0", "settings/system/min_refresh_rate" to "60.0"),
         OptimizerTweak.DISABLE_WINDOW_BLURS to mapOf("settings/global/disable_window_blurs" to "1"),
-        OptimizerTweak.SUPER_DIM to
-            mapOf("settings/secure/accessibility_display_color_matrix" to "0.5,0,0,0,0,0,0.5,0,0,0,0,0,0.5,0,0,0,0,0,1,0"),
         OptimizerTweak.SAMSUNG_CPU_BOOSTER_OFF to mapOf("settings/global/sem_enhanced_cpu_responsiveness" to "0"),
         OptimizerTweak.SAMSUNG_RAM_PLUS_OFF to mapOf("settings/global/ram_expand_size_list" to "0"),
         OptimizerTweak.SAMSUNG_MOTION_ENGINE_OFF to mapOf("settings/system/motion_engine" to "0")
@@ -134,10 +130,7 @@ class BatteryOptimizerControllerTest {
     @Test
     fun refreshReadsEverySwitchWithOneCommand() {
         val phone = FakePhone(*settings.values.flatMap { it.toList() }.toTypedArray())
-        phone.values += mapOf(
-            "device_config/background_install_control/bg_current_drain_monitor_enable" to "TRUE",
-            "settings/system/peak_refresh_rate" to "60"
-        )
+        phone.values += "settings/system/peak_refresh_rate" to "60"
         assertEquals(OptimizerTweak.entries.toSet(), phone.readState())
         assertEquals(1, phone.commands.size)
 

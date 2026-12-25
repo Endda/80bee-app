@@ -6,7 +6,7 @@ import com.eightbee.app.Tool
 class OptimizerValue(val setting: PhoneSetting, val value: String, val default: String? = null) {
     /** The phone may report a value in another form, such as 60 for 60.0. */
     fun isIn(read: String?): Boolean =
-        read.equals(value, ignoreCase = true) || (read?.toFloatOrNull() != null && read.toFloatOrNull() == value.toFloatOrNull())
+        read == value || (read?.toFloatOrNull() != null && read.toFloatOrNull() == value.toFloatOrNull())
 }
 
 /** Doze's alarm window, set by two switches: it goes back only when neither is on. */
@@ -36,13 +36,6 @@ enum class OptimizerTweak(
         deviceIdle("light_idle_maintenance_min_budget", "light_idle_maintenance_max_budget", "min_deep_maintenance_time"),
         listOf(LONG_ALARM_WINDOW)
     ),
-    BACKGROUND_DRAIN_MONITOR(
-        "Background drain monitor",
-        "on",
-        listOf(
-            OptimizerValue(PhoneSetting.deviceConfig("background_install_control", "bg_current_drain_monitor_enable"), "true")
-        )
-    ),
     LOCK_REFRESH_RATE_60(
         "Refresh rate",
         "60 Hz",
@@ -52,13 +45,6 @@ enum class OptimizerTweak(
         "Window blurs",
         "off",
         listOf(OptimizerValue(PhoneSetting.global("disable_window_blurs"), "1", default = "0"))
-    ),
-    SUPER_DIM(
-        "Super Dim",
-        "on",
-        listOf(
-            OptimizerValue(PhoneSetting.secure("accessibility_display_color_matrix"), "0.5,0,0,0,0,0,0.5,0,0,0,0,0,0.5,0,0,0,0,0,1,0")
-        )
     ),
 
     /** On means Samsung's enhanced CPU responsiveness is turned off. */

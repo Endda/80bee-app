@@ -8,6 +8,10 @@ All notable changes to **80bee** are documented in this file.
 - If patching fails in the Magisk Patcher, you now see the reason right above the Start button. It used to say only "Failed", and you had to look through the log.
 - File sizes in Sideload and the Magisk Patcher are now counted the same way as in the rest of the app.
 
+### Removed
+- Super Dim and Background Drain Monitor are gone from Battery Optimizer, because they didn't do anything on the Android versions 80bee supports. On Android 12 or newer, you can use extra dim in Vision and Comfort instead.
+- Maximum Hibernation and Zero Maintenance are gone too. They could delay notifications and syncing, and newer Android versions block them. If you have one turned on, you'll still see its switch until you turn it off.
+
 ## [1.7.0] - 2026-12-25 (`versionCode 139`)
 
 ### Features

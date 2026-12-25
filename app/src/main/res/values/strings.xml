@@ -552,26 +552,22 @@
 
     <!-- Battery Optimizer -->
     <string name="battery_opt_card_title">Advanced Battery Optimization</string>
-    <string name="battery_opt_card_desc">Configuring system Doze parameters, restricting background telemetry, and disabling high resource display parameters can double standby battery life.</string>
+    <string name="battery_opt_card_desc">Control deep sleep (Doze) and Adaptive Battery, turn down display extras that use power, and compile your apps ahead of time.</string>
     <string name="battery_opt_standby_header">Standard Standby Controls</string>
     <string name="battery_opt_standby_desc">Control device idle triggers (Doze Mode).</string>
     <string name="battery_opt_force_doze">Force Doze Standby</string>
     <string name="battery_opt_disable_doze">Disable Forced Doze</string>
     <string name="battery_opt_enable_adaptive">Enable Adaptive Battery</string>
     <string name="battery_opt_disable_adaptive">Disable Adaptive</string>
-    <string name="battery_opt_deep_header">Deep Standby Modifications</string>
+    <string name="battery_opt_display_header">Display</string>
     <string name="battery_opt_max_hibernation_title">Maximum Hibernation Mode</string>
-    <string name="battery_opt_max_hibernation_desc">Restricts battery sync tasks, cuts idle wake lock intervals, and enforces background app deep sleep.</string>
+    <string name="battery_opt_max_hibernation_desc">80bee doesn\'t offer this anymore. It can delay your notifications. Turn it off to go back to normal.</string>
     <string name="battery_opt_zero_maint_title">Zero Maintenance Standby</string>
-    <string name="battery_opt_zero_maint_desc">Stops battery status checks, telemetry synchronizations, and system logs while in standby.</string>
-    <string name="battery_opt_drain_monitor_title">Background Drain Monitor</string>
-    <string name="battery_opt_drain_monitor_desc">Traces periodic background task wakelocks and stops battery leaking.</string>
+    <string name="battery_opt_zero_maint_desc">80bee doesn\'t offer this anymore. It can delay syncing. Turn it off to go back to normal.</string>
     <string name="battery_opt_lock_60hz_title">Lock Refresh Rate at 60Hz</string>
     <string name="battery_opt_lock_60hz_desc">Halves screen GPU refreshes to dramatically decrease active usage power consumption.</string>
     <string name="battery_opt_disable_blurs_title">Disable Window Blurs</string>
     <string name="battery_opt_disable_blurs_desc">Bypasses GPU blur calculations for system notification shades and folders.</string>
-    <string name="battery_opt_super_dim_title">Super Dim Matrix</string>
-    <string name="battery_opt_super_dim_desc">Applies a custom hardware color matrix to dim pixels below normal hardware bounds.</string>
     <string name="battery_opt_samsung_header">Samsung OEM Customizations</string>
     <string name="battery_opt_samsung_desc">Special features specifically optimized for Samsung One UI.</string>
     <string name="battery_opt_cpu_booster_title">Disable CPU Responsiveness Booster</string>

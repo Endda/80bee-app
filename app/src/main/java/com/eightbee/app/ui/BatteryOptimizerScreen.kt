@@ -20,7 +20,8 @@ private data class OptimizerToggleSpec(
     @param:StringRes @get:StringRes val descriptionRes: Int
 )
 
-private val DEEP_SYSTEM_TOGGLES = listOf(
+/** No longer offered: they can delay notifications, and Android 16 blocks them. Shown only while on, so they can still be turned off. */
+private val RETIRED_DOZE_TOGGLES = listOf(
     OptimizerToggleSpec(
         OptimizerTweak.MAX_HIBERNATION,
         R.string.battery_opt_max_hibernation_title,
@@ -30,12 +31,10 @@ private val DEEP_SYSTEM_TOGGLES = listOf(
         OptimizerTweak.DOZE_ZERO,
         R.string.battery_opt_zero_maint_title,
         R.string.battery_opt_zero_maint_desc
-    ),
-    OptimizerToggleSpec(
-        OptimizerTweak.BACKGROUND_DRAIN_MONITOR,
-        R.string.battery_opt_drain_monitor_title,
-        R.string.battery_opt_drain_monitor_desc
-    ),
+    )
+)
+
+private val DISPLAY_TOGGLES = listOf(
     OptimizerToggleSpec(
         OptimizerTweak.LOCK_REFRESH_RATE_60,
         R.string.battery_opt_lock_60hz_title,
@@ -45,11 +44,6 @@ private val DEEP_SYSTEM_TOGGLES = listOf(
         OptimizerTweak.DISABLE_WINDOW_BLURS,
         R.string.battery_opt_disable_blurs_title,
         R.string.battery_opt_disable_blurs_desc
-    ),
-    OptimizerToggleSpec(
-        OptimizerTweak.SUPER_DIM,
-        R.string.battery_opt_super_dim_title,
-        R.string.battery_opt_super_dim_desc
     )
 )
 
@@ -151,12 +145,18 @@ fun BatteryOptimizerScreen(
             }
         )
 
+        OptimizerToggleGroup(
+            toggles = RETIRED_DOZE_TOGGLES.filter { it.tweak in optimizerState },
+            state = optimizerState,
+            controller = optimizerController
+        )
+
         HorizontalDivider(modifier = Modifier.padding(top = 24.dp, bottom = 16.dp))
 
-        ToolSectionHeader(stringResource(R.string.battery_opt_deep_header))
+        ToolSectionHeader(stringResource(R.string.battery_opt_display_header))
         Spacer(modifier = Modifier.height(12.dp))
         OptimizerToggleGroup(
-            toggles = DEEP_SYSTEM_TOGGLES,
+            toggles = DISPLAY_TOGGLES,
             state = optimizerState,
             controller = optimizerController
         )
