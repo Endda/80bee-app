@@ -13,6 +13,7 @@ All notable changes to **80bee** are documented in this file.
 - If 80bee closes before you choose whether to keep a new display size, the old size now comes back the next time you connect the phone. It used to stay changed until you undid it in Activity.
 - In Local mode, app lists now show the same names as your home screen for most apps, instead of a guess. Less common apps used to get some odd ones.
 - File sizes in Sideload and the Magisk Patcher are now counted the same way as in the rest of the app.
+- Turning on "Turn every app" in Force Rotation no longer sometimes flips the screen to a direction you had locked earlier.
 
 ### Removed
 - Super Dim and Background Drain Monitor are gone from Battery Optimizer, because they didn't do anything on the Android versions 80bee supports. On Android 12 or newer, you can use extra dim in Vision and Comfort instead.

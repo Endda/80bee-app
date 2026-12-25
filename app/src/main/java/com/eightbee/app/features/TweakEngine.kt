@@ -18,8 +18,15 @@ data class SettingChange(val setting: PhoneSetting, val value: String?)
 /**
  * Changes that belong together. [label] says what they do in plain words, for the undo list.
  * [askToKeep] is for changes that could make the screen unreadable: they go back unless the user keeps them.
+ * [checkAgain] is for parts that Android may change by itself while the others are written: those are written again.
  */
-data class TweakStep(val tool: Tool, val label: String, val changes: List<SettingChange>, val askToKeep: Boolean = false)
+data class TweakStep(
+    val tool: Tool,
+    val label: String,
+    val changes: List<SettingChange>,
+    val askToKeep: Boolean = false,
+    val checkAgain: Boolean = false
+)
 
 data class UndoResult(val undone: Int, val failed: List<Pair<SavedTweak, TweakException>>)
 
@@ -125,6 +132,12 @@ class TweakEngine(
                 started += item
                 val value = write(conn, item.entry.setting, item.entry.value, item.before)
                 if (stored) phone.replace(item.entry.setting, item.entry.copy(value = value, pending = false))
+            }
+            if (step.checkAgain) {
+                for ((setting, value) in changes) {
+                    val now = readIfPossible(conn, setting)
+                    if (now != null && now != SettingValue(value)) write(conn, setting, value, now)
+                }
             }
         } catch (e: TweakException) {
             throw TweakException(e.error, e.message + cancel())

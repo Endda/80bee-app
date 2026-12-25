@@ -44,6 +44,10 @@ data object IgnoredAppDirections : RotationSetting(
  * itself, [FixedRotation] while its direction is locked. With [FixedRotation] on, the screen doesn't turn by itself, so
  * it's only on while locked. Without it, Android turns a landscape lock into a portrait one as soon as something
  * upright is on the screen.
+ *
+ * While [IgnoredAppDirections] is on, Android (DisplayRotationReversionController) remembers the locked direction when an
+ * app that wants no turning is in front, like many home screens, and sets it again later. If the setting was turned off
+ * in between, that's as soon as it's back on, so each step checks its direction again at the end.
  */
 data class ScreenRotation(
     /** Android's `user_rotation`, 0 to 3, or null while the screen turns by itself. */
@@ -87,7 +91,7 @@ data class ScreenRotation(
         private val UPRIGHT_NAMES = listOf("Portrait", "Landscape", "Portrait, upside down", "Landscape, other way around")
         private val SIDEWAYS_NAMES = listOf("Landscape", "Portrait", "Landscape, other way around", "Portrait, upside down")
 
-        private fun stepOf(label: String, changes: List<SettingChange>) = TweakStep(Tool.FORCE_ROTATION, label, changes)
+        private fun stepOf(label: String, changes: List<SettingChange>) = TweakStep(Tool.FORCE_ROTATION, label, changes, checkAgain = true)
 
         suspend fun read(conn: ConnectionManager): ScreenRotation {
             val size = ScreenValue.parse(conn.read("wm size"))?.own.orEmpty().split('x').mapNotNull { it.toIntOrNull() }

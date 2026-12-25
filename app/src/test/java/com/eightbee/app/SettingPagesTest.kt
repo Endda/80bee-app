@@ -174,6 +174,22 @@ class SettingPagesTest {
         assertEquals(listOf("0", "1", "enabled", "true"), phone.rotation())
     }
 
+    /** Seen on a Galaxy S26: Android set a direction from an earlier lock when the last command ran. */
+    @Test
+    fun anOldDirectionThatAndroidBringsBackIsReplaced() {
+        val phone = FakePhone(AUTO to "0", DIRECTION to "1")
+        phone.intercept = { command ->
+            if (command == "wm fixed-to-user-rotation enabled") phone.values[DIRECTION] = "2"
+            null
+        }
+        val state = phone.turnEveryApp(true)
+        assertEquals(listOf("0", "1", "enabled", "true"), phone.rotation())
+        assertEquals("Turn every app: on.", state.status)
+        assertEquals(1, checkNotNull(state.content).direction)
+        phone.undoAll(engine)
+        assertEquals(listOf("0", "1", "default", "false"), phone.rotation())
+    }
+
     @Test
     fun aTabletHeldSidewaysHasItsOwnNames() {
         fun names(ownSize: String) = checkNotNull(FakePhone().apply { size = ownSize }.page(ScreenRotation::read).content).directionNames.take(2)
