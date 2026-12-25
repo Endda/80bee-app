@@ -2,6 +2,7 @@ package com.eightbee.app
 
 import com.eightbee.app.features.ClosingKind
 import com.eightbee.app.features.ClosingKind.BY_ITSELF
+import com.eightbee.app.features.ClosingKind.CLEARED
 import com.eightbee.app.features.ClosingKind.CRASHED
 import com.eightbee.app.features.ClosingKind.FROZE
 import com.eightbee.app.features.ClosingKind.IN_BACKGROUND
@@ -93,7 +94,8 @@ class WhyAppsCloseTest {
             FROZE to listOf(ending(6)),
             USED_TOO_MUCH to listOf(ending(9)),
             OUT_OF_MEMORY to listOf(ending(3, inUse), ending(2, inUse, status = 9)),
-            STOPPED to listOf(ending(10), ending(11)),
+            STOPPED to listOf(ending(10), ending(10, subreason = 21), ending(11)),
+            CLEARED to listOf(ending(10, subreason = 24)),
             IN_BACKGROUND to listOf(ending(3), ending(2, status = 9), ending(13), ending(14)),
             BY_ITSELF to listOf(ending(1), ending(8), ending(12), ending(15), ending(16)),
             UNCLEAR to listOf(ending(0), ending(13, inUse), ending(2, inUse, status = 11), ending(99))
@@ -128,7 +130,7 @@ class WhyAppsCloseTest {
         assertEquals(crashed, note(ending(4), ending(3)))
         val froze = line(R.string.closings_note_format, TextRes(R.string.closings_froze_note), line(R.string.closings_times_format, 2))
         assertEquals(line(R.string.closings_notes_format, crashed, froze), note(ending(6), ending(4), ending(6)))
-        assertNull("normal endings", note(ending(3), ending(16)))
+        assertNull("normal endings", note(ending(3), ending(16), ending(10, subreason = 24)))
     }
 
     @Test

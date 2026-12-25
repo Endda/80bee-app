@@ -39,7 +39,7 @@ class PackageDatabaseTest {
             PackageDatabase.allowedSafetyLevels("advanced")
         )
         assertEquals(
-            setOf("recommended", "replaceable", "advanced", "expert", "danger"),
+            setOf("recommended", "replaceable", "advanced", "expert"),
             PackageDatabase.allowedSafetyLevels("unsafe")
         )
     }

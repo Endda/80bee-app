@@ -34,6 +34,9 @@ private const val IN_USE = 230
 
 /** A helper, such as a browser tab's, that the app was done with. */
 private const val ISOLATED_NOT_NEEDED = 17
+
+/** An app or the phone cleared it while nobody was using it. One UI does this to about 100 apps on some nights. */
+private const val KILLED_IN_BACKGROUND = 24
 private const val SIGKILL = 9
 private const val LOW_MEMORY = 3
 
@@ -62,6 +65,7 @@ enum class ClosingKind(
     USED_TOO_MUCH(R.string.closings_used_title, R.string.closings_used_text, R.string.closings_used_note, setOf(9)),
     OUT_OF_MEMORY(R.string.closings_memory_title, R.string.closings_memory_text, R.string.closings_memory_note, setOf(2, LOW_MEMORY)),
     STOPPED(R.string.closings_stopped_title, R.string.closings_stopped_text, R.string.closings_stopped_note, setOf(10, 11)),
+    CLEARED(R.string.closings_cleared_title, R.string.closings_cleared_text, null, setOf(10)),
     IN_BACKGROUND(R.string.closings_background_title, R.string.closings_background_text, null, setOf(2, LOW_MEMORY, 13, 14)),
     BY_ITSELF(R.string.closings_itself_title, R.string.closings_itself_text, null, setOf(1, 8, 12, 15, 16)),
     UNCLEAR(R.string.closings_unclear_title, R.string.closings_unclear_text, null, emptySet());
@@ -71,6 +75,7 @@ enum class ClosingKind(
         return when (this) {
             UNCLEAR -> true
             OUT_OF_MEMORY -> reason in reasons && record.isInUse && (reason == LOW_MEMORY || record.values["status"] == SIGKILL)
+            STOPPED -> reason in reasons && record.values["subreason"] != KILLED_IN_BACKGROUND
             IN_BACKGROUND -> reason in reasons && !record.isInUse
             else -> reason in reasons
         }

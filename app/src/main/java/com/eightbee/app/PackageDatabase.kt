@@ -37,7 +37,8 @@ object PackageDatabase {
         return when (safetyFilter.trim().lowercase()) {
             "recommended" -> setOf("recommended")
             "advanced" -> setOf("recommended", "replaceable", "advanced")
-            "unsafe" -> setOf("recommended", "replaceable", "advanced", "expert", "danger")
+            // Not "danger": those are parts of Android itself, such as System UI
+            "unsafe" -> setOf("recommended", "replaceable", "advanced", "expert")
             else -> setOf("recommended")
         }
     }

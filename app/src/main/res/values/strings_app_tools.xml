@@ -113,6 +113,8 @@
     <string name="closings_stopped_title">It was stopped on purpose</string>
     <string name="closings_stopped_note">Stopped on purpose</string>
     <string name="closings_stopped_text">You, another app, or the phone\'s own battery saver stopped it. Swiping it away can count too. If it wasn\'t you, look for \"sleeping apps\", \"auto-start\", or a cleaner app in the phone\'s settings.</string>
+    <string name="closings_cleared_title">It was cleared from the background</string>
+    <string name="closings_cleared_text">The phone or a cleaner app closed it while you weren\'t using it. Some phones, such as Samsung\'s, do this to many apps at night. If you miss alarms or messages from this app, look for \"sleeping apps\" or \"auto-start\" in the phone\'s settings.</string>
     <string name="closings_background_title">Android closed it in the background</string>
     <string name="closings_background_text">This is normal: Android closes apps you aren\'t using to make room. If the app has to keep going, such as an alarm, tracker, or messenger, turn on \"Keep it running\" in App Permissions.</string>
     <string name="closings_itself_title">It closed by itself, or was updated</string>
