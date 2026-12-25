@@ -38,10 +38,7 @@ class BatteryOptimizerControllerTest {
         OptimizerTweak.DOZE_ZERO to zeroMaintenance + longAlarmWindow,
         OptimizerTweak.LOCK_REFRESH_RATE_60 to
             mapOf("settings/system/peak_refresh_rate" to "60.0", "settings/system/min_refresh_rate" to "60.0"),
-        OptimizerTweak.DISABLE_WINDOW_BLURS to mapOf("settings/global/disable_window_blurs" to "1"),
-        OptimizerTweak.SAMSUNG_CPU_BOOSTER_OFF to mapOf("settings/global/sem_enhanced_cpu_responsiveness" to "0"),
-        OptimizerTweak.SAMSUNG_RAM_PLUS_OFF to mapOf("settings/global/ram_expand_size_list" to "0"),
-        OptimizerTweak.SAMSUNG_MOTION_ENGINE_OFF to mapOf("settings/system/motion_engine" to "0")
+        OptimizerTweak.DISABLE_WINDOW_BLURS to mapOf("settings/global/disable_window_blurs" to "1")
     )
 
     @Test
@@ -71,7 +68,6 @@ class BatteryOptimizerControllerTest {
             phone.optimize { setTweak(tweak, false) }
             val default = when (tweak) {
                 OptimizerTweak.DISABLE_WINDOW_BLURS -> changed.mapValues { "0" }
-                OptimizerTweak.SAMSUNG_CPU_BOOSTER_OFF -> changed.mapValues { "1" }
                 else -> emptyMap()
             }
             assertEquals("$tweak", default, phone.values)
@@ -135,11 +131,11 @@ class BatteryOptimizerControllerTest {
         assertEquals(1, phone.commands.size)
 
         phone.values += "settings/system/min_refresh_rate" to "120.0"
-        phone.values += "settings/system/motion_engine" to ""
+        phone.values += "settings/global/disable_window_blurs" to ""
         phone.values -= "device_config/device_idle/sensing_to"
         assertEquals(
             OptimizerTweak.entries.toSet() -
-                setOf(OptimizerTweak.LOCK_REFRESH_RATE_60, OptimizerTweak.SAMSUNG_MOTION_ENGINE_OFF, OptimizerTweak.MAX_HIBERNATION),
+                setOf(OptimizerTweak.LOCK_REFRESH_RATE_60, OptimizerTweak.DISABLE_WINDOW_BLURS, OptimizerTweak.MAX_HIBERNATION),
             phone.readState()
         )
     }

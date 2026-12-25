@@ -7,9 +7,9 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 45. 80bee-web/src/js/features/save-app.js:15 - reads `pm path` output much like apk-verifier.js:282 -> `PackageTools.apkPaths(app)` if a third caller appears (phases 35 and 36) · size S · from feature-expansion 2026-12-25
 - [ ] 54. 80bee-web webadb `Fastboot.receive` - reads 64 bytes, while newer phones may answer with up to 256 -> read more, once it can be tried on a phone · size S · from feature-expansion 2026-12-25
 - [ ] 65. app features/ScreenRotation (Force Rotation, now STABLE) - once in 12 tries on the Samsung, Android turned the screen to upside-down portrait right after the tap; undo was exact -> find the cause (`device-checks.md`, "App on a Samsung") · size M · from feature-expansion 2026-12-25
-- [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
 
 ## Done
+- [x] 66. The three Samsung switches are gone: on the S26 the CPU one is off by default (and ours could turn it on), the RAM Plus list is written again at every boot, and nothing reads Motion Engine's value. Found by reading the phone's system code, not by changing settings (`docs/research-later.md`) - 2026-12-25
 - [x] 52. The bench's `click` and `change` wait up to 15 s until the control can be used, and see that a disabled fieldset turns off what's in it. The whole suite passes on two emulators at the same time (80bee-web 3b990f0) - 2026-12-25
 - [x] 47. In Local mode apps have the name Android shows (`ConnectionManager.appLabel`); those without a launcher icon, and all apps over USB or Wi-Fi, still get the guessed one (`guessedAppName`) - 2026-12-25
 - [x] 21. Screen readers skip the 55 icons the site builds in JS, and the back arrow on the three policy pages; each one sits beside its text (80bee-web 82bcf4f) - 2026-12-25

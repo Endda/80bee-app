@@ -570,14 +570,6 @@
     <string name="battery_opt_lock_60hz_desc">Halves screen GPU refreshes to dramatically decrease active usage power consumption.</string>
     <string name="battery_opt_disable_blurs_title">Disable Window Blurs</string>
     <string name="battery_opt_disable_blurs_desc">Bypasses GPU blur calculations for system notification shades and folders.</string>
-    <string name="battery_opt_samsung_header">Samsung OEM Customizations</string>
-    <string name="battery_opt_samsung_desc">Special features specifically optimized for Samsung One UI.</string>
-    <string name="battery_opt_cpu_booster_title">Disable CPU Responsiveness Booster</string>
-    <string name="battery_opt_cpu_booster_desc">Stops Samsung\'s booster thread which spikes CPU clock speeds during scroll actions.</string>
-    <string name="battery_opt_ram_plus_title">Disable RAM Plus virtual paging</string>
-    <string name="battery_opt_ram_plus_desc">Disables secondary storage-based paging (zRAM swap) to save flash memory read/writes.</string>
-    <string name="battery_opt_motion_engine_title">Disable Motion Engine</string>
-    <string name="battery_opt_motion_engine_desc">Disables secondary OEM sensors and motion predictors that scan body orientations in the background.</string>
     <string name="battery_opt_art_header">ART Compilation (AOT Optimizer)</string>
     <string name="battery_opt_art_desc">Forces Ahead-Of-Time (AOT) speed compilation. Compiling installed applications into speed mode translates Java/Kotlin bytecode directly to local assembly machine code. Saves active battery usage.</string>
     <string name="battery_opt_start_compile">Start Compilation</string>

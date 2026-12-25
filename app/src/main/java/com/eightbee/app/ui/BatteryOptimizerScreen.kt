@@ -47,24 +47,6 @@ private val DISPLAY_TOGGLES = listOf(
     )
 )
 
-private val SAMSUNG_OEM_TOGGLES = listOf(
-    OptimizerToggleSpec(
-        OptimizerTweak.SAMSUNG_CPU_BOOSTER_OFF,
-        R.string.battery_opt_cpu_booster_title,
-        R.string.battery_opt_cpu_booster_desc
-    ),
-    OptimizerToggleSpec(
-        OptimizerTweak.SAMSUNG_RAM_PLUS_OFF,
-        R.string.battery_opt_ram_plus_title,
-        R.string.battery_opt_ram_plus_desc
-    ),
-    OptimizerToggleSpec(
-        OptimizerTweak.SAMSUNG_MOTION_ENGINE_OFF,
-        R.string.battery_opt_motion_engine_title,
-        R.string.battery_opt_motion_engine_desc
-    )
-)
-
 @Composable
 fun BatteryOptimizerScreen(
     tweaksController: DeviceTweaksController,
@@ -157,20 +139,6 @@ fun BatteryOptimizerScreen(
         Spacer(modifier = Modifier.height(12.dp))
         OptimizerToggleGroup(
             toggles = DISPLAY_TOGGLES,
-            state = optimizerState,
-            controller = optimizerController
-        )
-
-        HorizontalDivider(modifier = Modifier.padding(top = 24.dp, bottom = 16.dp))
-
-        ToolSectionHeader(
-            stringResource(R.string.battery_opt_samsung_header),
-            stringResource(R.string.battery_opt_samsung_desc),
-            subtitleColor = MaterialTheme.colorScheme.secondary
-        )
-        Spacer(modifier = Modifier.height(16.dp))
-        OptimizerToggleGroup(
-            toggles = SAMSUNG_OEM_TOGGLES,
             state = optimizerState,
             controller = optimizerController
         )

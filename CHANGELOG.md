@@ -17,6 +17,7 @@ All notable changes to **80bee** are documented in this file.
 ### Removed
 - Super Dim and Background Drain Monitor are gone from Battery Optimizer, because they didn't do anything on the Android versions 80bee supports. On Android 12 or newer, you can use extra dim in Vision and Comfort instead.
 - Maximum Hibernation and Zero Maintenance are gone too. They could delay notifications and syncing, and newer Android versions block them. If you have one turned on, you'll still see its switch until you turn it off.
+- The Samsung switches for CPU responsiveness, RAM Plus, and Motion Engine are gone from Battery Optimizer, because they didn't do what they said. You can turn off RAM Plus in your phone's Device care settings instead.
 
 ## [1.7.0] - 2026-12-25 (`versionCode 139`)
 

@@ -45,23 +45,6 @@ enum class OptimizerTweak(
         "Window blurs",
         "off",
         listOf(OptimizerValue(PhoneSetting.global("disable_window_blurs"), "1", default = "0"))
-    ),
-
-    /** On means Samsung's enhanced CPU responsiveness is turned off. */
-    SAMSUNG_CPU_BOOSTER_OFF(
-        "Samsung CPU responsiveness",
-        "off",
-        listOf(OptimizerValue(PhoneSetting.global("sem_enhanced_cpu_responsiveness"), "0", default = "1"))
-    ),
-    SAMSUNG_RAM_PLUS_OFF(
-        "Samsung RAM Plus",
-        "off",
-        listOf(OptimizerValue(PhoneSetting.global("ram_expand_size_list"), "0"))
-    ),
-    SAMSUNG_MOTION_ENGINE_OFF(
-        "Samsung Motion Engine",
-        "off",
-        listOf(OptimizerValue(PhoneSetting.system("motion_engine"), "0"))
     );
 
     fun turnOn() = step(onState) { it.value }
