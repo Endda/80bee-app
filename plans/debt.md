@@ -10,9 +10,6 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 20. 80bee-web/scripts/bench-smoke.js:48,182,210 - the same "undo everything" script text three times -> one `undoAll` constant · size S · from feature-expansion 2026-12-25
 - [ ] 21. 80bee-web/src/js - icon spans built in JS (about 60, e.g. ha-installer.js:325, pixel-magisk-tool.js:97) are still read aloud -> add `aria-hidden="true"` · size M · from feature-expansion 2026-12-25
 - [ ] 22. 80bee-web/src/js/features/sideload-bypass.js:266 - install-mode cards show selection only by class -> set `aria-pressed` · size S · from feature-expansion 2026-12-25
-- [ ] 23. 80bee-web/src/js/features/boot-manager.js `openActionDetails`/`handleModalStart` - the Start button's label is refreshed before the dialog is active, so it doesn't say "Pair Device" with no phone, and it can stay "Executing..." after a reboot -> set the label on open · size S · from feature-expansion 2026-12-25
-- [ ] 24. 80bee-web/src/js/onboarding.js `startConnectionFlow` - if the guide is closed while waiting for Allow, a failure up to 60 s later still opens the Connection Doctor -> skip it when the guide is closed · size S · from feature-expansion 2026-12-25
-- [ ] 25. 80bee-web/src/js/connection.js `connectAdb` - returns nothing if a connection is already in progress, so a reopened guide treats it as success and closes -> return the pending attempt · size S · from feature-expansion 2026-12-25
 - [ ] 26. 80bee-web/src/modals/dns.html:13 - "Pick a Provider" button does nothing -> remove it or focus the provider list · size S · from feature-expansion 2026-12-25
 - [ ] 27. 80bee-web/src/js/features/debloater.js:141 - the "unsafe" level allows only "unsafe", which no database entry uses, so it finds nothing beyond Advanced -> decide which of Expert/Danger it should list · size S · from feature-expansion 2026-12-25
 - [ ] 28. 80bee-web/src/js/features/battery-optimizer.js - 13 features have code but no buttons in the page -> decided 2026-12-25: add cards for 60 Hz (`btn-refresh-60-*`) and window blurs (`btn-window-blurs-*`), delete the code for the other 11 (kept in `docs/research-later.md`). Test 60 Hz on a Samsung, which has its own `secure refresh_rate_mode` · size M · from feature-expansion 2026-12-25
@@ -41,6 +38,9 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
 
 ## Done
+- [x] 23. The boot manager's Start button gets its label each time the dialog opens and after every reboot (80bee-web 0a0ce0a) - 2026-12-25
+- [x] 24. A connection that fails after the guide was closed no longer opens the Connection Doctor (80bee-web 0a0ce0a) - 2026-12-25
+- [x] 25. A second `connectAdb()` shares the pending attempt, and fails if Fastboot is connecting (80bee-web 0a0ce0a) - 2026-12-25
 - [x] 17. Privacy Check gets the known DNS servers from `DnsToggle.offeredHostnames()` (80bee-web 6b524be) - 2026-12-25
 - [x] 19. The Vision tool looks TalkBack up once per refresh (80bee-web 6b524be) - 2026-12-25
 - [x] 42. One `CommonUtils.parseScreen` reads `wm size` and `wm density` output, also for the tweak engine (80bee-web 6b524be) - 2026-12-25
@@ -53,6 +53,3 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [x] 57. The Private DNS tile no longer reads all the tool's settings after each change (`showsSettings = false`) - 2026-12-25
 - [x] 16. `PHONE_QUERIES` and `phoneFrom` in FeatureUtils.kt give the brand and Android version to both the phone checks and the settings refresh - 2026-12-25
 - [x] 41. `apk-verifier.js` hashes the certificate with `CommonUtils.sha256Hex` - 2026-12-25
-- [x] 30. One `PackageTools.confirmRemoval(method, count)` asks before disabling or uninstalling in App Manager and both debloaters; all three now say "N selected app(s)" - 2026-12-25
-- [x] 29. Removed the debloater's 11 leftover `DEBUG` log lines - 2026-12-25
-- [x] 36. Overtaken by #37: the two Doze switches that shared `min_time_to_alarm` can no longer be turned on - 2026-12-25
