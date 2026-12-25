@@ -149,7 +149,7 @@ internal fun StepFirmwareHandoff(controller: MagiskPatcherController, state: Pix
         val firmwarePhase = state.firmwarePhase
         val statusLabel = when (firmwarePhase) {
             FirmwarePhase.Idle -> stringResource(R.string.patcher_firmware_status_none)
-            is FirmwarePhase.InProgress -> firmwarePhase.label
+            is FirmwarePhase.InProgress -> stringResource(firmwarePhase.stage.labelRes)
             FirmwarePhase.Loaded -> stringResource(R.string.patcher_firmware_status_loaded)
             is FirmwarePhase.Failed -> stringResource(R.string.patcher_firmware_status_failed)
         }

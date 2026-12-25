@@ -5,6 +5,7 @@ import android.net.Uri
 import android.util.Log
 import com.eightbee.app.BootExtractionResult
 import com.eightbee.app.FirmwarePhase
+import com.eightbee.app.FirmwareStage
 import com.eightbee.app.FlashPhase
 import com.eightbee.app.LogEntry
 import com.eightbee.app.LogLevel
@@ -204,7 +205,7 @@ class MagiskPatcherController internal constructor(
     ) {
         _state.update {
             it.copy(
-                firmwarePhase = FirmwarePhase.InProgress("Reading the file", 0.05f),
+                firmwarePhase = FirmwarePhase.InProgress(FirmwareStage.READING_FILE, 0.05f),
                 imageWarning = null
             )
         }
@@ -222,7 +223,7 @@ class MagiskPatcherController internal constructor(
 
                 val extractionResult: BootExtractionResult = if (isZip) {
                     _state.update {
-                        it.copy(firmwarePhase = FirmwarePhase.InProgress("Looking through the zip", 0.1f))
+                        it.copy(firmwarePhase = FirmwarePhase.InProgress(FirmwareStage.SCANNING_ZIP, 0.1f))
                     }
                     val inputStream = openStream()
                         ?: throw IllegalStateException("Unable to open selected archive.")
@@ -235,9 +236,9 @@ class MagiskPatcherController internal constructor(
                             expectedBuildId = deviceData?.buildId,
                             totalInputBytes = totalBytes,
                             sourceFileName = fileName
-                        ) { status, progress ->
+                        ) { stage, progress ->
                             _state.update {
-                                it.copy(firmwarePhase = FirmwarePhase.InProgress(status, progress))
+                                it.copy(firmwarePhase = FirmwarePhase.InProgress(stage, progress))
                             }
                         }
                     }

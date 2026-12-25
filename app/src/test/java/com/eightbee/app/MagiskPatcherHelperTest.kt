@@ -126,6 +126,7 @@ class MagiskPatcherHelperTest {
             initBootImgBytes = buildBootHeader(kernelSize = 0, ramdiskSize = 16384)
         )
 
+        val stages = linkedSetOf<FirmwareStage>()
         val result = MagiskPatcherHelper.extractBootImageFromStream(
             inputStream = ByteArrayInputStream(zipBytes),
             cacheDir = cache,
@@ -134,6 +135,10 @@ class MagiskPatcherHelperTest {
             expectedBuildId = "AP2A.240805.005",
             totalInputBytes = zipBytes.size.toLong(),
             sourceFileName = "shiba-ap2a.240805.005-factory-12345678.zip"
+        ) { stage, _ -> stages.add(stage) }
+        assertEquals(
+            listOf(FirmwareStage.SCANNING_ZIP, FirmwareStage.OPENING_INNER_ZIP, FirmwareStage.EXTRACTING_IMAGE),
+            stages.toList()
         )
         assertTrue(result.bootFile.exists())
         assertNull(result.buildWarning)

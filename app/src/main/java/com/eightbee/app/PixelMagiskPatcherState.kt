@@ -1,5 +1,6 @@
 package com.eightbee.app
 
+import androidx.annotation.StringRes
 import java.io.File
 
 data class MagiskDeviceData(
@@ -29,9 +30,17 @@ sealed interface ReconPhase {
     data class Failed(val message: String) : ReconPhase
 }
 
+/** What is happening to the firmware file the user picked. */
+enum class FirmwareStage(@param:StringRes val labelRes: Int) {
+    READING_FILE(R.string.patcher_firmware_status_reading),
+    SCANNING_ZIP(R.string.patcher_firmware_status_scanning),
+    OPENING_INNER_ZIP(R.string.patcher_firmware_status_opening_inner),
+    EXTRACTING_IMAGE(R.string.patcher_firmware_status_extracting)
+}
+
 sealed interface FirmwarePhase {
     object Idle : FirmwarePhase
-    data class InProgress(val label: String, val progress: Float) : FirmwarePhase
+    data class InProgress(val stage: FirmwareStage, val progress: Float) : FirmwarePhase
     object Loaded : FirmwarePhase
     data class Failed(val message: String) : FirmwarePhase
 }

@@ -867,6 +867,10 @@
     <string name="patcher_browse_local_files">Browse Local Files</string>
     <string name="patcher_integrity_status_header">System Integrity Status</string>
     <string name="patcher_firmware_status_none">No image yet</string>
+    <string name="patcher_firmware_status_reading">Reading the file</string>
+    <string name="patcher_firmware_status_scanning">Looking through the zip</string>
+    <string name="patcher_firmware_status_opening_inner">Opening the inner zip</string>
+    <string name="patcher_firmware_status_extracting">Extracting the boot image</string>
     <string name="patcher_firmware_status_loaded">Image loaded</string>
     <string name="patcher_firmware_status_failed">Couldn\'t load the image</string>
     <string name="patcher_loaded_file">Loaded File</string>

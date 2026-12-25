@@ -125,28 +125,6 @@ object MagiskPatcherHelper {
         return info
     }
 
-    fun extractBootImageFromZip(
-        zipFile: File,
-        cacheDir: File,
-        targetPartition: String? = null,
-        expectedCodename: String? = null,
-        expectedBuildId: String? = null,
-        onProgress: (String, Float) -> Unit
-    ): BootExtractionResult {
-        return FileInputStream(zipFile).use { fis ->
-            extractBootImageFromStream(
-                inputStream = fis,
-                cacheDir = cacheDir,
-                targetPartition = targetPartition,
-                expectedCodename = expectedCodename,
-                expectedBuildId = expectedBuildId,
-                totalInputBytes = zipFile.length(),
-                sourceFileName = zipFile.name,
-                onProgress = onProgress
-            )
-        }
-    }
-
     fun extractBootImageFromStream(
         inputStream: InputStream,
         cacheDir: File,
@@ -155,7 +133,7 @@ object MagiskPatcherHelper {
         expectedBuildId: String? = null,
         totalInputBytes: Long = -1L,
         sourceFileName: String = "",
-        onProgress: (String, Float) -> Unit = { _, _ -> }
+        onProgress: (FirmwareStage, Float) -> Unit = { _, _ -> }
     ): BootExtractionResult {
         val desiredImageName = when (targetPartition) {
             "init_boot" -> "init_boot.img"
@@ -178,7 +156,7 @@ object MagiskPatcherHelper {
                 if (allowInnerZip && totalInputBytes > 0) {
                     val scanProgress = (0.05f + (countingStream.bytesRead.toFloat() / totalInputBytes) * 0.45f)
                         .coerceIn(0.05f, 0.5f)
-                    onProgress("Looking through the zip", scanProgress)
+                    onProgress(FirmwareStage.SCANNING_ZIP, scanProgress)
                 }
 
                 when {
@@ -186,7 +164,7 @@ object MagiskPatcherHelper {
                         checkInnerZipBuildMismatch(entryName, expectedCodename, expectedBuildId)?.let {
                             buildWarning = it
                         }
-                        onProgress("Opening the inner zip", 0.5f)
+                        onProgress(FirmwareStage.OPENING_INNER_ZIP, 0.5f)
                         val nonClosingInnerSource = object : FilterInputStream(zis) {
                             override fun close() {
                                 // Keep outerZis open until outer streaming finishes
@@ -201,10 +179,10 @@ object MagiskPatcherHelper {
                         validateAndroidInfo(readCappedText(zis), expectedCodename)
                     }
                     isTargetImageEntry(entryName, desiredImageName) -> {
-                        onProgress("Extracting the boot image", progressBase)
+                        onProgress(FirmwareStage.EXTRACTING_IMAGE, progressBase)
                         val outFile = File.createTempFile("${entryName.substringBeforeLast('.')}_", ".img", cacheDir)
                         copyEntryToFile(zis, outFile, entry.size) { frac ->
-                            onProgress("Extracting the boot image", progressBase + frac * progressSpan)
+                            onProgress(FirmwareStage.EXTRACTING_IMAGE, progressBase + frac * progressSpan)
                         }
                         fallbackBootFile?.delete()
                         fallbackBootFile = null
