@@ -7,13 +7,11 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 14. 80bee-web/src/css - the color `--md-outline-variant` is used in about 10 places but never defined, so those borders and dividers don't show -> define it in common.css and look at each page · size S · from feature-expansion 2026-12-25
 - [ ] 15. app app/src/test/.../WirelessConnectionManagerTest.kt:135 - `silentTarget_isDroppedWhenPingTimesOut` fails now and then when the PC is busy: the app says Disconnected just before it closes the socket, and the test looks in between -> wait for `client.connected` to turn false · size S · from feature-expansion 2026-12-25
 - [ ] 18. 80bee-web/src/js/features/privacy-check.js - lists package names only -> show the known name beside it (`CommonUtils.getAppLabel` common.js:262, but not its guessed names) · size S · from feature-expansion 2026-12-25
-- [ ] 20. 80bee-web/scripts/bench-smoke.js:48,182,210 - the same "undo everything" script text three times -> one `undoAll` constant · size S · from feature-expansion 2026-12-25
 - [ ] 21. 80bee-web/src/js - icon spans built in JS (about 60, e.g. ha-installer.js:325, pixel-magisk-tool.js:97) are still read aloud -> add `aria-hidden="true"` · size M · from feature-expansion 2026-12-25
 - [ ] 22. 80bee-web/src/js/features/sideload-bypass.js:266 - install-mode cards show selection only by class -> set `aria-pressed` · size S · from feature-expansion 2026-12-25
 - [ ] 26. 80bee-web/src/modals/dns.html:13 - "Pick a Provider" button does nothing -> remove it or focus the provider list · size S · from feature-expansion 2026-12-25
 - [ ] 27. 80bee-web/src/js/features/debloater.js:141 - the "unsafe" level allows only "unsafe", which no database entry uses, so it finds nothing beyond Advanced -> decide which of Expert/Danger it should list · size S · from feature-expansion 2026-12-25
 - [ ] 28. 80bee-web/src/js/features/battery-optimizer.js - 13 features have code but no buttons in the page -> decided 2026-12-25: add cards for 60 Hz (`btn-refresh-60-*`) and window blurs (`btn-window-blurs-*`), delete the code for the other 11 (kept in `docs/research-later.md`). Test 60 Hz on a Samsung, which has its own `secure refresh_rate_mode` · size M · from feature-expansion 2026-12-25
-- [ ] 31. 80bee-web/scripts/test-boot-manager.js:155 - own inline Modal stub -> `createFakeModal()` · size S · from feature-expansion 2026-12-25
 - [ ] 32. 80bee-web/src/js/home.js `updatePhone` - one more place that reads brand and Android version (also vision-comfort.js, audio-mods.js, bluetooth-repair.js, bloat-library.js, debloater.js) -> one cached device-info helper in `CommonUtils` · size M · from feature-expansion 2026-12-25
 - [ ] 33. 80bee-web/src/modules/{ha-installer,pixel-magisk-tool,battery-diagnostic,bluetooth-repair,gcam-detector}.html - BETA badges in headings are hard-coded, so they go stale when a tool's state changes -> render from `tool.state` · size S · from feature-expansion 2026-12-25
 - [ ] 34. app features/MagiskPatcherController.kt:208,226 and MagiskPatcherHelper.kt:181-207 - firmware progress labels are English text in code, two of them repeated -> phase enum or string id, resolved in `StepFirmwareHandoff` · size M · from feature-expansion 2026-12-25
@@ -29,15 +27,17 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 54. 80bee-web webadb `Fastboot.receive` - reads 64 bytes, while newer phones may answer with up to 256 -> read more, once it can be tried on a phone · size S · from feature-expansion 2026-12-25
 - [ ] 55. 80bee-web/scripts/test-chat-backup.js - the file lists are made up, not captured from an emulator (the bench runs the real commands) (test-photo-backup.js and test-game-saves.js too) -> capture one · size S · from feature-expansion 2026-12-25
 - [ ] 56. 80bee-web/scripts/test-app-permissions.js:121 - failed once on 2026-12-23 while a full bench ran at the same time, then passed 68 times; `settle()` in fake-page.js waits about 10 ms of real time, which may be too short under load (not shown) -> wait for the page to go quiet instead of for a fixed time · size S · from feature-expansion 2026-12-25
-- [ ] 60. 80bee-web/scripts/bench-smoke.js `repairAndCaches` - on Android 8 "says how much was freed" failed once in a full run on 2026-12-24 ("almost nothing to clear"), then passed twice alone; probably other parts writing files at the same moment (not shown) -> run it in a group of its own · size S · from feature-expansion 2026-12-25
 - [ ] 61. app features/UsedPhoneCheck.kt:149, web features/used-phone-check.js:114 - a root app alone gives "This phone has been modified", also on a locked phone with verified boot green (seen on the Samsung with KernelSU's app) -> say a root app is installed, and keep "modified" for the other signs. · size S · from feature-expansion 2026-12-25
 - [ ] 62. app features/WhyAppsClose.kt ClosingKind.STOPPED, and the site's - One UI stops about 100 apps at 4 AM on some nights (reason 10, subreason 24, "kill background"), so most apps say "Stopped on purpose" and come first -> decide whether subreason 24 counts as worth a look. · size S · from feature-expansion 2026-12-25
 - [ ] 63. app connection/ShizukuConnectionManager.kt:176 - Request Permission does nothing and says nothing when Shizuku's service isn't running or hasn't reached 80bee -> say to start Shizuku, then reopen 80bee. · size S · from feature-expansion 2026-12-25
-- [ ] 64. 80bee-web/scripts/bench-smoke.js:576 - `--only` takes one name; a wrong name or a list runs nothing and says "All passed in 0s" (bench-phone.js also runs nothing for a wrong name) -> take a list like bench-phone.js, and fail if nothing matched · size S · from feature-expansion 2026-12-25
 - [ ] 65. app features/ScreenRotation (Force Rotation, now STABLE) - once in 12 tries on the Samsung, Android turned the screen to upside-down portrait right after the tap; undo was exact -> find the cause (`device-checks.md`, "App on a Samsung") · size M · from feature-expansion 2026-12-25
 - [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
 
 ## Done
+- [x] 20. bench-smoke.js has one `undoThroughEngine(browser)` (80bee-web 12502cd) - 2026-12-25
+- [x] 31. test-boot-manager.js uses `createFakeModal()` (80bee-web 12502cd) - 2026-12-25
+- [x] 60. bench-smoke.js runs `repairAndCaches` by itself, last (80bee-web 12502cd) - 2026-12-25
+- [x] 64. `--only` takes a list in bench-smoke.js, and there and in bench-phone.js a wrong name fails (`chooseParts` in bench-run.js) (80bee-web 12502cd) - 2026-12-25
 - [x] 23. The boot manager's Start button gets its label each time the dialog opens and after every reboot (80bee-web 0a0ce0a) - 2026-12-25
 - [x] 24. A connection that fails after the guide was closed no longer opens the Connection Doctor (80bee-web 0a0ce0a) - 2026-12-25
 - [x] 25. A second `connectAdb()` shares the pending attempt, and fails if Fastboot is connecting (80bee-web 0a0ce0a) - 2026-12-25
@@ -49,7 +49,3 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [x] 68. The boot file check no longer writes to the phone's scan badge, so it can't stay on "Validating..." (80bee-web 95028f8) - 2026-12-25
 - [x] 58. The site refuses a boot image of the wrong kind, like the app (80bee-web b702663) - 2026-12-25
 - [x] 59. The Magisk tool forgets the last phone when a scan starts and keeps the new one only once its checks pass, so Next stays off after a failed scan - 2026-12-25
-- [x] 53. The Magisk tool shows the "locked" warning only on a clear no (`FastbootInfo.read` and `yesNo`), not on "unknown variable" - 2026-12-25
-- [x] 57. The Private DNS tile no longer reads all the tool's settings after each change (`showsSettings = false`) - 2026-12-25
-- [x] 16. `PHONE_QUERIES` and `phoneFrom` in FeatureUtils.kt give the brand and Android version to both the phone checks and the settings refresh - 2026-12-25
-- [x] 41. `apk-verifier.js` hashes the certificate with `CommonUtils.sha256Hex` - 2026-12-25
