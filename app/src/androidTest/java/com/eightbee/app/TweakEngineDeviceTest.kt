@@ -116,24 +116,27 @@ class TweakEngineDeviceTest {
     @Test
     fun visionControlsChangeAndGoBack() {
         fun read() = runBlocking { VisionReading(connection.queryKeyValues(VisionControl.QUERIES)) }
-        fun state(control: VisionControl) = control.stateOn(read())
+        var reading = read() // a full read is slow, so each one is also the start of the next change
+        fun state(control: VisionControl) = control.stateOn(reading)
         val usable = VisionControl.entries.filter { it.state != ToolState.UNTESTED && state(it).value != null }
         // The Android 8 emulator has no TalkBack; the rest are too new for it.
         val tooNew = setOf(VisionControl.BOLD_TEXT, VisionControl.SOUND_BALANCE, VisionControl.SCREEN_FLASH).filter { Build.VERSION.SDK_INT < 34 }
         val expected = VisionControl.entries.filter { it.state != ToolState.UNTESTED } - tooNew.toSet() -
             setOfNotNull(
-                VisionControl.TALKBACK_SHORTCUT.takeIf { read().talkback == null },
-                VisionControl.EXTRA_DIM.takeIf { Build.VERSION.SDK_INT < 31 || !read().hasExtraDim } // no emulator has it
+                VisionControl.TALKBACK_SHORTCUT.takeIf { reading.talkback == null },
+                VisionControl.EXTRA_DIM.takeIf { Build.VERSION.SDK_INT < 31 || !reading.hasExtraDim } // no emulator has it
             )
         assertEquals(expected, usable)
         for (control in usable) {
             val old = state(control)
             val values = old.options?.map { it.value } ?: listOf(VisionControl.ON, VisionControl.OFF)
             for (value in values.filter { it != old.value }) {
-                assertTrue(runBlocking { engine.apply(connection, control.step(value, read()).copy(askToKeep = false)) })
+                assertTrue(runBlocking { engine.apply(connection, control.step(value, reading).copy(askToKeep = false)) })
+                reading = read()
                 assertEquals("$control", value, state(control).value)
             }
             undoAll()
+            reading = read()
             assertEquals("$control", old, state(control))
         }
     }
