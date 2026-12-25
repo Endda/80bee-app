@@ -25,7 +25,7 @@ internal suspend fun readDefaultApps(conn: ConnectionManager, database: Map<Stri
     AppRole.readAll(conn).map { (role, holder) ->
         val found = role.findCommands.flatMap { command -> COMPONENT.findAll(conn.read(command)).map { it.groupValues[1] } }
         val apps = (listOfNotNull(holder) + found.filter { it != FALLBACK_HOME }).distinct()
-            .map { PhoneApp(it, appName(it, database[it])) }
+            .map { PhoneApp(it, appName(conn, it, database[it])) }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
         RoleState(role, apps.find { it.packageName == holder }, apps)
     }.ifEmpty { throw PageUnavailableException(NO_ROLES) }

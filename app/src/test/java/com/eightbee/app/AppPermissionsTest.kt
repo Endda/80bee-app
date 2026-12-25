@@ -14,8 +14,8 @@ import com.eightbee.app.features.PhoneSetting
 import com.eightbee.app.features.TweakEngine
 import com.eightbee.app.features.TweakError
 import com.eightbee.app.features.TweakException
-import com.eightbee.app.features.appName
 import com.eightbee.app.features.appStep
+import com.eightbee.app.features.guessedAppName
 import com.eightbee.app.features.readAppActions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -221,6 +221,11 @@ class AppPermissionsTest {
         val (withSystem, _) = phone.use { picker.includeSystem(true) }
         assertEquals(listOf("Android", "Zebra"), withSystem.picker.state.value.apps?.map { it.name })
 
+        // In Local mode Android knows most names; one without a label comes back as its package name.
+        phone.connection.appLabels = mapOf("android" to "android", "com.zebra" to " Aardvark\n")
+        val (local, _) = phone.use { picker.includeSystem(true) }
+        assertEquals(listOf("Aardvark", "Android"), local.picker.state.value.apps?.map { it.name })
+
         phone.intercept = { Reply("Error: java.lang.SecurityException: no", 255) }
         val (failed, _) = phone.use { refresh() }
         assertNull(failed.picker.state.value.apps)
@@ -230,13 +235,13 @@ class AppPermissionsTest {
     @Test
     fun appsGetReadableNames() {
         fun info(label: String, description: String = "") = BloatInfo("x", label, description, "", emptyList())
-        assertEquals("a known name wins", "Gmail", appName("com.google.android.gm", info("Gm")))
-        assertEquals("Google Home", appName("com.x", info("App", "[Play]: Google Home (https://play.google.com/store/apps/details?id=x)")))
-        assertEquals("Calculator", appName("com.x", info("Calculator")))
-        assertEquals("Camerafun", appName("com.camerafun.android", info("Android")))
-        assertEquals("Courier", appName("com.ab.courier", null))
-        assertEquals("My Great App", appName("org.example_x.MyGreatApp", null).removePrefix("Example X "))
-        assertEquals("Android", appName("android", null))
+        assertEquals("a known name wins", "Gmail", guessedAppName("com.google.android.gm", info("Gm")))
+        assertEquals("Google Home", guessedAppName("com.x", info("App", "[Play]: Google Home (https://play.google.com/store/apps/details?id=x)")))
+        assertEquals("Calculator", guessedAppName("com.x", info("Calculator")))
+        assertEquals("Camerafun", guessedAppName("com.camerafun.android", info("Android")))
+        assertEquals("Courier", guessedAppName("com.ab.courier", null))
+        assertEquals("My Great App", guessedAppName("org.example_x.MyGreatApp", null).removePrefix("Example X "))
+        assertEquals("Android", guessedAppName("android", null))
     }
 
     @Test

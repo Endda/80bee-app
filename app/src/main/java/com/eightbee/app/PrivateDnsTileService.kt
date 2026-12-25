@@ -28,7 +28,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 class PrivateDnsTileService : TileService() {
     private val scope = MainScope()
-    private val shizuku = ShizukuConnectionManager()
+    private val shizuku = ShizukuConnectionManager(this)
     private lateinit var dns: DeviceTweaksController
     private var isListening = false
 

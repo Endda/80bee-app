@@ -11,6 +11,7 @@ All notable changes to **80bee** are documented in this file.
 - Expert in the Debloater no longer lists parts of Android itself, such as System UI and Settings. Removing one of those can stop the phone from starting.
 - Why Apps Close no longer puts an app at the top of the list just because the phone cleared it from the background, which some Samsung phones do to many apps at night. You still see it when you open the app.
 - If 80bee closes before you choose whether to keep a new display size, the old size now comes back the next time you connect the phone. It used to stay changed until you undid it in Activity.
+- In Local mode, app lists now show the same names as your home screen for most apps, instead of a guess. Less common apps used to get some odd ones.
 - File sizes in Sideload and the Magisk Patcher are now counted the same way as in the rest of the app.
 
 ### Removed

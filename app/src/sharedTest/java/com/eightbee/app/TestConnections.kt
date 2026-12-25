@@ -28,9 +28,12 @@ internal class FakeConnectionManager(
 
     /** What [pullFile] gets for a path. It can throw to stop partway. */
     var files: (String) -> ByteArray = { ByteArray(0) }
+    var appLabels: Map<String, String> = emptyMap()
     val executedShellCommands = mutableListOf<String>()
     val executedShellInputCommands = mutableListOf<Pair<String, ByteArray>>()
     val executedFastbootCommands = mutableListOf<String>()
+
+    override fun appLabel(packageName: String): String? = appLabels[packageName]
 
     override suspend fun runShellCommand(command: String): String {
         executedShellCommands.add(command)

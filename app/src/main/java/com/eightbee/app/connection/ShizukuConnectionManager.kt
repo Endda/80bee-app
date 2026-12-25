@@ -1,5 +1,7 @@
 package com.eightbee.app.connection
 
+import android.content.Context
+import android.content.pm.PackageManager
 import android.util.Log
 import com.eightbee.app.features.copyBounded
 import kotlinx.coroutines.CancellationException
@@ -20,7 +22,7 @@ import java.io.InputStreamReader
 import java.io.OutputStream
 import java.lang.reflect.Method
 
-class ShizukuConnectionManager : ConnectionManager {
+class ShizukuConnectionManager(private val context: Context) : ConnectionManager {
 
     private val _isAvailableFlow = MutableStateFlow(isAvailable())
     override val isAvailableFlow: StateFlow<Boolean> = _isAvailableFlow.asStateFlow()
@@ -52,6 +54,14 @@ class ShizukuConnectionManager : ConnectionManager {
             Array<String>::class.java,
             String::class.java
         ).apply { isAccessible = true }
+    }
+
+    /** Android only tells 80bee about the apps under `<queries>` in the manifest: those with a launcher icon. */
+    override fun appLabel(packageName: String): String? = try {
+        val packageManager = context.packageManager
+        packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString()
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
     }
 
     override suspend fun runShellCommand(command: String): String =

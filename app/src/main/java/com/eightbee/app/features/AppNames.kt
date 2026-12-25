@@ -1,6 +1,7 @@
 package com.eightbee.app.features
 
 import com.eightbee.app.BloatInfo
+import com.eightbee.app.connection.ConnectionManager
 
 /** Common apps whose name in the database is missing or poor. The same list as the site's (`KNOWN_APP_NAMES` in 80bee-web/src/js/common.js). */
 private val KNOWN_NAMES = mapOf(
@@ -186,11 +187,16 @@ private val EMPTY_WORDS = (
     ).split(' ').toSet()
 private val WORD_BREAK = Regex("[_-]+|(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")
 
+/** A readable name for an app: the one Android shows, if [conn] can ask for it, or else a [guessedAppName]. */
+internal fun appName(conn: ConnectionManager, packageName: String, info: BloatInfo?): String =
+    // Android gives the package name for an app without a label.
+    conn.appLabel(packageName)?.trim()?.takeIf { it.isNotEmpty() && it != packageName } ?: guessedAppName(packageName, info)
+
 /**
- * A readable name for an app, since the phone's shell only knows package names: a known name, the one in the
- * database's [info], or else one made from the package name. Matches the site's (`getAppLabel` in 80bee-web/src/js/common.js).
+ * A name for an app whose package name is all we have: a known name, the one in the database's [info], or else one
+ * made from the package name. Matches the site's (`getAppLabel` in 80bee-web/src/js/common.js).
  */
-internal fun appName(packageName: String, info: BloatInfo?): String {
+internal fun guessedAppName(packageName: String, info: BloatInfo?): String {
     KNOWN_NAMES[packageName]?.let { return it }
     info?.let { NAME_IN_DESCRIPTION.find(it.description) }?.let { return it.groupValues[1] }
     info?.label?.trim()?.takeIf { it.isNotEmpty() && it != packageName && it.lowercase() !in GENERIC_LABELS }?.let { return it }

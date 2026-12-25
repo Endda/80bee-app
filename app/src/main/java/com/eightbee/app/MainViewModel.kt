@@ -50,7 +50,7 @@ import kotlinx.coroutines.launch
 
 class MainViewModel(application: Application) : AndroidViewModel(application) {
 
-    val shizukuManager = ShizukuConnectionManager()
+    val shizukuManager = ShizukuConnectionManager(application)
     val otgManager = OtgConnectionManager(
         application.applicationContext,
         application.getSystemService(Context.USB_SERVICE) as UsbManager

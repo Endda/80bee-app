@@ -36,6 +36,11 @@ interface ConnectionManager {
     val supportsFastboot: Boolean
 
     /**
+     * The name Android shows for an installed app, or null if this connection can't tell: the shell only knows package names.
+     */
+    fun appLabel(packageName: String): String? = null
+
+    /**
      * Executes a shell command on the device. Throws IOException on transport/connection failure.
      */
     suspend fun runShellCommand(command: String): String

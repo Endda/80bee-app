@@ -166,7 +166,7 @@ class InternetBlockController(
         val database = loadDatabase()
         return blocked.mapNotNull { setting ->
             try {
-                BlockedApp(setting.app, appName(setting.app, database[setting.app]), setting.read(conn) == AppInternet.BLOCKED)
+                BlockedApp(setting.app, appName(conn, setting.app, database[setting.app]), setting.read(conn) == AppInternet.BLOCKED)
             } catch (e: TweakException) {
                 if (e.error == TweakError.DISCONNECTED) throw e
                 null // the app has been removed

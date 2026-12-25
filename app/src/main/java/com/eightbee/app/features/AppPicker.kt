@@ -85,7 +85,7 @@ class AppPicker(
             .filter(PackageDatabase::isValidPackageName)
             .map { app ->
                 val known = featured[app]
-                PhoneApp(app, known?.name ?: appName(app, database[app]), notes[app] ?: known?.let { TextRes(it.noteRes) })
+                PhoneApp(app, known?.name ?: appName(conn, app, database[app]), notes[app] ?: known?.let { TextRes(it.noteRes) })
             }
             .sortedWith(compareBy<PhoneApp> { it.note == null }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     }
