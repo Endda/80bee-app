@@ -44,7 +44,7 @@ class PrivateDnsTileService : TileService() {
         val changes = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val runner = CommandRunner(changes, connectionProvider = { shizuku }, lock = app.commandLock)
         val engine = TweakEngine(PrefsTweakStore(app), canAsk = false)
-        dns = DeviceTweaksController(app, changes, connectionProvider = { shizuku }, runner, engine)
+        dns = DeviceTweaksController(app, changes, connectionProvider = { shizuku }, runner, engine, showsSettings = false)
         scope.launch { runner.snackbarEvents.collect(::onChangeEnded) }
         shizuku.startListening()
     }

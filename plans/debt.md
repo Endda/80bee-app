@@ -1,12 +1,11 @@
 # Debt
-Verify: `./gradlew testDebugUnitTest lintDebug --quiet`; for `80bee-web` items, in that repo: `npm run build && for f in scripts/test-*.js; do node $f || break; done`
+Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuration-cache`; for `80bee-web` items, in that repo: `npm run build && for f in scripts/test-*.js; do node $f || break; done`
 
 ## Open
 - [ ] 1. libadb/.../AdbConnection.java:~544 - every IOException after STLS maps to "pairing required", including timeouts and Wi-Fi drops -> once Phase 2 shows the error, narrow it to TLS alerts, EOF and connection reset (check what adbd actually sends on device). · size S · from wireless-adb 2026-12-14
 - [ ] 2. app/.../features/WirelessController.kt:62 - `pairWithQr` uses `service.hosts.first()`. On an API 30-33 host the legacy resolver gives one address, maybe IPv6 link-local with `%wlan0`, so pairing or the connect-port match may fail and the user lands in the port dialog -> check on an API 30-33 host. If it fails, strip the scope id or look up an IPv4 address. · size S · from wireless-adb 2026-12-14
 - [ ] 14. 80bee-web/src/css - the color `--md-outline-variant` is used in about 10 places but never defined, so those borders and dividers don't show -> define it in common.css and look at each page · size S · from feature-expansion 2026-12-25
 - [ ] 15. app app/src/test/.../WirelessConnectionManagerTest.kt:135 - `silentTarget_isDroppedWhenPingTimesOut` fails now and then when the PC is busy: the app says Disconnected just before it closes the socket, and the test looks in between -> wait for `client.connected` to turn false · size S · from feature-expansion 2026-12-25
-- [ ] 16. app features/PhoneCheck.kt `PHONE_QUERIES` - asks for the same brand and Android version as DeviceTweaksController.kt:467 -> one shared `readPhone(): ConnectedPhone`, like the site's `CommonUtils.readPhone()` · size S · from feature-expansion 2026-12-25
 - [ ] 17. 80bee-web/src/js/features/privacy-network-checks.js `checkDns` - reads the known DNS servers from the Private DNS dialog's radio buttons -> one provider list shared with dns-toggle.js · size S · from feature-expansion 2026-12-25
 - [ ] 18. 80bee-web/src/js/features/privacy-check.js - lists package names only -> show the known name beside it (`CommonUtils.getAppLabel` common.js:262, but not its guessed names) · size S · from feature-expansion 2026-12-25
 - [ ] 19. 80bee-web/src/js/features/vision-comfort.js `findTalkback` - the same query runs twice on every refresh (`unavailable`, then `read`) -> one result per refresh · size S · from feature-expansion 2026-12-25
@@ -38,7 +37,6 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet`; for `80bee-web` items, 
 - [ ] 54. 80bee-web webadb `Fastboot.receive` - reads 64 bytes, while newer phones may answer with up to 256 -> read more, once it can be tried on a phone · size S · from feature-expansion 2026-12-25
 - [ ] 55. 80bee-web/scripts/test-chat-backup.js - the file lists are made up, not captured from an emulator (the bench runs the real commands) (test-photo-backup.js and test-game-saves.js too) -> capture one · size S · from feature-expansion 2026-12-25
 - [ ] 56. 80bee-web/scripts/test-app-permissions.js:121 - failed once on 2026-12-23 while a full bench ran at the same time, then passed 68 times; `settle()` in fake-page.js waits about 10 ms of real time, which may be too short under load (not shown) -> wait for the page to go quiet instead of for a fixed time · size S · from feature-expansion 2026-12-25
-- [ ] 57. app features/DeviceTweaksController.kt `applyTweak` - the DNS tile also reads all the tool's settings after each change, and never uses them -> let the tile's controller skip `refreshSettingsInternal` · size S · from feature-expansion 2026-12-25
 - [ ] 58. 80bee-web/src/js/features/pixel-magisk-tool.js:465 - a single .img is accepted without looking at which kind it is, so an init_boot image could be patched and flashed to `boot` on a Pixel 6; the app refuses this by `kernel_size` (MagiskPatcherHelper.kt:115-122) -> the same check on the site · size M · from feature-expansion 2026-12-25
 - [ ] 59. 80bee-web/src/js/features/pixel-magisk-tool.js `startRecon` - `_deviceData` is stored before the processor and OEM-unlock checks, so after "Could not read the phone" the Next button can still turn on -> store it once the checks pass · size S · from feature-expansion 2026-12-25
 - [ ] 60. 80bee-web/scripts/bench-smoke.js `repairAndCaches` - on Android 8 "says how much was freed" failed once in a full run on 2026-12-24 ("almost nothing to clear"), then passed twice alone; probably other parts writing files at the same moment (not shown) -> run it in a group of its own · size S · from feature-expansion 2026-12-25
@@ -50,6 +48,8 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet`; for `80bee-web` items, 
 - [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
 
 ## Done
+- [x] 57. The Private DNS tile no longer reads all the tool's settings after each change (`showsSettings = false`) - 2026-12-25
+- [x] 16. `PHONE_QUERIES` and `phoneFrom` in FeatureUtils.kt give the brand and Android version to both the phone checks and the settings refresh - 2026-12-25
 - [x] 41. `apk-verifier.js` hashes the certificate with `CommonUtils.sha256Hex` - 2026-12-25
 - [x] 30. One `PackageTools.confirmRemoval(method, count)` asks before disabling or uninstalling in App Manager and both debloaters; all three now say "N selected app(s)" - 2026-12-25
 - [x] 29. Removed the debloater's 11 leftover `DEBUG` log lines - 2026-12-25
@@ -63,5 +63,3 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet`; for `80bee-web` items, 
 - [x] 13. `AdbStream.write` fails once the peer has closed, even with data still unread, instead of waiting for an OKAY - 2026-12-21
 - [x] 12. `AdbStream.read` ends once the peer has closed and the queue is empty, instead of waiting forever - 2026-12-21
 - [x] 11. libadb write lock is fair, and the untimed `tryLock()` is skipped while others are queued. No test: one was tried, but it passed without the fix too - 2026-12-21
-- [x] 9. Streams hold back OKAY once 8 packets are unread, until the reader catches up; a peer that sends anyway is disconnected. Not "OKAY only after each read", because `pushFile` never reads its stream - 2026-12-21
-- [x] 10. A sender waits at most 15 s for the libadb write lock, then closes the socket (not on idle expiry, so a healthy connection survives a silent command) - 2026-12-21

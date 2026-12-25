@@ -137,8 +137,7 @@ class PhoneCheckController(
     }
 
     private suspend fun readPhone(conn: ConnectionManager): ConnectedPhone {
-        val values = conn.queryKeyValues(PHONE_QUERIES)
-        val phone = ConnectedPhone(brand = values["brand"].orEmpty(), sdk = values["sdk"]?.toIntOrNull() ?: 0)
+        val phone = phoneFrom(conn.queryKeyValues(PHONE_QUERIES))
         if (phone.sdk == 0) throw IOException("Couldn't read the phone's Android version. Try again.")
         return phone
     }
@@ -168,6 +167,5 @@ class PhoneCheckController(
         const val CHECKING = "Checking..."
         const val WORKING = "Working..."
         const val DISCONNECTED = "The phone was disconnected before the check finished."
-        val PHONE_QUERIES = mapOf("brand" to "getprop ro.product.manufacturer", "sdk" to "getprop ro.build.version.sdk")
     }
 }

@@ -51,7 +51,9 @@ class DeviceTweaksController(
     private val scope: CoroutineScope,
     private val connectionProvider: () -> ConnectionManager?,
     private val runner: CommandRunner,
-    private val engine: TweakEngine
+    private val engine: TweakEngine,
+    /** Whether anything shows [settings], so they're read again after each change. */
+    private val showsSettings: Boolean = true
 ) {
     private val _settings = MutableStateFlow(DeviceSettings())
     val settings: StateFlow<DeviceSettings> = _settings.asStateFlow()
@@ -94,6 +96,7 @@ class DeviceTweaksController(
         if (connection.connectionState.value == ConnectionState.FastbootConnected) return
 
         val values = connection.queryKeyValues(SETTINGS_QUERIES)
+        val phone = phoneFrom(values)
 
         _settings.value = DeviceSettings(
             // Never set means automatic.
@@ -103,14 +106,14 @@ class DeviceTweaksController(
             transitionAnimationScale = values["trans_scale"].orEmpty(),
             animatorDurationScale = values["anim_scale"].orEmpty(),
             adaptiveBatteryEnabled = values["adaptive_battery"] == "1",
-            brand = values["brand"].orEmpty(),
-            sdk = values["sdk"]?.toIntOrNull() ?: 0
+            brand = phone.brand,
+            sdk = phone.sdk
         )
     }
 
-    /** Makes a change that can be undone, then shows what the phone has now. */
+    /** Makes a change that can be undone, then reads what the phone has now if it's shown. */
     private fun applyTweak(status: String, step: TweakStep, doneMessage: String) {
-        runner.run(status, afterSuccess = ::refreshSettingsInternal) { conn ->
+        runner.run(status, afterSuccess = { if (showsSettings) refreshSettingsInternal(it) }) { conn ->
             if (engine.apply(conn, step)) doneMessage else TweakEngine.NOT_CHANGED
         }
     }
@@ -480,10 +483,8 @@ class DeviceTweaksController(
             "win_scale" to "settings get global window_animation_scale",
             "trans_scale" to "settings get global transition_animation_scale",
             "anim_scale" to "settings get global animator_duration_scale",
-            "adaptive_battery" to "settings get global adaptive_battery_management_enabled",
-            "brand" to "getprop ro.product.manufacturer",
-            "sdk" to "getprop ro.build.version.sdk"
-        )
+            "adaptive_battery" to "settings get global adaptive_battery_management_enabled"
+        ) + PHONE_QUERIES
 
         // Dot-separated labels of letters, digits and hyphens, e.g. dns.quad9.net.
         private val PRIVATE_DNS_HOST_REGEX =

@@ -372,6 +372,19 @@ class DeviceTweaksControllerTest {
     }
 
     @Test
+    fun settingsAreReadAfterAChangeOnlyIfTheyAreShown() {
+        for (shown in listOf(true, false)) {
+            val phone = FakePhone()
+            phone.runJobs { scope, runner ->
+                val engine = TweakEngine(FakeTweakStore())
+                DeviceTweaksController(Application(), scope, { phone.connection }, runner, engine, showsSettings = shown).setPrivateDnsOff()
+            }
+            assertEquals("off", phone.values["settings/global/private_dns_mode"])
+            assertEquals(shown, phone.commands.any { "__K_dns_mode__" in it })
+        }
+    }
+
+    @Test
     fun brandAndVersionAreReadWhenThePhoneIsReadyAndForgottenWhenItLeaves() = runBlocking {
         val conn = FakeConnectionManager(shellResponder = { "__K_brand__=samsung\n__K_sdk__=26\n__K_dns_mode__=off\n" })
         lateinit var controller: DeviceTweaksController

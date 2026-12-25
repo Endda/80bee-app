@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.OpenableColumns
+import com.eightbee.app.ConnectedPhone
 import com.eightbee.app.connection.ConnectionManager
 import com.eightbee.app.connection.ConnectionState
 import java.io.ByteArrayOutputStream
@@ -140,6 +141,13 @@ internal fun parsePmListPackages(output: String): List<String> {
         .filter { it.isNotEmpty() }
         .toList()
 }
+
+/** What [phoneFrom] needs from [queryKeyValues]. */
+internal val PHONE_QUERIES = mapOf("brand" to "getprop ro.product.manufacturer", "sdk" to "getprop ro.build.version.sdk")
+
+/** The phone that gave these answers to [PHONE_QUERIES]. */
+internal fun phoneFrom(values: Map<String, String>) =
+    ConnectedPhone(brand = values["brand"].orEmpty(), sdk = values["sdk"]?.toIntOrNull() ?: 0)
 
 private const val KV_MARKER_PREFIX = "__K_"
 private const val KV_MARKER_SEP = "__="
