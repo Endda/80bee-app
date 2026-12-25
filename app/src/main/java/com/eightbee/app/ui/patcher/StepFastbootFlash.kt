@@ -25,7 +25,6 @@ import com.eightbee.app.ui.AlertTone
 import com.eightbee.app.ui.announceChanges
 import com.eightbee.app.ui.heading
 import com.eightbee.app.ui.theme.ActionBlue
-import com.eightbee.app.ui.theme.SuccessGreen
 
 @Composable
 internal fun StepFastbootFlash(controller: MagiskPatcherController, state: PixelMagiskPatcherState) {
@@ -107,12 +106,9 @@ internal fun StepFastbootFlash(controller: MagiskPatcherController, state: Pixel
                     completed = step2Completed
                 ) {
                     Text(
-                        text = stringResource(
-                            if (state.isFastbootConnected) R.string.patcher_wf_step2_connected
-                            else R.string.patcher_wf_step2_waiting
-                        ),
+                        text = stringResource(R.string.patcher_wf_step2_waiting),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (state.isFastbootConnected) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 

@@ -34,8 +34,8 @@ import com.eightbee.app.R
 import com.eightbee.app.SideloadInstallOptions
 import com.eightbee.app.SideloadState
 import com.eightbee.app.features.SideloadController
+import com.eightbee.app.features.formatBytes
 import com.eightbee.app.ui.theme.SuccessGreen
-import java.util.Locale
 
 private data class SideloadOptionSpec(
     @param:StringRes @get:StringRes val titleRes: Int,
@@ -245,7 +245,7 @@ private fun ConfigView(
                 text = stringResource(
                     R.string.sideload_version_size_format,
                     config.versionName,
-                    formatSize(config.totalSize)
+                    formatBytes(config.totalSize)
                 ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -572,15 +572,5 @@ fun BulletItem(text: String) {
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(text = text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-fun formatSize(bytes: Long): String {
-    val kb = bytes / 1024.0
-    val mb = kb / 1024.0
-    return if (mb >= 1.0) {
-        String.format(Locale.US, "%.2f MB", mb)
-    } else {
-        String.format(Locale.US, "%.2f KB", kb)
     }
 }

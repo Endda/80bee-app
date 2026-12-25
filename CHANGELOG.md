@@ -2,6 +2,12 @@
 
 All notable changes to **80bee** are documented in this file.
 
+## [Unreleased]
+
+### Fixes
+- If patching fails in the Magisk Patcher, you now see the reason right above the Start button. It used to say only "Failed", and you had to look through the log.
+- File sizes in Sideload and the Magisk Patcher are now counted the same way as in the rest of the app.
+
 ## [1.7.0] - 2026-12-25 (`versionCode 139`)
 
 ### Features

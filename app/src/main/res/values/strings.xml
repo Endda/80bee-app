@@ -902,7 +902,6 @@
     <string name="patcher_wf_step1_button">Reboot Device</string>
     <string name="patcher_wf_step2_title">Connect Fastboot</string>
     <string name="patcher_wf_step2_desc">Handshake with target bootloader parameters.</string>
-    <string name="patcher_wf_step2_connected">Connected in Fastboot!</string>
     <string name="patcher_wf_step2_waiting">Waiting for Fastboot device…</string>
     <string name="patcher_wf_step3_title">Flash Patched Image</string>
     <string name="patcher_wf_step3_desc">Flashing patched kernel to target slot partition.</string>
@@ -941,7 +940,6 @@
     <string name="sideload_opt_replace_title">Replace existing application (-r)</string>
     <string name="sideload_opt_replace_desc">Updates the app while preserving user data (recommended)</string>
     <string name="sideload_opt_bypass_sdk_title">Bypass Low Target SDK Block</string>
-    <string name="sideload_opt_bypass_sdk_detecting">Detecting target Android version…</string>
     <string name="sideload_opt_bypass_sdk_supported">Forces installation of old legacy apps</string>
     <string name="sideload_opt_bypass_sdk_unsupported">Requires Android 14+ on target device</string>
     <string name="sideload_opt_grant_title">Grant all permissions (-g)</string>

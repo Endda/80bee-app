@@ -30,7 +30,6 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
 import java.util.EnumMap
-import java.util.Locale
 
 /** Coordinates the 6-step Pixel Magisk boot/init_boot patching and fastboot flashing workflow. */
 class MagiskPatcherController internal constructor(
@@ -266,7 +265,7 @@ class MagiskPatcherController internal constructor(
                     it.copy(
                         bootFile = extractionResult.bootFile,
                         bootFileName = extractionResult.bootFile.name,
-                        bootFileSize = formatMegabytes(extractionResult.bootFile.length()),
+                        bootFileSize = formatBytes(extractionResult.bootFile.length()),
                         firmwarePhase = FirmwarePhase.Loaded,
                         imageWarning = extractionResult.buildWarning
                     )
@@ -383,7 +382,7 @@ class MagiskPatcherController internal constructor(
                 val remoteBootPath = "$workspace/boot.img"
                 FileInputStream(bootFile).use { fis ->
                     connection.pushFile(fis, bootFile.length(), remoteBootPath) { sent, total ->
-                        patchStep(0.1f + (sent.toFloat() / total) * 0.4f, "Uploading boot image (${formatMegabytes(sent)})...")
+                        patchStep(0.1f + (sent.toFloat() / total) * 0.4f, "Uploading boot image (${formatBytes(sent)})...")
                     }
                 }
 
@@ -425,7 +424,7 @@ class MagiskPatcherController internal constructor(
                 try {
                     patchedFile.outputStream().buffered().use { output ->
                         connection.pullFile(remotePatchedPath, output, MAX_BOOT_IMAGE_BYTES) { received ->
-                            patchStep(0.85f, "Pulling patched image (${formatMegabytes(received)})...")
+                            patchStep(0.85f, "Pulling patched image (${formatBytes(received)})...")
                         }
                     }
                     MagiskPatcherHelper.validateBootImageForPartition(
@@ -638,9 +637,6 @@ class MagiskPatcherController internal constructor(
             previous.delete()
         }
     }
-
-    private fun formatMegabytes(bytes: Long): String =
-        String.format(Locale.US, "%.1f MB", bytes.toFloat() / (1024 * 1024))
 
     private fun addExtractLog(msg: String) {
         logSink(false, TAG, "[EXTRACT] $msg")

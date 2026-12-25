@@ -243,7 +243,7 @@ class SideloadController internal constructor(
 
         try {
             config.apkFiles.forEachIndexed { index, file ->
-                val progressText = "Streaming ${file.name} (${file.length() / 1024 / 1024} MB)... [${index + 1}/${config.apkFiles.size}]"
+                val progressText = "Streaming ${file.name} (${formatBytes(file.length())})... [${index + 1}/${config.apkFiles.size}]"
                 _state.value = SideloadState.Installing(InstallStep.STREAM_APKS, completedSteps.toSet(), progressText)
 
                 FileInputStream(file).use { fis ->

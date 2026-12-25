@@ -21,7 +21,10 @@ import com.eightbee.app.PatchPhase
 import com.eightbee.app.PixelMagiskPatcherState
 import com.eightbee.app.R
 import com.eightbee.app.features.MagiskPatcherController
+import com.eightbee.app.ui.AlertBanner
+import com.eightbee.app.ui.AlertTone
 import com.eightbee.app.ui.SpreadRow
+import com.eightbee.app.ui.announceAs
 import com.eightbee.app.ui.announceChanges
 import com.eightbee.app.ui.heading
 
@@ -61,8 +64,7 @@ internal fun StepPatching(controller: MagiskPatcherController, state: PixelMagis
         val patchProgressLabel = when (patchPhase) {
             is PatchPhase.InProgress -> patchPhase.label
             PatchPhase.Succeeded -> "Patch complete!"
-            is PatchPhase.Failed -> "Failed: ${patchPhase.message}"
-            PatchPhase.Idle -> ""
+            else -> ""
         }
 
         Card(
@@ -128,6 +130,15 @@ internal fun StepPatching(controller: MagiskPatcherController, state: PixelMagis
 
                 TerminalLogView(logs = state.patchLogs, modifier = Modifier.height(240.dp))
             }
+        }
+
+        if (patchPhase is PatchPhase.Failed) {
+            AlertBanner(
+                message = patchPhase.message,
+                modifier = Modifier.announceAs(patchPhase.message),
+                iconContentDescription = stringResource(R.string.cd_error),
+                tone = AlertTone.Error
+            )
         }
 
         Button(

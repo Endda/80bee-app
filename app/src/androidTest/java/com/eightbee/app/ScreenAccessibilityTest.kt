@@ -777,7 +777,7 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
             start.copy(currentStep = 2, deviceData = device),
             start.copy(
                 currentStep = 2, firmwarePhase = FirmwarePhase.Loaded, bootFile = file,
-                bootFileName = "init_boot.img", bootFileSize = "8.0 MB", imageWarning = "Check the build number."
+                bootFileName = "init_boot.img", bootFileSize = "8 MB", imageWarning = "Check the build number."
             ),
             start.copy(currentStep = 2, firmwarePhase = FirmwarePhase.Failed("No boot image in this file.")),
             start.copy(currentStep = 3),
@@ -786,6 +786,7 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
             start.copy(currentStep = 4, bootFile = file, magiskApkFile = file, patchLogs = logs),
             start.copy(currentStep = 4, patchPhase = PatchPhase.InProgress(0.5f, "Pushing Magisk binaries...")),
             start.copy(currentStep = 4, patchPhase = PatchPhase.Succeeded, patchedFile = file),
+            start.copy(currentStep = 4, patchPhase = PatchPhase.Failed("The phone ran out of space."), patchLogs = logs),
             start.copy(currentStep = 5, showUnlockWarning = true),
             start.copy(currentStep = 5, flashPhase = FlashPhase.RebootSent),
             start.copy(currentStep = 5, flashPhase = FlashPhase.FastbootReady, isFastbootConnected = true, patchLogs = logs),

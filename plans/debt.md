@@ -28,9 +28,6 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet`; for `80bee-web` items, 
 - [ ] 35. app features/TweakEngine.kt `apply` with `askToKeep` - in Local mode, swiping 80bee away during the countdown kills it, so the new size stays (it can still be undone in Activity) The same can happen over OTG and Wireless when the app closes: `MainViewModel.onCleared` closes the connection before the old size is written -> when the app starts or reconnects, put back a change nobody answered · size M · from feature-expansion 2026-12-25
 - [ ] 36. app features/TweakEngine.kt `apply` - Doze's shared `min_time_to_alarm` moves to the Doze switch turned on last. Turning that one off leaves an Undo card under its name with only the alarm window, and undoing it changes the other switch's setting -> keep the first step's entry, or relabel it · size M · from feature-expansion 2026-12-25
 - [ ] 37. app ui/BatteryOptimizerScreen.kt - Android 16 blocks Maximum Hibernation, Zero Maintenance and Background Drain Monitor (first version that does is unknown), and Android 8 lacks them; the switches still look usable -> disable them with the reason, like the tool list. Check the site's "No Doze maintenance" too · size M · from feature-expansion 2026-12-25
-- [ ] 38. app res/values/strings.xml - `sideload_opt_bypass_sdk_detecting` is unused -> delete · size S · from feature-expansion 2026-12-25
-- [ ] 39. app ui/patcher/StepPatching.kt `patchProgressLabel` - the "Failed: ..." reason never shows, because it's only drawn while progress is above 0 -> show it in an `AlertBanner` · size S · from feature-expansion 2026-12-25
-- [ ] 40. app ui/patcher/StepFastbootFlash.kt workflow step 2 - the "Connected in Fastboot!" text can never show (the step is only active while not connected) -> delete the branch and its string · size S · from feature-expansion 2026-12-25
 - [ ] 41. 80bee-web/src/js/apk-verifier.js:218 - hashes and hex-encodes by hand -> `CommonUtils.sha256Hex`, if its tests can load common.js · size S · from feature-expansion 2026-12-25
 - [ ] 42. 80bee-web/src/js/tweak-engine.js `KINDS.wm.read` - parses `wm` output a second time (also `CommonUtils.readScreen` in common.js) -> one shared parser · size S · from feature-expansion 2026-12-25
 - [ ] 43. 80bee-web/src/js - the `{ kind: 'settings', namespace, key, value }` change is built separately in vision-comfort, audio-mods, connectivity-manager, pixelized-oneui, battery-optimizer and common.js -> one `settingChange(namespace, key, value)` helper · size M · from feature-expansion 2026-12-25
@@ -39,7 +36,6 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet`; for `80bee-web` items, 
 - [ ] 46. 80bee-web/src/js/features/default-apps.js:125-170 - its own read, refresh and unplug handling is what `SettingPage` (setting-page.js) does now -> move it onto `SettingPage` · size M · from feature-expansion 2026-12-25
 - [ ] 47. app features/AppNames.kt `appName` - guessed names are poor for less common apps -> in Local mode ask Android for the real names (needs a launcher `<queries>` entry in the manifest) · size M · from feature-expansion 2026-12-25
 - [ ] 48. scripts/device-tests.sh - took 5 minutes on 2026-12-23, not two; `visionControlsChangeAndGoBack` alone took a minute on Android 8 -> see which tests are slow and correct the time in its header and the plan · size S · from feature-expansion 2026-12-25
-- [ ] 49. app ui/SideloadBottomSheet.kt:568 `formatSize` and features/MagiskPatcherController.kt:642 `formatMegabytes` - count in 1024s, while `formatBytes` counts in thousands -> use `formatBytes` in both · size S · from feature-expansion 2026-12-25
 - [ ] 50. 80bee-web/src/js/features/internet-block.js `readUids` - a second parser for `pm list packages -U`; `BatteryParse.parseUidMap` (battery-diagnostic-parse.js:98) already gives the packages per number -> share one · size S · from feature-expansion 2026-12-25
 - [ ] 51. 80bee-web/src/js/features/internet-block.js `render` - the offer to block again stays on screen after Undo Changes took the blocks off the list, until the next connect or visit (pressing it does no harm) -> refresh it when the undo list changes · size S · from feature-expansion 2026-12-25
 - [ ] 52. 80bee-web/scripts/bench-browser.js `settle` - counts a page as done after a short quiet spell, so on a busy computer a step can come too early ("Not usable") -> also wait for the control to be enabled; until then, run the whole suite on one emulator at a time · size M · from feature-expansion 2026-12-25
@@ -58,6 +54,10 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet`; for `80bee-web` items, 
 - [ ] 65. app features/ScreenRotation (Force Rotation, now STABLE) - once in 12 tries on the Samsung, Android turned the screen to upside-down portrait right after the tap; undo was exact -> find the cause (`device-checks.md`, "App on a Samsung") · size M · from feature-expansion 2026-12-25
 
 ## Done
+- [x] 49. `formatSize` and `formatMegabytes` are gone; Sideload and the Magisk Patcher use `formatBytes` - 2026-12-25
+- [x] 40. Removed the fastboot step's "Connected in Fastboot!" text that could never show - 2026-12-25
+- [x] 39. The Magisk Patcher shows why patching failed in an `AlertBanner` above the Start button - 2026-12-25
+- [x] 38. Removed the unused string `sideload_opt_bypass_sdk_detecting` - 2026-12-25
 - [x] 7. The Home Assistant installer shows `input`'s error when typing into Termux fails, instead of reporting success - 2026-12-21
 - [x] 13. `AdbStream.write` fails once the peer has closed, even with data still unread, instead of waiting for an OKAY - 2026-12-21
 - [x] 12. `AdbStream.read` ends once the peer has closed and the queue is empty, instead of waiting forever - 2026-12-21
