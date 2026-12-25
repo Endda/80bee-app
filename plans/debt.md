@@ -13,9 +13,9 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 55. 80bee-web/scripts/test-chat-backup.js - the file lists are made up, not captured from an emulator (the bench runs the real commands) (test-photo-backup.js and test-game-saves.js too) -> capture one · size S · from feature-expansion 2026-12-25
 - [ ] 65. app features/ScreenRotation (Force Rotation, now STABLE) - once in 12 tries on the Samsung, Android turned the screen to upside-down portrait right after the tap; undo was exact -> find the cause (`device-checks.md`, "App on a Samsung") · size M · from feature-expansion 2026-12-25
 - [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
-- [ ] 74. 80bee-web/scripts/bench-smoke.js:260 - "rotation: a portrait app does not" fails every time on the Android 16 emulator (got 90, not 0; 3 of 3 runs, also before debt #46), so either Android keeps the landscape lock there or the step reads the wrong window -> find out which, then correct the step or the comment at the top of force-rotation.js · size S · from debt #46 2026-12-25
 
 ## Done
+- [x] 74. The rotation bench failed because the emulator's screen was asleep over Settings, so the portrait app never came up; it wakes the screen first now. The comment in force-rotation.js was right (80bee-web 8722c36) - 2026-12-25
 - [x] 78. The block that builds the `Item`s is `TweakEngine.itemsFor`, out of `apply` - 2026-12-25
 - [x] 77. The same on the site: `TweakEngine.putBackUnconfirmed`, called by app.js at each connection, puts back a change made with `keep` that nobody confirmed (80bee-web 708c9d2) - 2026-12-25
 - [x] 35. A change nobody confirmed (`SavedTweak.unconfirmed`) goes back at the next connection, through `TweakEngine.putBackUnconfirmed`, unless something else has changed the setting since - 2026-12-25
