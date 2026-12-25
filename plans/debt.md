@@ -25,10 +25,12 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 63. app connection/ShizukuConnectionManager.kt:176 - Request Permission does nothing and says nothing when Shizuku's service isn't running or hasn't reached 80bee -> say to start Shizuku, then reopen 80bee. · size S · from feature-expansion 2026-12-25
 - [ ] 65. app features/ScreenRotation (Force Rotation, now STABLE) - once in 12 tries on the Samsung, Android turned the screen to upside-down portrait right after the tap; undo was exact -> find the cause (`device-checks.md`, "App on a Samsung") · size M · from feature-expansion 2026-12-25
 - [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
-- [ ] 70. 80bee-web/src/modules/pixel-magisk-tool.html:305 and :406 - `.integrity-card` has no CSS, so the extraction panel is white and pale blue text on white; the patching console (`.console-premium`, pixel-magisk.css:373) sets no text color, so its title, READY_FOR_PATCH and Abort are dark on dark -> give both panels a dark background with light text; check the light uses at :206 and :221 · size S · from debt #69 2026-12-25
-- [ ] 71. 80bee-web/src/js/features/tiered-debloater.js:202 - `${tierColor}20` gives `var(--md-primary)20`, which isn't valid CSS, so tier 1 and 3 badges have no tint -> `color-mix(in srgb, ${tierColor} 12%, transparent)` · size S · from debt #69 2026-12-25
+- [ ] 72. 80bee-web/src/js/features/app-manager.js:457 - `${safetyInfo.color}15` and `${safetyInfo.color}40` aren't valid CSS when the color is a `var(...)` (Safe, User App, Unknown), so those badges have no tint or border -> `color-mix` as in tiered-debloater.js:202 · size S · from debt #71 2026-12-25
+- [ ] 73. 80bee-web/src/modules/pixel-magisk-tool.html:332 and :398 - Cancel Extraction has no code behind it, and Abort Operation is never shown or handled; `.ready-pulse` (:223, :321) has no CSS, so its dot is missing -> remove both buttons, or make them work; use the `pulse-dot-*` classes for the dot · size S · from debt #70 2026-12-25
 
 ## Done
+- [x] 70. The Magisk patcher's side cards and patching console share one dark background with light text; all four `.integrity-card` uses were drawn for dark (80bee-web 308dee7) - 2026-12-25
+- [x] 71. Tier badges in the tiered debloaters get their tint from `color-mix` (80bee-web 308dee7) - 2026-12-25
 - [x] 69. Every CSS variable the site uses is defined: common.css gained the two light surfaces and the tertiary colors, the other names now use existing ones (80bee-web cc23abe) - 2026-12-25
 - [x] 43. `CommonUtils.settingChange(namespace, key, value)` builds the settings change for all 12 scripts that wrote it out; battery-optimizer's table keeps its own `kind` (80bee-web ddde3e3) - 2026-12-25
 - [x] 44. fake-page.js `settle` waits until Node has nothing left to do, so the tests no longer depend on how busy the PC is; the backup, save-app and check tests lost their own waits (80bee-web f2a73ba) - 2026-12-25
@@ -42,5 +44,3 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [x] 60. bench-smoke.js runs `repairAndCaches` by itself, last (80bee-web 12502cd) - 2026-12-25
 - [x] 64. `--only` takes a list in bench-smoke.js, and there and in bench-phone.js a wrong name fails (`chooseParts` in bench-run.js) (80bee-web 12502cd) - 2026-12-25
 - [x] 23. The boot manager's Start button gets its label each time the dialog opens and after every reboot (80bee-web 0a0ce0a) - 2026-12-25
-- [x] 24. A connection that fails after the guide was closed no longer opens the Connection Doctor (80bee-web 0a0ce0a) - 2026-12-25
-- [x] 25. A second `connectAdb()` shares the pending attempt, and fails if Fastboot is connecting (80bee-web 0a0ce0a) - 2026-12-25
