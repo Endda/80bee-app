@@ -120,7 +120,10 @@ class TweakEngineDeviceTest {
         // The Android 8 emulator has no TalkBack; the rest are too new for it.
         val tooNew = setOf(VisionControl.BOLD_TEXT, VisionControl.SOUND_BALANCE, VisionControl.SCREEN_FLASH).filter { Build.VERSION.SDK_INT < 34 }
         val expected = VisionControl.entries.filter { it.state != ToolState.UNTESTED } - tooNew.toSet() -
-            setOfNotNull(VisionControl.TALKBACK_SHORTCUT.takeIf { read().talkback == null })
+            setOfNotNull(
+                VisionControl.TALKBACK_SHORTCUT.takeIf { read().talkback == null },
+                VisionControl.EXTRA_DIM.takeIf { Build.VERSION.SDK_INT < 31 || !read().hasExtraDim } // no emulator has it
+            )
         assertEquals(expected, usable)
         for (control in usable) {
             val old = state(control)

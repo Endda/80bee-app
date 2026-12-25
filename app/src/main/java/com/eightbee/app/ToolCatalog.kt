@@ -65,7 +65,7 @@ enum class Tool(
     ),
     CLEAR_CACHES(
         ToolGroup.CHECK, R.string.tool_clear_caches_name, R.string.tool_clear_caches_desc,
-        R.string.tool_clear_caches_words, ToolState.BETA, Screen.ClearCaches
+        R.string.tool_clear_caches_words, ToolState.STABLE, Screen.ClearCaches
     ),
     WHY_APPS_CLOSE(
         ToolGroup.CHECK, R.string.tool_why_apps_close_name, R.string.tool_why_apps_close_desc,
@@ -74,7 +74,7 @@ enum class Tool(
     ),
     DEVELOPER_CHECK(
         ToolGroup.CHECK, R.string.tool_developer_check_name, R.string.tool_developer_check_desc,
-        R.string.tool_developer_check_words, ToolState.BETA, Screen.DeveloperCheck
+        R.string.tool_developer_check_words, ToolState.STABLE, Screen.DeveloperCheck
     ),
     DEBLOATER(
         ToolGroup.APPS, R.string.tool_debloater_name, R.string.tool_debloater_desc,
@@ -82,7 +82,7 @@ enum class Tool(
     ),
     APP_PERMISSIONS(
         ToolGroup.APPS, R.string.tool_app_permissions_name, R.string.tool_app_permissions_desc,
-        R.string.tool_app_permissions_words, ToolState.BETA, Screen.AppPermissions
+        R.string.tool_app_permissions_words, ToolState.STABLE, Screen.AppPermissions
     ),
     DEFAULT_APPS(
         ToolGroup.APPS, R.string.tool_default_apps_name, R.string.tool_default_apps_desc,
@@ -91,7 +91,7 @@ enum class Tool(
     ),
     SAVE_APP(
         ToolGroup.APPS, R.string.tool_save_app_name, R.string.tool_save_app_desc,
-        R.string.tool_save_app_words, ToolState.BETA, Screen.SaveApp
+        R.string.tool_save_app_words, ToolState.STABLE, Screen.SaveApp
     ),
     SIDELOAD(
         ToolGroup.APPS, R.string.tool_sideload_name, R.string.tool_sideload_desc,
@@ -111,20 +111,20 @@ enum class Tool(
     ),
     VISION_COMFORT(
         ToolGroup.LOOK, R.string.tool_vision_comfort_name, R.string.tool_vision_comfort_desc,
-        R.string.tool_vision_comfort_words, ToolState.BETA, Screen.VisionComfort
+        R.string.tool_vision_comfort_words, ToolState.STABLE, Screen.VisionComfort
     ),
     STATUS_BAR_ICONS(
         ToolGroup.LOOK, R.string.tool_status_bar_icons_name, R.string.tool_status_bar_icons_desc,
-        R.string.tool_status_bar_icons_words, ToolState.BETA, Screen.StatusBarIcons
+        R.string.tool_status_bar_icons_words, ToolState.STABLE, Screen.StatusBarIcons
     ),
     CUSTOM_COLORS(
         ToolGroup.LOOK, R.string.tool_custom_colors_name, R.string.tool_custom_colors_desc,
-        R.string.tool_custom_colors_words, ToolState.BETA, Screen.CustomColors,
+        R.string.tool_custom_colors_words, ToolState.STABLE, Screen.CustomColors,
         ToolNeeds(minSdk = Build.VERSION_CODES.S, minAndroid = "12")
     ),
     FORCE_ROTATION(
         ToolGroup.LOOK, R.string.tool_force_rotation_name, R.string.tool_force_rotation_desc,
-        R.string.tool_force_rotation_words, ToolState.BETA, Screen.ForceRotation
+        R.string.tool_force_rotation_words, ToolState.STABLE, Screen.ForceRotation
     ),
     AUDIO_MODS(
         ToolGroup.LOOK, R.string.tool_audio_mods_name, R.string.tool_audio_mods_desc,
@@ -141,7 +141,7 @@ enum class Tool(
     ),
     INTERNET_BLOCK(
         ToolGroup.NETWORK, R.string.tool_internet_block_name, R.string.tool_internet_block_desc,
-        R.string.tool_internet_block_words, ToolState.BETA, Screen.InternetBlock,
+        R.string.tool_internet_block_words, ToolState.STABLE, Screen.InternetBlock,
         ToolNeeds(minSdk = Build.VERSION_CODES.TIRAMISU, minAndroid = "13")
     ),
     BOOT_MANAGER(

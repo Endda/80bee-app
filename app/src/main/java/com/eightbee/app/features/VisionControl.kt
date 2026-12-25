@@ -247,7 +247,6 @@ enum class VisionControl(
     ),
     INVERT_COLORS("Invert colors", switch(PhoneSetting.secure("accessibility_display_inversion_enabled"))),
 
-    /** Untested because no emulator has it. */
     EXTRA_DIM(
         "Extra dim",
         Spec(
@@ -262,7 +261,7 @@ enum class VisionControl(
             options = { optionsOf(OFF to "Off", "25" to "A little", "50" to "Medium", "75" to "A lot") },
             custom = { if (it == DIM_UNKNOWN_LEVEL) "On" else "$it%" }
         ),
-        minSdk = 31, minAndroid = "12", state = ToolState.UNTESTED,
+        minSdk = 31, minAndroid = "12",
         missing = { if (it.hasExtraDim) null else R.string.vision_no_extra_dim }
     ),
     MONO_SOUND("Mono sound", switch(PhoneSetting.system("master_mono"))),

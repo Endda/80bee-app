@@ -73,8 +73,10 @@ class SettingPagesDeviceTest {
             assertTrue(colors().isChosen)
             assertEquals("3B82F6" to PaletteStyle.VIBRANT, colors().color to colors().style)
             apply(colors().wallpaperStep())
-            waitFor { accent() == wallpaper }
-            assertEquals(wallpaper, accent())
+            // Not always the color from before: the owner may have picked another one of the wallpaper's
+            waitFor { accent() != "#ff0072f2" }
+            assertNotEquals("#ff0072f2", accent())
+            assertFalse(colors().isChosen)
             undoAll()
             assertEquals(before, colors())
             waitFor { accent() == wallpaper }

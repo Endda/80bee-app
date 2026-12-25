@@ -100,12 +100,19 @@ private fun TextLayoutResult.isCutOff(): Boolean =
     multiParagraph.didExceedMaxLines || multiParagraph.height > size.height + 1 ||
         (0 until lineCount).any { minOf(getLineRight(it) - getLineLeft(it), multiParagraph.getLineWidth(it)) > size.width + 1 }
 
-/** The first word broken in the middle by a line end, or null. */
+/**
+ * The first word broken in the middle by a line end, or null. A part of a package name may break once [LONG_NAME_PART]
+ * letters of it are on the line: the phone's own apps have parts too long for any line of large text.
+ */
 private fun TextLayoutResult.splitWord(): String? {
     val text = layoutInput.text.text
     return (0 until lineCount - 1).map { getLineEnd(it) }
-        .firstOrNull { end -> end in 1 until text.length && text[end - 1].isLetter() && text[end].isLetter() }
-        ?.let { end ->
-            text.substring(0, end).takeLastWhile(Char::isLetter) + "|" + text.substring(end).takeWhile(Char::isLetter)
+        .filter { end -> end in 1 until text.length && text[end - 1].isLetter() && text[end].isLetter() }
+        .firstNotNullOfOrNull { end ->
+            val start = text.substring(0, end).takeLastWhile(Char::isLetter)
+            val isInName = text.getOrNull(end - start.length - 1) == '\u200B' // from wrapLongNames
+            if (isInName && start.length >= LONG_NAME_PART) null else start + "|" + text.substring(end).takeWhile(Char::isLetter)
         }
 }
+
+private const val LONG_NAME_PART = 14
