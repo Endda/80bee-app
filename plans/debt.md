@@ -12,7 +12,6 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 32. 80bee-web/src/js/home.js `updatePhone` - one more place that reads brand and Android version (also vision-comfort.js, audio-mods.js, bluetooth-repair.js, bloat-library.js, debloater.js) -> one cached device-info helper in `CommonUtils` · size M · from feature-expansion 2026-12-25
 - [ ] 34. app features/MagiskPatcherController.kt:208,226 and MagiskPatcherHelper.kt:181-207 - firmware progress labels are English text in code, two of them repeated -> phase enum or string id, resolved in `StepFirmwareHandoff` · size M · from feature-expansion 2026-12-25
 - [ ] 35. app features/TweakEngine.kt `apply` with `askToKeep` - in Local mode, swiping 80bee away during the countdown kills it, so the new size stays (it can still be undone in Activity) The same can happen over OTG and Wireless when the app closes: `MainViewModel.onCleared` closes the connection before the old size is written -> when the app starts or reconnects, put back a change nobody answered · size M · from feature-expansion 2026-12-25
-- [ ] 43. 80bee-web/src/js - the `{ kind: 'settings', namespace, key, value }` change is built separately in vision-comfort, audio-mods, connectivity-manager, pixelized-oneui, battery-optimizer and common.js -> one `settingChange(namespace, key, value)` helper · size M · from feature-expansion 2026-12-25
 - [ ] 45. 80bee-web/src/js/features/save-app.js:15 - reads `pm path` output much like apk-verifier.js:282 -> `PackageTools.apkPaths(app)` if a third caller appears (phases 35 and 36) · size S · from feature-expansion 2026-12-25
 - [ ] 46. 80bee-web/src/js/features/default-apps.js:125-170 - its own read, refresh and unplug handling is what `SettingPage` (setting-page.js) does now -> move it onto `SettingPage` · size M · from feature-expansion 2026-12-25
 - [ ] 47. app features/AppNames.kt `appName` - guessed names are poor for less common apps -> in Local mode ask Android for the real names (needs a launcher `<queries>` entry in the manifest) · size M · from feature-expansion 2026-12-25
@@ -29,6 +28,7 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 69. 80bee-web/src - about a dozen more colors and shapes are used but never defined, so those backgrounds, borders and corners don't show: `--md-surface-container-low` (21 uses without a fallback), `--color-text-secondary` 18, `--color-surface` 15, `--md-surface-container-lowest` 6, `--md-surface-variant` 5, `--md-tertiary` 4, `--md-primary-rgb` 4, `--md-sys-shape-corner-large` 3, `--color-primary` 2, and one each of `--color-text`, `--md-tertiary-container`, `--md-on-tertiary-container`, `--md-primary-fixed-dim` -> define them in common.css or switch to the existing names, and look at each page · size M · from debt #14 2026-12-25
 
 ## Done
+- [x] 43. `CommonUtils.settingChange(namespace, key, value)` builds the settings change for all 12 scripts that wrote it out; battery-optimizer's table keeps its own `kind` (80bee-web ddde3e3) - 2026-12-25
 - [x] 44. fake-page.js `settle` waits until Node has nothing left to do, so the tests no longer depend on how busy the PC is; the backup, save-app and check tests lost their own waits (80bee-web f2a73ba) - 2026-12-25
 - [x] 56. Same cause and fix as #44 (80bee-web f2a73ba) - 2026-12-25
 - [x] 14. `--md-outline-variant` is defined, the same gray as the site's other borders (80bee-web 98a1fc9) - 2026-12-25
@@ -43,4 +43,3 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [x] 24. A connection that fails after the guide was closed no longer opens the Connection Doctor (80bee-web 0a0ce0a) - 2026-12-25
 - [x] 25. A second `connectAdb()` shares the pending attempt, and fails if Fastboot is connecting (80bee-web 0a0ce0a) - 2026-12-25
 - [x] 17. Privacy Check gets the known DNS servers from `DnsToggle.offeredHostnames()` (80bee-web 6b524be) - 2026-12-25
-- [x] 19. The Vision tool looks TalkBack up once per refresh (80bee-web 6b524be) - 2026-12-25
