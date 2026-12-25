@@ -13,6 +13,7 @@ import com.eightbee.app.MagiskDeviceData
 import com.eightbee.app.MagiskExtractPhase
 import com.eightbee.app.MagiskPatcherHelper
 import com.eightbee.app.PatchPhase
+import com.eightbee.app.PatchStage
 import com.eightbee.app.PixelMagiskPatcherState
 import com.eightbee.app.ReconPhase
 import com.eightbee.app.connection.ConnectionManager
@@ -368,7 +369,7 @@ class MagiskPatcherController internal constructor(
 
         _state.update {
             it.copy(
-                patchPhase = PatchPhase.InProgress(0.05f, "Initializing scoped workspace..."),
+                patchPhase = PatchPhase.InProgress(0.05f, PatchStage.STARTING),
                 patchLogs = emptyList()
             )
         }
@@ -379,15 +380,15 @@ class MagiskPatcherController internal constructor(
             try {
                 connection.runShellCommand("rm -rf $workspace && mkdir -p $workspace")
 
-                patchStep(0.1f, "Uploading boot image...", log = "Pushing boot image...")
+                patchStep(0.1f, PatchStage.UPLOADING_IMAGE, log = "Pushing boot image...")
                 val remoteBootPath = "$workspace/boot.img"
                 FileInputStream(bootFile).use { fis ->
                     connection.pushFile(fis, bootFile.length(), remoteBootPath) { sent, total ->
-                        patchStep(0.1f + (sent.toFloat() / total) * 0.4f, "Uploading boot image (${formatBytes(sent)})...")
+                        patchStep(0.1f + (sent.toFloat() / total) * 0.4f, PatchStage.UPLOADING_IMAGE, formatBytes(sent))
                     }
                 }
 
-                patchStep(0.5f, "Pushing Magisk binaries...", log = "Pushing Magisk components...")
+                patchStep(0.5f, PatchStage.PUSHING_FILES, log = "Pushing Magisk components...")
 
                 val extractedFiles = cachedComponents
                     .takeIf { it.isNotEmpty() && it.values.all(File::exists) }
@@ -400,32 +401,32 @@ class MagiskPatcherController internal constructor(
                         connection.pushFile(fis, file.length(), "$workspace/$name")
                     }
                     compIdx++
-                    patchStep(0.5f + (compIdx.toFloat() / totalComp) * 0.15f, "Pushed $name")
+                    patchStep(0.5f + (compIdx.toFloat() / totalComp) * 0.15f, PatchStage.PUSHING_FILES, name)
                 }
 
-                patchStep(0.7f, "Setting permissions...", log = "Executing boot_patch.sh...")
+                patchStep(0.7f, PatchStage.SETTING_PERMISSIONS, log = "Executing boot_patch.sh...")
                 connection.runShellCommand("chmod +x $workspace/*")
 
-                patchStep(0.75f, "Patching kernel image...")
+                patchStep(0.75f, PatchStage.PATCHING)
                 val patchCmd = "cd $workspace && export KEEPVERITY=true; export KEEPFORCEENCRYPT=true; export PATCHVBMETAFLAG=false; sh boot_patch.sh $remoteBootPath"
 
                 connection.runShellCommandLive(patchCmd) { line ->
                     addPatchLog(line, LogLevel.PROMPT)
                 }
 
-                patchStep(0.8f, "Locating patched image...", log = "Locating patched image...")
+                patchStep(0.8f, PatchStage.LOCATING_IMAGE, log = "Locating patched image...")
                 val checkOut = connection.runShellCommand("ls $workspace/new-boot.img").trim()
                 if (checkOut.contains("No such file") || checkOut.isEmpty()) {
                     throw Exception("Patched image not found! Script output was logged above.")
                 }
 
-                patchStep(0.85f, "Pulling patched image...", log = "Pulling patched image to host...")
+                patchStep(0.85f, PatchStage.PULLING_IMAGE, log = "Pulling patched image to host...")
                 val remotePatchedPath = "$workspace/new-boot.img"
                 val patchedFile = File.createTempFile("patched_boot_", ".img", cacheDirProvider())
                 try {
                     patchedFile.outputStream().buffered().use { output ->
                         connection.pullFile(remotePatchedPath, output, MAX_BOOT_IMAGE_BYTES) { received ->
-                            patchStep(0.85f, "Pulling patched image (${formatBytes(received)})...")
+                            patchStep(0.85f, PatchStage.PULLING_IMAGE, formatBytes(received))
                         }
                     }
                     MagiskPatcherHelper.validateBootImageForPartition(
@@ -439,7 +440,7 @@ class MagiskPatcherController internal constructor(
 
                 deleteIfReplaced(_state.value.patchedFile, patchedFile)
 
-                patchStep(0.95f, "Cleaning up...", log = "Cleaning staging area...")
+                patchStep(0.95f, PatchStage.CLEANING_UP, log = "Cleaning staging area...")
                 connection.runShellCommand("rm -rf $workspace")
 
                 addPatchLog("Successfully patched and retrieved!", LogLevel.SUCCESS)
@@ -655,10 +656,10 @@ class MagiskPatcherController internal constructor(
         _state.update { it.copy(patchLogs = it.patchLogs + entry) }
     }
 
-    /** Logs [log] if given, then shows [label] at [progress] on the patch progress bar. */
-    private fun patchStep(progress: Float, label: String, log: String? = null) {
+    /** Logs [log] if given, then shows [stage] (with [detail]) at [progress] on the patch progress bar. */
+    private fun patchStep(progress: Float, stage: PatchStage, detail: String? = null, log: String? = null) {
         log?.let { addPatchLog(it) }
-        _state.update { it.copy(patchPhase = PatchPhase.InProgress(progress, label)) }
+        _state.update { it.copy(patchPhase = PatchPhase.InProgress(progress, stage, detail)) }
     }
 
     /** One fastboot write target, with the log wording for trying it and for its failure. */

@@ -784,7 +784,7 @@ class ScreenAccessibilityTest(private val fontScale: Float, private val dark: Bo
             start.copy(currentStep = 3, magiskExtractPhase = MagiskExtractPhase.InProgress(0.4f), extractLogs = logs),
             start.copy(currentStep = 3, magiskExtractPhase = MagiskExtractPhase.Failed("Not signed by Magisk.")),
             start.copy(currentStep = 4, bootFile = file, magiskApkFile = file, patchLogs = logs),
-            start.copy(currentStep = 4, patchPhase = PatchPhase.InProgress(0.5f, "Pushing Magisk binaries...")),
+            start.copy(currentStep = 4, patchPhase = PatchPhase.InProgress(0.5f, PatchStage.PUSHING_FILES)),
             start.copy(currentStep = 4, patchPhase = PatchPhase.Succeeded, patchedFile = file),
             start.copy(currentStep = 4, patchPhase = PatchPhase.Failed("The phone ran out of space."), patchLogs = logs),
             start.copy(currentStep = 5, showUnlockWarning = true),

@@ -16,9 +16,9 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 65. app features/ScreenRotation (Force Rotation, now STABLE) - once in 12 tries on the Samsung, Android turned the screen to upside-down portrait right after the tap; undo was exact -> find the cause (`device-checks.md`, "App on a Samsung") · size M · from feature-expansion 2026-12-25
 - [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
 - [ ] 74. 80bee-web/scripts/bench-smoke.js:260 - "rotation: a portrait app does not" fails every time on the Android 16 emulator (got 90, not 0; 3 of 3 runs, also before debt #46), so either Android keeps the landscape lock there or the step reads the wrong window -> find out which, then correct the step or the comment at the top of force-rotation.js · size S · from debt #46 2026-12-25
-- [ ] 76. app features/MagiskPatcherController.kt:371-442 - the patching step has the same problem #34 had: about 10 progress labels are English text in code, two with a file size and one with a file name -> `PatchStage` enum like `FirmwareStage`, plus an optional detail, resolved in `StepPatching` (`ScreenAccessibilityTest` builds one too) · size M · from debt #34 2026-12-25
 
 ## Done
+- [x] 76. The patching step's progress labels are string resources, picked by the `PatchStage` enum, with an optional file size or file name - 2026-12-25
 - [x] 34. The firmware progress labels are string resources, picked by the `FirmwareStage` enum; `extractBootImageFromZip`, which nothing called, is gone - 2026-12-25
 - [x] 32. Every tool reads the brand and Android version through `CommonUtils.readPhone` (the Debloater's device line through `readProps`); no cache, since it's one quick command and a cached phone could be the wrong one after a swap (80bee-web e926b73) - 2026-12-25
 - [x] 75. The nine apps whose database description starts with a remark or another app are in `KNOWN_APP_NAMES`; the descriptions stay as they are, and a test looks for remarks in the names of the whole database (80bee-web af88498) - 2026-12-25
@@ -33,4 +33,3 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [x] 72. App Manager's safety badges get their tint and border from `color-mix` (80bee-web 9021001) - 2026-12-25
 - [x] 73. The Magisk patcher's Cancel Extraction and Abort Operation buttons are gone, since nothing can stop those steps; so are the two unstyled dots, as the status text beside them already shows the state (80bee-web 9021001) - 2026-12-25
 - [x] 70. The Magisk patcher's side cards and patching console share one dark background with light text; all four `.integrity-card` uses were drawn for dark (80bee-web 308dee7) - 2026-12-25
-- [x] 71. Tier badges in the tiered debloaters get their tint from `color-mix` (80bee-web 308dee7) - 2026-12-25

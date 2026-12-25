@@ -62,8 +62,15 @@ internal fun StepPatching(controller: MagiskPatcherController, state: PixelMagis
             else -> 0f
         }
         val patchProgressLabel = when (patchPhase) {
-            is PatchPhase.InProgress -> patchPhase.label
-            PatchPhase.Succeeded -> "Patch complete!"
+            is PatchPhase.InProgress -> {
+                val detailLabelRes = patchPhase.stage.detailLabelRes
+                if (patchPhase.detail != null && detailLabelRes != null) {
+                    stringResource(detailLabelRes, patchPhase.detail)
+                } else {
+                    stringResource(patchPhase.stage.labelRes)
+                }
+            }
+            PatchPhase.Succeeded -> stringResource(R.string.patcher_patch_stage_complete)
             else -> ""
         }
 

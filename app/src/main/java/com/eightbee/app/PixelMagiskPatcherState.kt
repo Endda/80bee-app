@@ -52,9 +52,21 @@ sealed interface MagiskExtractPhase {
     data class Failed(val message: String) : MagiskExtractPhase
 }
 
+/** What the patching step is doing. [detailLabelRes] is the label once there is a file size or file name to show. */
+enum class PatchStage(@param:StringRes val labelRes: Int, @param:StringRes val detailLabelRes: Int? = null) {
+    STARTING(R.string.patcher_patch_stage_starting),
+    UPLOADING_IMAGE(R.string.patcher_patch_stage_uploading, R.string.patcher_patch_stage_uploading_format),
+    PUSHING_FILES(R.string.patcher_patch_stage_pushing, R.string.patcher_patch_stage_pushed_format),
+    SETTING_PERMISSIONS(R.string.patcher_patch_stage_permissions),
+    PATCHING(R.string.patcher_patch_stage_patching),
+    LOCATING_IMAGE(R.string.patcher_patch_stage_locating),
+    PULLING_IMAGE(R.string.patcher_patch_stage_pulling, R.string.patcher_patch_stage_pulling_format),
+    CLEANING_UP(R.string.patcher_patch_stage_cleaning)
+}
+
 sealed interface PatchPhase {
     object Idle : PatchPhase
-    data class InProgress(val progress: Float, val label: String) : PatchPhase
+    data class InProgress(val progress: Float, val stage: PatchStage, val detail: String? = null) : PatchPhase
     object Succeeded : PatchPhase
     data class Failed(val message: String) : PatchPhase
 }
