@@ -2,7 +2,7 @@
 
 All notable changes to **80bee** are documented in this file.
 
-## [Unreleased]
+## [1.7.0] - 2026-12-25 (`versionCode 139`)
 
 ### Features
 - Home now lists every tool in groups (Check & fix, Apps, Look, sound & accessibility, Privacy & network, and Boot & flash), and the Advanced tab is gone. The groups and names match 80bee.com.
