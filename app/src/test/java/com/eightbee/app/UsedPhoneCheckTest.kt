@@ -119,7 +119,11 @@ class UsedPhoneCheckTest {
         )
         for ((prop, value) in signs) assertEquals("$prop=$value", WARN, result(ROOT, "getprop ro.boot.$prop" to value))
         val magisk = "pm list packages" to "package:android\npackage:com.topjohnwu.magisk"
-        assertEquals(WARN, result(ROOT, "getprop ro.boot.flash.locked" to "1", magisk))
+        fun withMagisk(locked: String) = phone(CLEAN, "getprop ro.boot.flash.locked" to locked, magisk).check().finding(ROOT)
+        val app = line(R.string.used_phone_root_app_format, "Magisk")
+        assertEquals(CheckFinding(WARN, R.string.used_phone_root_app_only, listOf(app)), withMagisk(locked = "1"))
+        val unlocked = listOf(line(R.string.used_phone_root_unlocked), app)
+        assertEquals(CheckFinding(WARN, R.string.used_phone_root_modified, unlocked), withMagisk(locked = "0"))
     }
 
     @Test

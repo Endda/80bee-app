@@ -18,13 +18,13 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [ ] 52. 80bee-web/scripts/bench-browser.js `settle` - counts a page as done after a short quiet spell, so on a busy computer a step can come too early ("Not usable") -> also wait for the control to be enabled; until then, run the whole suite on one emulator at a time · size M · from feature-expansion 2026-12-25
 - [ ] 54. 80bee-web webadb `Fastboot.receive` - reads 64 bytes, while newer phones may answer with up to 256 -> read more, once it can be tried on a phone · size S · from feature-expansion 2026-12-25
 - [ ] 55. 80bee-web/scripts/test-chat-backup.js - the file lists are made up, not captured from an emulator (the bench runs the real commands) (test-photo-backup.js and test-game-saves.js too) -> capture one · size S · from feature-expansion 2026-12-25
-- [ ] 61. app features/UsedPhoneCheck.kt:149, web features/used-phone-check.js:114 - a root app alone gives "This phone has been modified", also on a locked phone with verified boot green (seen on the Samsung with KernelSU's app) -> say a root app is installed, and keep "modified" for the other signs. · size S · from feature-expansion 2026-12-25
 - [ ] 62. app features/WhyAppsClose.kt ClosingKind.STOPPED, and the site's - One UI stops about 100 apps at 4 AM on some nights (reason 10, subreason 24, "kill background"), so most apps say "Stopped on purpose" and come first -> decide whether subreason 24 counts as worth a look. · size S · from feature-expansion 2026-12-25
 - [ ] 65. app features/ScreenRotation (Force Rotation, now STABLE) - once in 12 tries on the Samsung, Android turned the screen to upside-down portrait right after the tap; undo was exact -> find the cause (`device-checks.md`, "App on a Samsung") · size M · from feature-expansion 2026-12-25
 - [ ] 66. app features/OptimizerTweak.kt `SAMSUNG_*` - nobody has shown that the three Samsung switches do anything: CPU is already off on the S26, RAM Plus changes the list of sizes and not the size in use, and Motion Engine is unexplained (`docs/research-later.md`) -> test each on the S26 (RAM Plus needs a restart), keep only what works · size M · from debt #37 2026-12-25
 - [ ] 74. 80bee-web/scripts/bench-smoke.js:260 - "rotation: a portrait app does not" fails every time on the Android 16 emulator (got 90, not 0; 3 of 3 runs, also before debt #46), so either Android keeps the landscape lock there or the step reads the wrong window -> find out which, then correct the step or the comment at the top of force-rotation.js · size S · from debt #46 2026-12-25
 
 ## Done
+- [x] 61. Used Phone Check: a root app with no other sign gets its own message; "modified" is kept for the other signs (80bee-web 353fc25) - 2026-12-25
 - [x] 15. `silentTarget_isDroppedWhenPingTimesOut` waits for the socket to close, which happens just after the state changes - 2026-12-25
 - [x] 63. Request Permission shows a message to start Shizuku when 80bee can't reach it (`requestPermission` returns whether it could ask) - 2026-12-25
 - [x] 46. Default Apps uses `SettingPage`, which gained `samePage()` for pages that ask before a change; its read error now has the shared wording (80bee-web aac24d6) - 2026-12-25
@@ -39,4 +39,3 @@ Verify: `./gradlew testDebugUnitTest lintDebug --quiet --parallel --configuratio
 - [x] 14. `--md-outline-variant` is defined, the same gray as the site's other borders (80bee-web 98a1fc9) - 2026-12-25
 - [x] 22. The install-mode cards set `aria-pressed` (80bee-web 98a1fc9) - 2026-12-25
 - [x] 26. The DNS dialog's "Pick a Provider" button is gone; the list is right beside it (80bee-web 98a1fc9) - 2026-12-25
-- [x] 33. Page-heading badges come from `tool.state` (`data-state-of`, filled in by home.js), and Battery Diagnostic's no longer covers Connect Device (80bee-web 98a1fc9) - 2026-12-25

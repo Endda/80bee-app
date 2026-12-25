@@ -146,10 +146,12 @@ private suspend fun checkRoot(conn: ConnectionManager): CheckFinding {
         if (props["ro.boot.warranty_bit"] == "1") add(TextRes(R.string.used_phone_root_knox))
         if (props["ro.build.type"] != "user" || props["ro.build.tags"] != "release-keys") add(TextRes(R.string.used_phone_root_custom))
         if (conn.read("command -v su").isNotEmpty()) add(TextRes(R.string.used_phone_root_su))
-        installedNames(conn, ROOT_APPS).forEach { add(named(R.string.used_phone_root_app_format, it)) }
     }
+    val apps = installedNames(conn, ROOT_APPS).map { named(R.string.used_phone_root_app_format, it) }
     return when {
-        signs.isNotEmpty() -> CheckFinding(CheckResult.WARN, R.string.used_phone_root_modified, signs)
+        signs.isNotEmpty() -> CheckFinding(CheckResult.WARN, R.string.used_phone_root_modified, signs + apps)
+        // Anyone can install a root app, also on a phone that was never rooted
+        apps.isNotEmpty() -> CheckFinding(CheckResult.WARN, R.string.used_phone_root_app_only, apps)
         bootState.isEmpty() && locked.isEmpty() && deviceState.isEmpty() ->
             CheckFinding(CheckResult.UNKNOWN, R.string.used_phone_root_unknown)
         else -> CheckFinding(CheckResult.GOOD, R.string.used_phone_root_none)

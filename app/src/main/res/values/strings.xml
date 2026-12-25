@@ -498,6 +498,7 @@
     <string name="used_phone_root_custom">Its system is a test or custom version</string>
     <string name="used_phone_root_su">Root access (su) is installed</string>
     <string name="used_phone_root_app_format">Root app: %1$s</string>
+    <string name="used_phone_root_app_only">A root app is installed, but there is no other sign that this phone was modified. Root can be hidden, so this is not proof.</string>
     <string name="used_phone_root_modified">This phone has been modified. Banking apps, payments and updates may not work.</string>
     <string name="used_phone_root_unknown">No sign of root, but the phone doesn\'t say whether its bootloader is locked.</string>
     <string name="used_phone_root_none">The bootloader is locked and there is no sign of root. Root can be hidden, so this is not proof.</string>
