@@ -2,7 +2,7 @@
 
 All notable changes to **80bee** are documented in this file.
 
-## [Unreleased]
+## [1.7.1] - 2026-12-25 (`versionCode 179`)
 
 ### Fixes
 - Request Permission on the Local (Shizuku) card now tells you to start Shizuku if 80bee can't reach it. It used to do nothing.
