@@ -6,10 +6,13 @@ import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -67,35 +70,45 @@ fun AboutTab() {
     val emailSubject = stringResource(R.string.about_email_subject)
     val noEmailApp = stringResource(R.string.about_email_no_app, SUPPORT_EMAIL)
 
+    val palette = rememberConsolePalette()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        AboutHeader(versionName)
+        AboutHeader(versionName, palette)
         Spacer(modifier = Modifier.height(20.dp))
 
         faqs.forEach { faq ->
-            FaqCard(faq)
-            Spacer(modifier = Modifier.height(12.dp))
+            FaqCard(faq, palette)
+            Spacer(modifier = Modifier.height(10.dp))
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(14.dp))
         Text(
             text = stringResource(R.string.about_contact_title),
             modifier = Modifier.heading(),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            color = palette.accentText
         )
         Spacer(modifier = Modifier.height(12.dp))
         ButtonRow(
             { modifier ->
-                Button(onClick = { uriHandler.openUri(PLAY_DEVELOPER_URL) }, modifier = modifier) {
+                Button(
+                    onClick = { uriHandler.openUri(PLAY_DEVELOPER_URL) },
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.accent,
+                        contentColor = palette.onAccent
+                    ),
+                    modifier = modifier
+                ) {
                     Icon(Icons.Filled.PlayArrow, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.about_action_more))
+                    Text(stringResource(R.string.about_action_more), fontWeight = FontWeight.SemiBold)
                 }
             },
             { modifier ->
@@ -109,6 +122,12 @@ fun AboutTab() {
                             Toast.makeText(context, noEmailApp, Toast.LENGTH_LONG).show()
                         }
                     },
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, palette.border),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = palette.card,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
                     modifier = modifier
                 ) {
                     Icon(Icons.Filled.Email, contentDescription = null)
@@ -120,7 +139,7 @@ fun AboutTab() {
         Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.about_contact_body),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall,
             fontFamily = FontFamily.Monospace,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 8.dp)
@@ -129,15 +148,21 @@ fun AboutTab() {
 }
 
 @Composable
-private fun AboutHeader(versionName: String?) {
+private fun AboutHeader(versionName: String?, palette: ConsolePalette) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Image(
-            painter = painterResource(R.mipmap.ic_launcher_foreground),
-            contentDescription = null,
+        Box(
             modifier = Modifier
                 .size(56.dp)
                 .clip(RoundedCornerShape(14.dp))
-        )
+                .background(palette.accent),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(R.mipmap.ic_launcher_foreground),
+                contentDescription = null,
+                modifier = Modifier.size(46.dp)
+            )
+        }
         Spacer(modifier = Modifier.width(16.dp))
         Column {
             ScreenTitle(stringResource(R.string.app_name))
@@ -151,6 +176,7 @@ private fun AboutHeader(versionName: String?) {
                 Text(
                     text = stringResource(R.string.about_version_format, versionName),
                     style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -159,35 +185,36 @@ private fun AboutHeader(versionName: String?) {
 }
 
 @Composable
-private fun FaqCard(faq: Faq) {
+private fun FaqCard(faq: Faq, palette: ConsolePalette) {
     var expanded by rememberSaveable(faq.question) { mutableStateOf(false) }
     val arrowRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "faqArrow")
     val expandedState = stringResource(if (expanded) R.string.state_expanded else R.string.state_collapsed)
 
-    Card(
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
+        shape = RoundedCornerShape(20.dp),
+        color = palette.card,
+        border = BorderStroke(1.dp, palette.border)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(role = Role.Button) { expanded = !expanded }
                 .semantics { stateDescription = expandedState }
-                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .padding(horizontal = 18.dp, vertical = 16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(faq.question),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.weight(1f).heading()
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Icon(
                     Icons.Filled.KeyboardArrowDown,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = palette.accentText,
                     modifier = Modifier.rotate(arrowRotation)
                 )
             }

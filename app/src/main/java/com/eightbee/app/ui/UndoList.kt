@@ -1,8 +1,10 @@
 package com.eightbee.app.ui
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -85,8 +87,14 @@ private fun UndoStepCard(step: UndoStep, enabled: Boolean, onUndo: () -> Unit) {
         step.time,
         DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH
     )
+    val palette = rememberConsolePalette()
     val source = listOfNotNull(step.tool?.let { stringResource(it.nameRes) }, time).joinToString(", ")
-    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = palette.card,
+        border = BorderStroke(1.dp, palette.border)
+    ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(step.label, modifier = Modifier.heading(), style = MaterialTheme.typography.titleMedium)
             DetailText(source)

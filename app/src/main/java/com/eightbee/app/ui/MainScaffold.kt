@@ -56,7 +56,10 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
     // Handle physical back button presses in SPA model
     BackHandler(enabled = currentScreen != Screen.Dashboard, onBack = onBack)
 
+    val palette = rememberConsolePalette()
+
     Scaffold(
+        containerColor = palette.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             val onDashboard = currentScreen == Screen.Dashboard
@@ -66,13 +69,21 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                     modifier = if (onDashboard) Modifier else Modifier.navigationBarsPadding()
                 )
                 if (onDashboard) {
-                    NavigationBar {
+                    HorizontalDivider(color = palette.border)
+                    NavigationBar(containerColor = palette.background) {
                         NavItem.entries.forEach { item ->
                             NavigationBarItem(
                                 icon = { Icon(item.icon, contentDescription = null) },
                                 label = { Text(stringResource(item.titleRes)) },
                                 selected = selectedItem == item,
-                                onClick = { selectedItem = item }
+                                onClick = { selectedItem = item },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = palette.onAccent,
+                                    selectedTextColor = palette.accentText,
+                                    indicatorColor = palette.accent,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             )
                         }
                     }
@@ -81,6 +92,7 @@ fun MainScaffold(viewModel: MainViewModel, onDisconnect: () -> Unit) {
         }
     ) { paddingValues ->
         Surface(
+            color = palette.background,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)

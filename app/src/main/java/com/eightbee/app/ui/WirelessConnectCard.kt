@@ -6,11 +6,12 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -18,16 +19,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,8 +51,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.zxing.qrcode.encoder.Encoder
@@ -63,9 +70,13 @@ import com.eightbee.app.features.isPairingCode
 import com.eightbee.app.features.parseHostPort
 import com.eightbee.app.features.parsePort
 
-/** The third connection card: pair with another phone over Wireless debugging, or reconnect to the last one. */
+/** The Wireless bento card: pair with another phone over Wireless debugging, or reconnect to the last one. */
 @Composable
-fun WirelessConnectCard(controller: WirelessController, modifier: Modifier = Modifier) {
+internal fun WirelessConnectCard(
+    controller: WirelessController,
+    palette: ConsolePalette,
+    modifier: Modifier = Modifier
+) {
     val state by controller.state.collectAsState()
     var showQrDialog by rememberSaveable { mutableStateOf(false) }
     var showPairDialog by rememberSaveable { mutableStateOf(false) }
@@ -96,38 +107,104 @@ fun WirelessConnectCard(controller: WirelessController, modifier: Modifier = Mod
         if (showQrDialog && state.step == WirelessStep.Idle && state.error == null) showQrDialog = false
     }
 
-    Card(
+    Surface(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        shape = RoundedCornerShape(20.dp),
+        color = palette.card,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (state.isBusy) palette.accent.copy(alpha = 0.45f) else palette.border
+        )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Text(
-                text = stringResource(R.string.connection_wireless_title),
-                modifier = Modifier.heading(),
-                style = MaterialTheme.typography.titleLarge
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = stringResource(R.string.connection_wireless_desc))
-            state.lastTarget?.let { target ->
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = stringResource(R.string.connection_wireless_last, target.name, target.host),
-                    style = MaterialTheme.typography.bodyMedium
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                WifiGlyph(
+                    tint = if (state.isBusy || state.lastTarget != null) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    size = 22.dp
                 )
-            }
-            if (!showPairDialog && !showQrDialog && needsPort == null) {
-                WirelessProgress(state)
-                errorRes?.let { WirelessError(it) }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (state.lastTarget != null) {
-                    Button(onClick = { runWithPermission(controller::reconnect) }, enabled = !state.isBusy) {
-                        Text(stringResource(R.string.action_reconnect))
-                    }
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.connection_wireless_title),
+                    modifier = Modifier.heading(),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = stringResource(R.string.connection_wireless_tag),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = FontFamily.Monospace,
+                    letterSpacing = 0.5.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = state.lastTarget?.let { target ->
+                        stringResource(R.string.connection_wireless_last_short, target.name, target.host)
+                    } ?: stringResource(R.string.connection_wireless_desc_short),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!showPairDialog && !showQrDialog && needsPort == null) {
+                    WirelessProgress(state)
+                    errorRes?.let { WirelessError(it) }
                 }
-                OutlinedButton(onClick = startQr, enabled = !state.isBusy) {
-                    Text(stringResource(R.string.action_pair_device))
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (state.lastTarget != null) {
+                    FilledTonalButton(
+                        onClick = { runWithPermission(controller::reconnect) },
+                        enabled = !state.isBusy,
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_reconnect),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    TextButton(
+                        onClick = startQr,
+                        enabled = !state.isBusy,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_pair_device),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
+                        )
+                    }
+                } else {
+                    OutlinedButton(
+                        onClick = startQr,
+                        enabled = !state.isBusy,
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_pair_device),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

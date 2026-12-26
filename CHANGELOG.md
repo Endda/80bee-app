@@ -2,6 +2,16 @@
 
 All notable changes to **80bee** are documented in this file.
 
+## [1.8.0] - 2026-12-26 (`versionCode 180`)
+
+### UI
+- Redesigned the connection screen with a live bridge radar (host phone linking to Shizuku, Wi-Fi, and USB-C), a dedicated Local · Shizuku card, side-by-side Wireless and USB OTG cards, and a compact Setup Guide / About & FAQ bar.
+- Unified the rest of the app under the new Honey Gold hardware-console theme (light and dark modes, crisp bordered cards, monospace tags, updated bottom navigation, segmented Log/Undo switcher, dark terminal log pane, and refreshed tool screens). Material You dynamic color is deferred for a future update.
+
+### Fixes
+- Fixed light-mode card title contrast so headings inside FAQ and tool intro cards use full dark text instead of muted gray.
+- Fixed the Android/Samsung 3-button navigation bar staying light gray in dark mode; it now matches the dark app background cleanly.
+
 ## [1.7.1] - 2026-12-25 (`versionCode 179`)
 
 ### Fixes

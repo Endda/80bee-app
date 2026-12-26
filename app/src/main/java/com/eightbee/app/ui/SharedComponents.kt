@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -47,7 +48,9 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -73,10 +76,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.eightbee.app.R
 import com.eightbee.app.TextRes
 
@@ -194,10 +199,19 @@ fun CheckboxRow(
 @Composable
 fun SearchField(query: String, onQueryChange: (String) -> Unit, label: String, modifier: Modifier = Modifier) {
     val focusManager = LocalFocusManager.current
+    val palette = rememberConsolePalette()
     OutlinedTextField(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = palette.card,
+            unfocusedContainerColor = palette.card,
+            focusedBorderColor = palette.accentText,
+            unfocusedBorderColor = palette.border,
+            focusedLabelColor = palette.accentText
+        ),
         label = { Text(label) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         trailingIcon = {
@@ -249,6 +263,7 @@ fun ChoiceRow(
     note: String? = null
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val palette = rememberConsolePalette()
     Box(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
@@ -264,9 +279,9 @@ fun ChoiceRow(
                         modifier = Modifier.weight(1f, fill = false),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
+                        color = palette.accentText
                     )
-                    if (enabled) Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    if (enabled) Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = palette.accentText)
                 }
             }
         }
@@ -348,21 +363,31 @@ fun ToolScreenScaffold(
     backEnabled: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
+    val palette = rememberConsolePalette()
     Scaffold(
+        containerColor = palette.background,
         topBar = {
-            TopAppBar(
-                title = { Text(title, modifier = Modifier.heading()) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, enabled = backEnabled) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back)
-                        )
-                    }
-                },
-                // Room for a second line of title.
-                expandedHeight = TopAppBarDefaults.TopAppBarExpandedHeight * if (isLargeFont()) 2 else 1
-            )
+            Column {
+                TopAppBar(
+                    title = { Text(title, modifier = Modifier.heading(), fontWeight = FontWeight.SemiBold) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack, enabled = backEnabled) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.cd_back)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = palette.background,
+                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    // Room for a second line of title.
+                    expandedHeight = TopAppBarDefaults.TopAppBarExpandedHeight * if (isLargeFont()) 2 else 1
+                )
+                HorizontalDivider(color = palette.border)
+            }
         }
     ) { paddingValues ->
         val modifier = Modifier
@@ -384,18 +409,21 @@ fun ToolIntroCard(
     title: String,
     description: String
 ) {
-    OutlinedCard(
+    val palette = rememberConsolePalette()
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        shape = RoundedCornerShape(20.dp),
+        color = palette.card,
+        border = BorderStroke(1.dp, palette.border)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = title,
                 modifier = Modifier.heading(),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.SemiBold
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodyMedium,
@@ -412,10 +440,13 @@ fun ToolSectionHeader(
     subtitleColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
 ) {
     Text(
-        title,
+        text = title.uppercase(),
         modifier = Modifier.heading(),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold
+        style = MaterialTheme.typography.labelMedium,
+        fontFamily = FontFamily.Monospace,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.8.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     if (subtitle != null) {
         Spacer(modifier = Modifier.height(4.dp))
@@ -515,8 +546,10 @@ fun AlertBanner(
     prominent: Boolean = false
 ) {
     val colors = alertColors(tone)
-    Card(
-        colors = CardDefaults.cardColors(containerColor = colors.container),
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.container,
+        border = BorderStroke(1.dp, colors.title.copy(alpha = 0.22f)),
         modifier = modifier.fillMaxWidth()
     ) {
         Row(

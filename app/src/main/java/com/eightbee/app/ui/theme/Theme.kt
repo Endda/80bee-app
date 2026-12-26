@@ -18,40 +18,65 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 private val DarkColorScheme = darkColorScheme(
-    primary = MD3_Dark_Primary,
-    onPrimary = MD3_Dark_OnPrimary,
-    primaryContainer = MD3_Dark_PrimaryContainer,
-    onPrimaryContainer = MD3_Dark_OnPrimaryContainer,
-    secondary = MD3_Dark_Secondary,
-    onSecondary = MD3_Dark_OnSecondary,
-    secondaryContainer = MD3_Dark_SecondaryContainer,
-    onSecondaryContainer = MD3_Dark_OnSecondaryContainer,
-    surface = MD3_Dark_Surface,
-    onSurface = MD3_Dark_OnSurface,
-    surfaceVariant = MD3_Dark_SurfaceVariant,
-    onSurfaceVariant = MD3_Dark_OnSurfaceVariant
+    primary = HoneyGold,
+    onPrimary = OnHoneyGold,
+    primaryContainer = ConsoleGoldContainerDark,
+    onPrimaryContainer = HoneyGold,
+    secondary = ConsoleOnSurfaceDark,
+    onSecondary = ConsoleBgDark,
+    secondaryContainer = ConsoleCardHighestDark,
+    onSecondaryContainer = ConsoleOnSurfaceDark,
+    background = ConsoleBgDark,
+    onBackground = ConsoleOnSurfaceDark,
+    surface = ConsoleBgDark,
+    onSurface = ConsoleOnSurfaceDark,
+    surfaceVariant = ConsoleCardHighDark,
+    onSurfaceVariant = ConsoleOnSurfaceVariantDark,
+    surfaceContainerLowest = ConsoleBgDark,
+    surfaceContainerLow = ConsoleCardDark,
+    surfaceContainer = ConsoleCardDark,
+    surfaceContainerHigh = ConsoleCardHighDark,
+    surfaceContainerHighest = ConsoleCardHighestDark,
+    outline = ConsoleOutlineDark,
+    outlineVariant = ConsoleBorderDark,
+    error = ConsoleErrorDark,
+    onError = ConsoleOnErrorDark,
+    errorContainer = ConsoleErrorContainerDark,
+    onErrorContainer = ConsoleOnErrorContainerDark
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = MD3_Light_Primary,
-    onPrimary = MD3_Light_OnPrimary,
-    primaryContainer = MD3_Light_PrimaryContainer,
-    onPrimaryContainer = MD3_Light_OnPrimaryContainer,
-    secondary = MD3_Light_Secondary,
-    onSecondary = MD3_Light_OnSecondary,
-    secondaryContainer = MD3_Light_SecondaryContainer,
-    onSecondaryContainer = MD3_Light_OnSecondaryContainer,
-    surface = MD3_Light_Surface,
-    onSurface = MD3_Light_OnSurface,
-    surfaceVariant = MD3_Light_SurfaceVariant,
-    onSurfaceVariant = MD3_Light_OnSurfaceVariant
+    primary = HoneyGold,
+    onPrimary = OnHoneyGold,
+    primaryContainer = ConsoleGoldContainerLight,
+    onPrimaryContainer = ConsoleOnGoldContainerLight,
+    secondary = ConsoleOnSurfaceLight,
+    onSecondary = ConsoleBgLight,
+    secondaryContainer = ConsoleCardHighLight,
+    onSecondaryContainer = ConsoleOnSurfaceLight,
+    background = ConsoleBgLight,
+    onBackground = ConsoleOnSurfaceLight,
+    surface = ConsoleBgLight,
+    onSurface = ConsoleOnSurfaceLight,
+    surfaceVariant = ConsoleCardHighLight,
+    onSurfaceVariant = ConsoleOnSurfaceVariantLight,
+    surfaceContainerLowest = ConsoleBgLight,
+    surfaceContainerLow = ConsoleCardLight,
+    surfaceContainer = ConsoleCardLight,
+    surfaceContainerHigh = ConsoleCardHighLight,
+    surfaceContainerHighest = ConsoleCardHighestLight,
+    outline = ConsoleOutlineLight,
+    outlineVariant = ConsoleBorderLight,
+    error = ConsoleErrorLight,
+    errorContainer = ConsoleErrorContainerLight,
+    onErrorContainer = ConsoleOnErrorContainerLight
 )
 
 @Composable
 fun EightBeeAppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    // Material You dynamic color is deferred; see plans/future-work.md.
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -69,9 +94,16 @@ fun EightBeeAppTheme(
             val window = view.context.findActivity()?.window ?: return@SideEffect
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 @Suppress("DEPRECATION")
-                window.statusBarColor = colorScheme.surface.toArgb()
+                window.statusBarColor = colorScheme.background.toArgb()
+                @Suppress("DEPRECATION")
+                window.navigationBarColor = colorScheme.background.toArgb()
             }
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.isNavigationBarContrastEnforced = false
+            }
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = !darkTheme
+            controller.isAppearanceLightNavigationBars = !darkTheme
         }
     }
 

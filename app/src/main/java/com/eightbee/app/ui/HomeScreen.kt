@@ -3,18 +3,22 @@ package com.eightbee.app.ui
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.eightbee.app.BuildConfig
 import com.eightbee.app.ConnectedPhone
@@ -56,23 +60,48 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
         ToolCatalog.find(query, showUntested = BuildConfig.DEBUG, text = resources::getString)
     }
 
+    val palette = rememberConsolePalette()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp)
+            .padding(horizontal = 16.dp)
             .verticalScroll(rememberScrollState())
     ) {
+        Spacer(modifier = Modifier.height(12.dp))
         SpreadRow {
             ScreenTitle(stringResource(R.string.nav_home))
-            Row {
-                IconButton(onClick = { viewModel.deviceTweaksController.refreshSettings() }) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = palette.card,
+                    border = BorderStroke(1.dp, palette.border),
+                    onClick = { viewModel.deviceTweaksController.refreshSettings() }
+                ) {
                     Icon(
                         Icons.Filled.Refresh,
-                        contentDescription = stringResource(R.string.cd_refresh_status)
+                        contentDescription = stringResource(R.string.cd_refresh_status),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(10.dp).size(18.dp)
                     )
                 }
-                TextButton(onClick = onDisconnect) {
-                    Text(stringResource(R.string.action_disconnect))
+                OutlinedButton(
+                    onClick = onDisconnect,
+                    shape = CircleShape,
+                    border = BorderStroke(1.dp, palette.border),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = palette.card,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.action_disconnect),
+                        style = MaterialTheme.typography.labelLarge
+                    )
                 }
             }
         }
@@ -83,7 +112,7 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
             onBlockAgain = viewModel.internetBlockController::blockAgain,
             onLeave = viewModel.internetBlockController::unblock
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         SearchField(query = query, onQueryChange = { query = it }, label = stringResource(R.string.search_label))
         if (query.isNotBlank()) {
             val count = found.values.sumOf { it.size }
@@ -94,20 +123,21 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                     pluralStringResource(R.plurals.search_count, count, count)
                 },
                 modifier = Modifier.padding(top = 8.dp).announceChanges(),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         found.forEach { (group, tools) ->
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(22.dp))
             ToolSectionHeader(
                 title = stringResource(group.nameRes),
                 subtitle = group.warningRes?.let { stringResource(it) },
                 subtitleColor = MaterialTheme.colorScheme.error
             )
             tools.forEach { tool ->
-                Spacer(modifier = Modifier.height(12.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 ToolCard(
                     tool = tool,
                     unavailable = ToolCatalog.unavailableReason(tool.needs, phone),
@@ -115,5 +145,6 @@ fun HomeTab(viewModel: MainViewModel, onDisconnect: () -> Unit) {
                 )
             }
         }
+        Spacer(modifier = Modifier.height(16.dp))
     }
 }
